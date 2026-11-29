@@ -7,6 +7,6 @@ for filename in ['game.js', 'style.css']:
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:10]
     target = source.stem + '.' + digest + source.suffix
     (root / target).write_bytes(source.read_bytes())
-    html = re.sub(r'"' + re.escape(source.stem) + r'(?:\.[0-9a-f]{10})?' + re.escape(source.suffix) + r'"', '"' + target + '"', html)
+    html = re.sub(r'"' + re.escape(source.stem) + r'(?:\.[0-9a-f]{8,64})?' + re.escape(source.suffix) + r'"', '"' + target + '"', html)
 (root / 'index.html').write_text(html)
 print('Asset references synchronized')

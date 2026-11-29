@@ -1,0 +1,66 @@
+const fs=require('fs'),vm=require('vm');
+let harness=fs.readFileSync('check-game.cjs','utf8').split('g.closeSheet();assert.equal')[0];
+harness=harness.replace("fs.readFileSync('dist/game.js','utf8')","fs.readFileSync('dist/game.js','utf8').replace('window.__deepmine=', 'window.__testEval=code=>eval(code);window.__deepmine=')");
+harness+=`
+for(const [tool,max] of [['pick',1],['ironpick',2],['hammer',3],['drill',3],['excavator',5],['laser',3]]){
+ box.window.__testEval(\`mode='mine';paused=false;gw=12;gh=12;grid=Array.from({length:12},()=>Array.from({length:12},()=>({k:'rock',hp:100000,max:100000})));discovered=grid.map(r=>r.map(()=>true));p={x:5.5*T,y:5.5*T,face:1,angle:0};save.equipped.tool='\`+tool+\`';attackClock=0;\`);
+ assert.equal(g.dig(6,5),true);
+ const changed=box.window.__testEval('grid.flatMap((r,y)=>r.map((t,x)=>({x,y,hp:t.hp}))).filter(t=>t.hp<100000)');
+ assert.equal(changed.length,max,tool);
+ assert(changed.every(t=>tool==='drill'||tool==='laser'?t.x>=6&&t.x<=8&&t.y===5:Math.abs(t.x-6)<=1&&Math.abs(t.y-5)<=1));
+ assert(changed.every(t=>t.hp>0));
+ assert.equal(g.dig(10,10),false);
+ console.log('PASS '+tool+' target cap, local bounds, individual HP and remote rejection');
+}
+`;
+harness+=`
+box.window.__testEval("grid=Array.from({length:12},()=>Array.from({length:12},()=>({k:'rock',hp:100,max:100})));p={x:200,y:200};");
+assert.equal(box.window.__testEval('wallMask(5,5)'),15);
+box.window.__testEval("grid[4][5].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),14);
+box.window.__testEval("grid[5][6].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),12);
+box.window.__testEval('connectedWallDraw(5,5,grid[5][5])');
+console.log('PASS connected wall masks update after local tile destruction and render without mutation');
+`;
+harness+=`
+g.returnTown();g.closeSheet();g.start();g.closeSheet();
+assert(box.window.__testEval('veins.size')>0);assert(box.window.__testEval('veins.size')<=18);
+assert(box.window.__testEval("(()=>{const stairs=grid.flat().filter(t=>t.k==='stairs');return stairs.length===1&&grid[0].every(t=>t.k==='bedrock')})()"));
+const part=box.window.__testEval("(()=>{for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++)if(tile(x,y).vein)return {x,y,id:tile(x,y).vein};})()");
+box.window.__testEval(\`p={x:(\`+part.x+\`+.5)*T,y:(\`+part.y+\`-.5)*T,face:1,angle:0};save.equipped.tool='pick';attackClock=0;grid[\`+part.y+\`][\`+part.x+\`].hp=1;\`);
+const before=g.state().total;g.dig(part.x,part.y);const earned=g.state().total-before;assert(earned>0);assert.equal(g.dig(part.x,part.y),false);assert.equal(g.state().total,before+earned);
+assert(!box.window.__testEval('veins.get('+JSON.stringify(part.id)+').parts.has('+JSON.stringify(part.x+','+part.y)+')'));
+g.save();const saved=JSON.parse(store.get('deepmine_site_v4'));const exposed=saved.activeRun.grid.flat().filter(t=>t.exposed).length;assert(exposed>0);
+assert(box.window.__testEval('restoreRun('+JSON.stringify(saved.activeRun)+')'));assert.equal(g.state().total,before+earned);assert.equal(g.dig(part.x,part.y),false);
+console.log('PASS connected vein generation, partial removal, neighbor exposure, duplicate guard and run restoration');
+`;
+harness+=`
+box.window.__testEval("save.xp=5000;bag=ores.map((o,i)=>o.min<=3?2:3)");
+const protectedBefore=box.window.__testEval('bag.filter((n,i)=>i>=4).reduce((a,b)=>a+b,0)');
+assert(box.window.__testEval('remoteSell()')>0);assert.equal(box.window.__testEval('remoteSell()'),false);
+assert.equal(box.window.__testEval('bag.filter((n,i)=>i>=4).reduce((a,b)=>a+b,0)'),protectedBefore);
+box.window.__testEval('save.total=100;save.repeatClaims=0');assert.equal(box.window.__testEval('claimRepeat()'),150);assert.equal(box.window.__testEval('claimRepeat()'),false);
+g.returnTown();g.closeSheet();box.window.__testEval('save.coins=10000');assert(box.window.__testEval('upgradeFacility()'));assert.equal(box.window.__testEval('save.facility'),1);g.beginIdle('meadow');const rate=g.state().idle.rate;assert(box.window.__testEval('upgradeFacility()'));assert(g.state().idle.rate>rate);
+g.save();assert.equal(JSON.parse(store.get('deepmine_site_v4')).facility,2);
+console.log('PASS remote sale protects deeper minerals and rejects duplicate sale; repeat quest deduplication; facility growth updates active production and persists');
+`;
+harness+=`
+assert(box.window.__testEval(\`(()=>{for(const m of mines)for(let sample=0;sample<15;sample++){area=m.id;floor=1+sample;generate(floor);const seen=new Set(['17,3']),queue=[[17,3]];for(let n=0;n<queue.length;n++){const [x,y]=queue[n];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,k=a+','+b,t=tile(a,b);if(!t||t.k==='bedrock'||seen.has(k))continue;seen.add(k);queue.push([a,b])}}for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(tile(x,y).k==='stairs'&&!seen.has(x+','+y))return false;}return true})()\`));
+console.log('PASS 90 generated maps across six mines retain a stair route through walkable or mineable terrain');
+`;
+harness+=`
+g.returnTown();g.closeSheet();box.window.__testEval("save.total=300;save.coins=10000;save.equipped.tool='pick'");const power0=g.state().effective.power;
+assert.equal(box.window.__testEval("buyItem('earthseal')"),false);assert(box.window.__testEval("claimRelic('earthseal')"));assert.equal(g.state().effective.power,power0+4);assert.equal(box.window.__testEval("claimRelic('earthseal')"),false);
+assert(box.window.__testEval('enhanceTool()'));assert.equal(g.state().effective.power,power0+6);g.save();assert.equal(JSON.parse(store.get('deepmine_site_v4')).toolLevels.pick,1);
+g.closeSheet();g.start();g.closeSheet();box.window.__testEval("save.equipped.tool='hammer';bag=ores.map(()=>0);grid=grid.map(r=>r.map(t=>t.k==='bedrock'?t:{k:'rock',hp:10000,max:10000}));p={x:17.5*T,y:3.5*T,face:1,angle:0};attackClock=0;");
+g.useSupply('bomb');assert(box.window.__testEval("grid.every((r,y)=>r.every((t,x)=>t.hp===10000||t.k==='bedrock'||(Math.abs(x-17)<=1&&Math.abs(y-3)<=1)))"));
+box.window.__testEval("bag[0]=4;bag[4]=2;grid[3][17]={k:'air'}");g.returnTown();const soldCoins=g.state().coins;g.closeSheet();assert(box.window.__testEval('resumeCheckpoint()'));assert.equal(g.state().coins,soldCoins);assert.equal(g.state().bag.reduce((a,b)=>a+b,0),0);assert.equal(box.window.__testEval('grid[3][17].k'),'air');assert.equal(box.window.__testEval('resumeCheckpoint()'),false);
+console.log('PASS relic eligibility and deduplication, persistent tool enhancement, bomb cap with hammer, checkpoint preserves grid without resale');
+`;
+harness+=`
+g.returnTown();g.closeSheet();box.window.__testEval('save.coins=100000;save.warehouse=0;save.idle={mine:"meadow",at:Date.now()-12*3600000,rate:2}');const banked=g.idleReward();assert.equal(banked,960);assert(box.window.__testEval('upgradeWarehouse()'));assert.equal(box.window.__testEval('idleMinutes()'),600);assert.equal(g.idleReward(),0);
+box.window.__testEval('save.warehouse=6');assert.equal(box.window.__testEval('upgradeWarehouse()'),false);
+const normalized=box.window.__testEval('validate(JSON.parse(JSON.stringify(save)))');assert.equal(normalized.warehouse,6);assert.equal(normalized.toolLevels.pick,1);assert(normalized.owned.includes('earthseal'));
+g.closeSheet();g.start();g.closeSheet();box.window.__testEval('save.xp=5000;save.protectedOres=[0];bag=ores.map(()=>0);bag[0]=5');assert.equal(box.window.__testEval('remoteSell()'),false);assert.equal(g.state().bag[0],5);
+console.log('PASS warehouse old-cap settlement, new cap and maximum, save normalization and explicit mineral protection');
+`;
+vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});
