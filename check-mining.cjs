@@ -63,4 +63,5 @@ const normalized=box.window.__testEval('validate(JSON.parse(JSON.stringify(save)
 g.closeSheet();g.start();g.closeSheet();box.window.__testEval('save.xp=5000;save.protectedOres=[0];bag=ores.map(()=>0);bag[0]=5');assert.equal(box.window.__testEval('remoteSell()'),false);assert.equal(g.state().bag[0],5);
 console.log('PASS warehouse old-cap settlement, new cap and maximum, save normalization and explicit mineral protection');
 `;
+harness+=`box.window.__testEval("blast=false;save.equipped.tool='pick'");assert.equal(box.window.__testEval("miningSound({k:'dirt'},false)"),'dirt');assert.equal(box.window.__testEval("miningSound({k:'ore',ore:4},false)"),'gem');box.window.__testEval("save.equipped.tool='hammer'");assert.equal(box.window.__testEval("miningSound({k:'rock'},false)"),'hammer');box.window.__testEval("blast=true");assert.equal(box.window.__testEval("miningSound({k:'rock'},true)"),'blast');console.log('PASS material and tool sound selection with bounded heavy impact');`;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});
