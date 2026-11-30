@@ -6,7 +6,7 @@ vm.runInNewContext(fs.readFileSync('dist/character-rig.js','utf8'),{window,Image
 const rig=window.DeepmineCharacterRig;assert.equal(rig.ready,false);
 for(const img of images){const b=fs.readFileSync('dist/'+img.path);assert.equal(b.toString('hex',0,8),'89504e470d0a1a0a');img.complete=true;img.naturalWidth=1024;img.onload()}
 assert(rig.ready);assert.equal(images.length,4);assert.equal(rig.pose({angle:-Math.PI/2}).torso,'back');assert.equal(rig.pose({angle:Math.PI/2}).torso,'torso');
-for(const d of [0,5,11,20,33,44,55]){const a=rig.pose({distance:d,blend:1});assert(Math.abs(a.leftLeg+a.rightLeg)<1e-10);assert.equal(rig.pose({distance:d,blend:0}).leftLeg,0)}
+for(const d of [0,5,13,26,39,52,65]){const a=rig.pose({distance:d,blend:1});assert(Math.abs(a.leftLeg+a.rightLeg)<1e-10);assert(a.leftLift>=0&&a.rightLift>=0);assert(!(a.leftLift>0&&a.rightLift>0),'only the travelling foot lifts');assert.equal(rig.pose({distance:d,blend:0}).leftLeg,0)}
 const calls=[];const ctx=new Proxy({globalAlpha:1,drawImage(...args){calls.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});
 for(const angle of [0,Math.PI/2,-Math.PI/2,Math.PI])for(const phase of [0,.1,.4,.7,.99])rig.draw(ctx,{x:0,y:0,angle,face:Math.cos(angle)<0?-1:1,working:true,attackPhase:phase,tool:{icon:'pick'}});
 for(const [img,x,y,w,h] of calls){const m=Object.values(window.DeepmineRigManifest).find(m=>m.src===img.path);assert(Math.abs(w/h-m.width/m.height)<1e-10,'full original image retains its aspect ratio');assert([x,y,w,h].every(Number.isFinite))}
