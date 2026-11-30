@@ -157,11 +157,19 @@ function carveMineFeatures(clear){
  else if(area==='frost'){for(const y of [10,18,26,34]){row(y);for(let x=6;x<28;x+=7)for(let d=-2;d<=2;d++)clear(x,y+d)}}
  else if(area==='astral'){for(const cy of [13,27]){row(cy);for(let y=cy-3;y<=cy+3;y++)for(let x=8;x<=25;x++)if(!([11,22].includes(x)&&[cy-2,cy+2].includes(y)))clear(x,y)}}
 }
+function rareTerrainAffinity(mine,x,y,ore){
+ if(ore===8)return mine==='grove'&&[[8,12],[25,24]].some(([cx,cy])=>Math.abs(x-cx)<=9&&Math.abs(y-cy)<=7);
+ if(ore===10)return mine==='crystal'&&[14,28].some(cy=>Math.abs(y-cy)<=6)&&Math.abs(x-17)<=11;
+ if(ore===12){const waterX=8+Math.round(Math.sin(y*.32)*4);return mine==='tide'&&Math.abs(x-waterX)<=8}
+ if(ore===14)return mine==='frost'&&[18,26,34].some(cy=>Math.abs(y-cy)<=3)&&x>=4&&x<=30;
+ if(ore===16)return mine==='astral'&&Math.abs(y-27)<=5&&x>=6&&x<=27;
+ return true;
+}
 function oreAllowedAt(mine,f,x,y,ore){
  const o=ores[ore];if(!o||o.min>f)return false;
  const depth={3:12,4:20,5:24,6:28,8:14,10:14,12:20,14:20,16:24}[ore]||7;if(y<depth)return false;
  const home={7:'grove',8:'grove',9:'crystal',10:'crystal',11:'tide',12:'tide',13:'frost',14:'frost',15:'astral',16:'astral'}[ore];
- return !home||mine===home;
+ return (!home||mine===home)&&rareTerrainAffinity(mine,x,y,ore);
 }
 function eligibleOresAt(f,x,y){const a=areaInfo();return a.pool.filter(i=>oreAllowedAt(a.id,f,x,y,i))}
 function decorateMine(){for(let y=7;y<gh-3;y++)for(let x=2;x<gw-2;x++){const t=tile(x,y);if(t.k!=='air'||(x*19+y*11)%17!==0)continue;const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>['dirt','rock','ore'].includes(tile(x+dx,y+dy)?.k));if(edge)t.decor=({grove:'grassclump',crystal:'crystal_decor',tide:'water',frost:'groundrock2',astral:'pillar',meadow:'rubble'})[area]}}
