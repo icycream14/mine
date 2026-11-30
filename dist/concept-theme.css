@@ -1,0 +1,22 @@
+/* The supplied concept uses navy panels, teal equipment and gold actions. */
+:root{color-scheme:dark;--ink:#f7f7ff;--muted:#b7c3e3;--gold:#ffcb39;--green:#51c4bb;--panel:#253552;--line:#63779b}
+html,body{background:#101b31;color:var(--ink)}
+#app{background:#111e37}
+.top{background:linear-gradient(#273958fa,#18263ff2);border-bottom:3px solid #0c1327;box-shadow:inset 0 -2px #5a7395}
+.brand b,.brand small{color:#f6f4ff}.mark{background:#1b777e;border:2px solid #10152a;border-radius:12px;color:#ffe791}
+.money{background:#111b2f;border:2px solid #0b1325;border-radius:22px;padding:7px 10px;color:#ffe478}.money i{border-color:#ffe276;background:#ffb722}.money small{color:#ffdc70}
+.iconbtn,.mapbutton{background:#344869;color:white;border:2px solid #0b1329;border-radius:12px}
+.hud>div,.objective,.xp-strip{background:#1a2945ed;color:#f5f4ff;border:1px solid #607192;border-radius:9px}.hud span,.hud b,.level span{color:#f2f4ff}.meter{background:#10192f}.objective{color:#f7e7a8}
+.bottom{background:linear-gradient(transparent,#111c33dc 25%,#1a2845 62%);border-bottom:2px solid #0c1328}
+#contextHint{color:#f1e6bc}.mainaction,.primary{background:linear-gradient(#ffe35d,#ffbd22);color:#231d20;border:2px solid #10162b!important;border-radius:12px;box-shadow:inset 0 2px #fff2ac,0 3px #0d1428}
+.smallaction,.idlebutton,.suppliesbutton,.skillbutton,.secondary,.primary.secondary{background:#2b3d5e;color:#f5f3ff;border:2px solid #0d152b;border-radius:11px!important;box-shadow:inset 0 1px #6b82a6}
+.smallaction.on{color:#85e5d5;border-color:#407e88}.skillbutton.ready{background:#ffc32a;color:#211d27}.skillbutton:disabled{background:#253451;color:#b9c7df}
+nav{border-top:1px solid #667798}nav button{color:#c2cee7;border-radius:10px}nav button.active{color:#241f26;background:#ffcc35}
+#sheet{background:#202e4b;border:2px solid #10172c;border-radius:18px 18px 0 0;color:#f3f4ff}
+.sheethead h1,.row h3,.card h3,.item-row h3,.stat-copy h3,.mine-title h2,.mine-card h3,.effective h3,.equipment-group>h3,.growth-hero h2,.idle-hero h2{color:#f5f3ff}
+.sheethead small,.intro,.note,.row p,.card p,.item-row p,.item-row small,.stat-copy p,.mine-title p,.mine-card p,.mine-card p.mine-benefit,.mine-card small,.stats small,.prep-row,.effective>div{color:#c4cee5}
+.sheethead button,.tabs button,.prep-row select{background:#304364;color:#f6f3ff;border:1px solid #607597;border-radius:9px}
+.card,.item-row,.stats>div,.mine-card,.effective,.mine-prep,.growth-hero,.idle-hero,.hero-card{background:#283955;border:1px solid #60718e;border-radius:12px}
+.item-icon{background:#192741;border-radius:10px}.tabs{background:#202e4b}.tabs .selected,.mine-card.selected{background:#365b70;border-color:#76c9c3;color:#fff}.stats b,.effective b,.value{color:#ffdc64}
+.item-row .comparison{color:#8ee2d9}.item-row button:disabled,.item-row button:disabled small{background:#35415b;color:#bbc3d7}.row,.stat-row{border-color:#52617d}.tag,.badge{background:#57657e;color:#fff0bf}
+#toast{background:#17233bf5;border:1px solid #6a7f9f;border-radius:10px;color:#fff}a{color:#92e3e4}
