@@ -6,6 +6,16 @@ for filename in ['game.js', 'style.css', 'character-rig.js', 'rig-manifest.js', 
     source = root / filename
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:10]
     target = source.stem + '.' + digest + source.suffix
+    # A release contains one immutable copy of each runtime source.  Keeping every
+    # historical fingerprint silently bloats the mobile download/archive and makes
+    # it harder to prove which bytes are the release candidate.
+    fingerprint = re.compile(
+        '^' + re.escape(source.stem) + r'\.[0-9a-f]{8,64}' +
+        re.escape(source.suffix) + '$'
+    )
+    for candidate in root.iterdir():
+        if candidate.is_file() and candidate.name != target and fingerprint.fullmatch(candidate.name):
+            candidate.unlink()
     (root / target).write_bytes(source.read_bytes())
     html = re.sub(r'"' + re.escape(source.stem) + r'(?:\.[0-9a-f]{8,64})?' + re.escape(source.suffix) + r'"', '"' + target + '"', html)
 (root / 'index.html').write_text(html)

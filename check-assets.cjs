@@ -5,6 +5,8 @@ for(const filename of ['game.js','style.css','character-rig.js','rig-manifest.js
  const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(p=>p===filename||p.startsWith(stem+'.')&&p.endsWith(ext));
  assert.deepEqual(refs,[expected],`${filename}: stale or duplicate runtime reference`);
  assert(fs.readFileSync(path.join(root,expected)).equals(bytes),`${expected}: bundle differs from source`);
+ const fingerprints=fs.readdirSync(root).filter(name=>new RegExp(`^${stem}\\.[0-9a-f]{8,64}\\${ext}$`).test(name));
+ assert.deepEqual(fingerprints,[expected],`${filename}: obsolete fingerprinted bundles remain in dist`);
 }
 for(const m of html.matchAll(/(?:src|href)="([^"?#]+)(?:[?#][^"]*)?"/g)){
  const ref=m[1];if(/^(?:https?:|data:|#)/.test(ref))continue;
