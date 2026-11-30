@@ -19,6 +19,8 @@ assert.equal(box.window.__testEval('wallMask(5,5)'),15);
 box.window.__testEval("grid[4][5].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),14);
 box.window.__testEval("grid[5][6].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),12);
 box.window.__testEval('connectedWallDraw(5,5,grid[5][5])');
+const shapes=box.window.__testEval('ores.map((_,i)=>oreShapes[i])');assert.equal(new Set(shapes).size,shapes.length,'every mineral has a unique silhouette key');
+const oreBefore=box.window.__testEval('JSON.stringify(grid[5][5])');for(let i=0;i<shapes.length;i++)box.window.__testEval('oreFormationDraw(5,5,{ore:'+i+',rich:'+(i%2===0)+',core:'+(i%5===0)+'})');assert.equal(box.window.__testEval('JSON.stringify(grid[5][5])'),oreBefore,'visual formation drawing cannot mutate collision tiles');
 console.log('PASS connected wall masks update after local tile destruction and render without mutation');
 `;
 harness+=`

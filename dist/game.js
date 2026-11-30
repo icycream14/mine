@@ -280,11 +280,27 @@ function pixelTownScene(){
 function wallMask(x,y){let mask=0;for(const [dx,dy,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]])if(['dirt','rock','ore','bedrock'].includes(tile(x+dx,y+dy)?.k))mask|=bit;return mask}
 function connectedWallDraw(x,y,t){
  const xx=x*T,yy=y*T,m=wallMask(x,y),base=t.k==='dirt'?'#655344':area==='frost'?'#536575':area==='grove'?'#424f48':'#424952';
- c.fillStyle=base;c.fillRect(xx,yy,T+1,T+1);
- // Adjacent solids share the fill; only exposed cave edges receive relief.
- c.fillStyle='#10182088';if(!(m&4))c.fillRect(xx,yy+T-5,T,5);if(!(m&2))c.fillRect(xx+T-3,yy,3,T);
- c.fillStyle='#a2a49466';if(!(m&1))c.fillRect(xx,yy,T,3);if(!(m&8))c.fillRect(xx,yy,2,T);
+ const j=((x*17+y*29)%5)-2,top=m&1?0:3+Math.abs(j),right=m&2?T:T-3-Math.max(0,j),bottom=m&4?T:T-4+Math.min(0,j),left=m&8?0:3+Math.max(0,-j);
+ c.fillStyle=base;c.beginPath();c.moveTo(xx+left,yy+top+1);c.lineTo(xx+T*.45,yy+top-j*.6);c.lineTo(xx+right,yy+top);c.lineTo(xx+right+j*.5,yy+T*.52);c.lineTo(xx+right,yy+bottom);c.lineTo(xx+T*.55,yy+bottom+j*.5);c.lineTo(xx+left,yy+bottom);c.lineTo(xx+left-j*.5,yy+T*.48);c.closePath();c.fill();
+ // Connected sides remain flush. Only cave-facing sides receive jagged depth strokes.
+ const edge=(dark,a,b,d,e)=>{c.strokeStyle=dark;c.lineWidth=dark==='#101820aa'?5:2;c.beginPath();c.moveTo(a,b);c.lineTo((a+d)/2+j,b+(e-b)/2);c.lineTo(d,e);c.stroke()};
+ if(!(m&4))edge('#101820aa',xx+left,yy+bottom,xx+right,yy+bottom);if(!(m&2))edge('#101820aa',xx+right,yy+top,xx+right,yy+bottom);
+ if(!(m&1))edge('#b5b7a766',xx+left,yy+top,xx+right,yy+top);if(!(m&8))edge('#b5b7a766',xx+left,yy+top,xx+left,yy+bottom);
  if((x*13+y*7)%4===0){c.fillStyle='#b7b9ab22';c.fillRect(xx+9,yy+11,9,2);c.fillRect(xx+24,yy+27,5,2)}
+}
+const oreShapes=['nugget3','nugget4','nugget5','nugget6','ruby','diamond','emerald','amber','moss','quartz','amethyst','coral','pearl','snow','ice','star','moon'];
+function oreFormationDraw(x,y,t){
+ const xx=x*T,yy=y*T,o=ores[t.ore],shape=oreShapes[t.ore]||'quartz',cx=xx+T/2,cy=yy+T/2+2,s=t.core?1.22:t.rich?1.08:1;
+ c.save();c.translate(cx,cy);c.scale(s,s);c.shadowColor=o.color;c.shadowBlur=t.core?8:t.rich?4:0;c.lineJoin='round';c.lineCap='round';
+ if(shape.startsWith('nugget')){const count=Number(shape.slice(-1));for(let n=0;n<count;n++){const a=n*2.4+t.ore,rx=Math.cos(a)*(8+n%2*5),ry=Math.sin(a)*(6+n%3*2);poly([[rx-4,ry],[rx,ry-4],[rx+5,ry-1],[rx+3,ry+4],[rx-3,ry+3]],o.color,'#152332')}}
+ else if(['ruby','diamond','emerald','quartz','amethyst','ice'].includes(shape)){const count=shape==='amethyst'?5:shape==='quartz'?4:3;for(let n=0;n<count;n++){const dx=(n-(count-1)/2)*6,hi=10+(n*7+t.ore*3)%9;poly([[dx-5,9],[dx-3,-hi+5],[dx,-hi],[dx+4,-hi+6],[dx+5,9]],n%2?o.color:o.color+'dd','#17263a')}}
+ else if(shape==='amber'||shape==='moss'){for(const [dx,dy,r]of[[-7,2,7],[3,-4,8],[9,5,6]])ellipse(dx,dy,r,r*.8,o.color);if(shape==='moss'){c.fillStyle='#d8e0aa88';c.fillRect(-10,-8,4,3);c.fillRect(5,1,5,3)}}
+ else if(shape==='coral'){c.strokeStyle=o.color;c.lineWidth=5;for(const [a,b,d,e]of[[0,10,0,-12],[0,-2,-9,-10],[1,2,10,-7],[-5,4,-12,0],[6,5,13,1]]){c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()}}
+ else if(shape==='pearl'){c.strokeStyle='#8a738f';c.lineWidth=3;c.beginPath();c.arc(0,5,13,Math.PI,Math.PI*2);c.stroke();ellipse(0,1,8,8,o.color);ellipse(-3,-2,2.5,2.5,'#ffffffaa')}
+ else if(shape==='snow'){c.strokeStyle=o.color;c.lineWidth=3;for(let n=0;n<3;n++){c.save();c.rotate(n*Math.PI/3);c.beginPath();c.moveTo(-13,0);c.lineTo(13,0);c.stroke();c.restore()}}
+ else if(shape==='star'){const pts=[];for(let n=0;n<10;n++){const a=-Math.PI/2+n*Math.PI/5,r=n%2?6:14;pts.push([Math.cos(a)*r,Math.sin(a)*r])}poly(pts,o.color,'#493f5e')}
+ else if(shape==='moon'){ellipse(0,0,13,14,o.color);ellipse(6,-4,11,12,'#424952')}
+ c.restore();return shape;
 }
 function pixelMineDraw(){
  const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));
@@ -299,7 +315,7 @@ function pixelMineDraw(){
    if(['dirt','rock','bedrock'].includes(t.k))connectedWallDraw(x,y,t);
    else if(t.k==='ore'){
      connectedWallDraw(x,y,t);
-     if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+1,yy-7,T-2,T+9)))pixelSprite(t.core?'rarecrystal':oreSprites[t.ore]||'amethyst',xx,yy,T+1,T+1);
+     if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+1,yy-7,T-2,T+9)))oreFormationDraw(x,y,t);
      if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
      if(t.rich)pixelSprite('item_coin',xx+30,yy+1,13,13);
      if(visible&&(goal?.tx===x&&goal?.ty===y||t.core||t.hp<t.max)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
