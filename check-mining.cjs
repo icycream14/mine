@@ -21,6 +21,8 @@ box.window.__testEval("grid[5][6].k='air'");assert.equal(box.window.__testEval('
 box.window.__testEval('connectedWallDraw(5,5,grid[5][5])');
 const shapes=box.window.__testEval('ores.map((_,i)=>oreShapes[i])');assert.equal(new Set(shapes).size,shapes.length,'every mineral has a unique silhouette key');
 const oreBefore=box.window.__testEval('JSON.stringify(grid[5][5])');for(let i=0;i<shapes.length;i++)box.window.__testEval('oreFormationDraw(5,5,{ore:'+i+',rich:'+(i%2===0)+',core:'+(i%5===0)+'})');assert.equal(box.window.__testEval('JSON.stringify(grid[5][5])'),oreBefore,'visual formation drawing cannot mutate collision tiles');
+box.window.__testEval("grid[5][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[4][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[5][6]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[6][5]={k:'ore',ore:5,hp:100,max:100,vein:'a'}");assert.equal(box.window.__testEval('oreVeinMask(5,5,grid[5][5])'),3,'only matching mineral members connect visually');
+assert.deepEqual(box.window.__testEval('[100,75,50,25].map(hp=>oreFracture({hp,max:100}))'),[0,1,2,3]);box.window.__testEval('oreVeinDraw(5,5,grid[5][5]);grid[5][5].hp=25;oreFractureDraw(5,5,grid[5][5])');assert.equal(box.window.__testEval('grid[5][5].hp'),25,'vein and fracture overlays are visual only');
 console.log('PASS connected wall masks update after local tile destruction and render without mutation');
 `;
 harness+=`

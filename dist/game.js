@@ -289,6 +289,10 @@ function connectedWallDraw(x,y,t){
  if((x*13+y*7)%4===0){c.fillStyle='#b7b9ab22';c.fillRect(xx+9,yy+11,9,2);c.fillRect(xx+24,yy+27,5,2)}
 }
 const oreShapes=['nugget3','nugget4','nugget5','nugget6','ruby','diamond','emerald','amber','moss','quartz','amethyst','coral','pearl','snow','ice','star','moon'];
+function oreVeinMask(x,y,t){if(!t.vein)return 0;let mask=0;for(const [dx,dy,bit]of[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]){const n=tile(x+dx,y+dy);if(n?.k==='ore'&&n.vein===t.vein&&n.ore===t.ore)mask|=bit}return mask}
+function oreFracture(t){if(!Number.isFinite(t.hp)||!Number.isFinite(t.max)||t.max<=0||t.hp>=t.max)return 0;const ratio=Math.max(0,t.hp/t.max);return ratio<=.25?3:ratio<=.5?2:1}
+function oreVeinDraw(x,y,t){const mask=oreVeinMask(x,y,t);if(!mask)return 0;const xx=x*T,yy=y*T,o=ores[t.ore],cx=xx+T/2,cy=yy+T/2+2;c.save();c.strokeStyle=o.color+'aa';c.lineWidth=t.core?10:t.rich?8:6;c.lineCap='round';for(const [bit,dx,dy]of[[1,0,-T*.58],[2,T*.58,0],[4,0,T*.58],[8,-T*.58,0]])if(mask&bit){c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+dx,cy+dy);c.stroke()}c.restore();return mask}
+function oreFractureDraw(x,y,t){const stage=oreFracture(t);if(!stage)return 0;const xx=x*T,yy=y*T,cx=xx+T/2,cy=yy+T/2+2;c.save();c.strokeStyle='#f4e3c9dd';c.lineWidth=1.3;c.lineCap='round';for(let n=0;n<stage+1;n++){const a=-2.2+n*1.35+t.ore*.17,len=6+stage*2;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);if(stage>1)c.lineTo(cx+Math.cos(a+.45)*(len+4),cy+Math.sin(a+.45)*(len+4));c.stroke()}c.restore();return stage}
 function oreFormationDraw(x,y,t){
  const xx=x*T,yy=y*T,o=ores[t.ore],shape=oreShapes[t.ore]||'quartz',cx=xx+T/2,cy=yy+T/2+2,s=t.core?1.22:t.rich?1.08:1;
  c.save();c.translate(cx,cy);c.scale(s,s);c.shadowColor=o.color;c.shadowBlur=t.core?8:t.rich?4:0;c.lineJoin='round';c.lineCap='round';
@@ -315,7 +319,9 @@ function pixelMineDraw(){
    if(['dirt','rock','bedrock'].includes(t.k))connectedWallDraw(x,y,t);
    else if(t.k==='ore'){
      connectedWallDraw(x,y,t);
+     oreVeinDraw(x,y,t);
      if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+1,yy-7,T-2,T+9)))oreFormationDraw(x,y,t);
+     oreFractureDraw(x,y,t);
      if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
      if(t.rich)pixelSprite('item_coin',xx+30,yy+1,13,13);
      if(visible&&(goal?.tx===x&&goal?.ty===y||t.core||t.hp<t.max)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
