@@ -122,24 +122,33 @@ const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualAngle:0};le
 function moveVec(dx,dy,dt){const oldX=p.x,oldY=p.y;const len=Math.hypot(dx,dy);if(!len)return false;dx/=len;dy/=len;const speed=moveSpeed()*dt;let moved=false;const count=Math.max(1,Math.ceil(speed/5));for(let j=0;j<count;j++){const step=speed/count;if(canStand(p.x+dx*step,p.y)){p.x+=dx*step;moved=true}if(canStand(p.x,p.y+dy*step)){p.y+=dy*step;moved=true}}if(moved){const travelled=Math.hypot(p.x-oldX,p.y-oldY);walk+=travelled*.09;locomotion.distance+=travelled;locomotion.lastMove=clock;if(Math.abs(p.x-oldX)>travelled*.15)p.face=p.x>oldX?1:-1;p.angle=Math.atan2(p.y-oldY,p.x-oldX)}return moved}
 let veins=new Map();
 function rebuildVeins(){veins=new Map();for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const t=tile(x,y);if(t?.k!=='ore'||!t.vein)continue;if(!veins.has(t.vein))veins.set(t.vein,{id:t.vein,ore:t.ore,parts:new Set(),total:0});const v=veins.get(t.vein);v.parts.add(x+','+y);if(Number.isInteger(t.veinTotal))v.total=Math.max(v.total,t.veinTotal)}for(const v of veins.values())v.total=Math.max(v.total,v.parts.size)}
+function veinTopology(ore){if([0,1,2].includes(ore))return 'seam';if([5,6,9,10,14,15,16].includes(ore))return 'cluster';return 'irregular'}
+function shapedVeinChoices(ore,n,sx,sy,cx,cy,lastDx,lastDy,choices){
+ const topology=veinTopology(ore);if(choices.length<2||topology==='irregular')return choices;
+ if(topology==='seam'){
+  if(lastDx||lastDy){const straight=choices.filter(([x,y])=>x-cx===lastDx&&y-cy===lastDy);if(straight.length)return straight}
+  const horizontal=(ore+sx+sy)%2===0,axis=choices.filter(([x,y])=>horizontal?y===cy:x===cx);return axis.length?axis:choices;
+ }
+ return [...choices].sort((a,b)=>(Math.abs(a[0]-sx)+Math.abs(a[1]-sy))-(Math.abs(b[0]-sx)+Math.abs(b[1]-sy))).slice(0,2);
+}
 function generateVeins(){
  let serial=0;const regions=new Map();
  for(let y=7;y<gh-2;y++)for(let x=2;x<gw-2;x++){
   const seed=tile(x,y);if(seed.k!=='ore'||seed.vein||seed.core||serial>=18)continue;
   const region=Math.floor(x/11)+','+Math.floor(y/14);if((regions.get(region)||0)>=2)continue;regions.set(region,(regions.get(region)||0)+1);
-  const index=serial,id=area+':'+floor+':'+serial++;seed.vein=id;
-  let cx=x,cy=y;
+  const index=serial,id=area+':'+floor+':'+serial++,topology=veinTopology(seed.ore);seed.vein=id;seed.veinShape=topology;seed.veinIndex=0;
+  let cx=x,cy=y,lastDx=0,lastDy=0;
   const target=Math.min(8,2+((x+y)%3)+(floor>=5&&index%5===0?2:0)+(floor>=12&&index%7===0?2:0));
   for(let n=1;n<target;n++){
    const choices=[[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]].filter(([a,b])=>a>1&&a<gw-2&&b>6&&b<gh-2&&['dirt','rock'].includes(tile(a,b)?.k));
-   if(!choices.length)break;[cx,cy]=choices[ri(0,choices.length-1)];
-   grid[cy][cx]={k:'ore',ore:seed.ore,hp:seed.max,max:seed.max,vein:id,rich:!!seed.rich,v:ri(0,8),hidden:floor>=3&&n>=2};
+   if(!choices.length)break;const oldX=cx,oldY=cy,picks=shapedVeinChoices(seed.ore,n,x,y,cx,cy,lastDx,lastDy,choices);[cx,cy]=picks[ri(0,picks.length-1)];lastDx=cx-oldX;lastDy=cy-oldY;
+   grid[cy][cx]={k:'ore',ore:seed.ore,hp:seed.max,max:seed.max,vein:id,veinShape:topology,veinIndex:n,rich:!!seed.rich,v:ri(0,8),hidden:floor>=3&&n>=(seed.ore<=1?3:2)};
   }
  }
  rebuildVeins();
  for(const v of veins.values())for(const key of v.parts){const [x,y]=key.split(',').map(Number);tile(x,y).veinTotal=v.parts.size;v.total=v.parts.size}
 }
-function breakVeinPart(tx,ty,t){if(!t.vein)return;const v=veins.get(t.vein),total=v?.total||t.veinTotal||1;if(v)v.parts.delete(tx+','+ty);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const next=tile(tx+dx,ty+dy);if(next?.k==='ore'&&next.vein===t.vein){next.exposed=true;next.hidden=false}}if(v&&!v.parts.size){veins.delete(t.vein);if(total>=5){spawnFx((tx+.5)*T,(ty+.5)*T,ores[t.ore].color,'광맥 완전 붕괴!');impactRings.push({x:(tx+.5)*T,y:(ty+.5)*T,at:clock,color:ores[t.ore].color,big:true});tone('critical')}}}
+function breakVeinPart(tx,ty,t){if(!t.vein)return;const v=veins.get(t.vein),total=v?.total||t.veinTotal||1;if(v)v.parts.delete(tx+','+ty);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const next=tile(tx+dx,ty+dy);if(next?.k==='ore'&&next.vein===t.vein){next.exposed=true;next.hidden=false}}if(v&&!v.parts.size){veins.delete(t.vein);if(total>=5){const x=(tx+.5)*T,y=(ty+.5)*T,color=ores[t.ore].color;spawnFx(x,y,color,'광맥 완전 붕괴!');for(let i=0;i<3;i++)impactRings.push({x,y,at:clock+i*.07,color,big:true});if(impactRings.length>16)impactRings.splice(0,impactRings.length-16);tone('critical')}}}
 function carveMineFeatures(clear){
  const row=y=>{for(let x=2;x<gw-2;x++)clear(x,y)};
  if(area==='grove')for(const [cx,cy] of [[8,12],[25,24]]){row(cy);for(let dy=-4;dy<=4;dy++)for(let dx=-5;dx<=5;dx++)if(dx*dx/25+dy*dy/16<1)clear(cx+dx,cy+dy)}
@@ -433,7 +442,7 @@ function miningImpact(x,y,t,critical,destroyed){
 }
 function drawMiningEffects(){
  if(!save.settings.effects)return;
- for(const r of impactRings){const a=(clock-r.at)/.35;c.globalAlpha=Math.max(0,1-a);c.strokeStyle=r.color;c.lineWidth=r.big?3:2;c.beginPath();c.arc(r.x,r.y,5+a*(r.big?37:17),0,Math.PI*2);c.stroke()}
+ for(const r of impactRings){const a=(clock-r.at)/.35;if(a<0)continue;c.globalAlpha=Math.max(0,1-a);c.strokeStyle=r.color;c.lineWidth=r.big?3:2;c.beginPath();c.arc(r.x,r.y,5+a*(r.big?37:17),0,Math.PI*2);c.stroke()}
  for(const r of lootFlights){const a=clamp((clock-r.at)/.55,0,1),b=a*a;const x=r.x+(p.x-r.x)*b,y=r.y+(p.y-16-r.y)*b-Math.sin(a*Math.PI)*22;c.globalAlpha=1-a*.5;poly([[x,y-5],[x+4,y],[x,y+5],[x-4,y]],r.color,'#171c29')}
  c.globalAlpha=1;
 }
