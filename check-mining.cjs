@@ -49,7 +49,9 @@ console.log('PASS remote sale protects deeper minerals and rejects duplicate sal
 `;
 harness+=`
 assert(box.window.__testEval(\`(()=>{for(const m of mines)for(let sample=0;sample<15;sample++){area=m.id;floor=1+sample;generate(floor);const seen=new Set(['17,3']),queue=[[17,3]];for(let n=0;n<queue.length;n++){const [x,y]=queue[n];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,k=a+','+b,t=tile(a,b);if(!t||t.k==='bedrock'||seen.has(k))continue;seen.add(k);queue.push([a,b])}}for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(tile(x,y).k==='stairs'&&!seen.has(x+','+y))return false;}return true})()\`));
-console.log('PASS 90 generated maps across six mines retain a stair route through walkable or mineable terrain');
+const veinSizes=box.window.__testEval("(()=>{const out=[];for(const m of mines){area=m.id;floor=15;generate(floor);for(const v of veins.values()){out.push(v.total);for(const key of v.parts){const [x,y]=key.split(',').map(Number);if(tile(x,y).veinTotal!==v.total)return [-1]}}}return out})()");assert(Math.max(...veinSizes)<=8);assert(Math.max(...veinSizes)>=5,'deep floors generate a bounded large vein');assert(!veinSizes.includes(-1));
+box.window.__testEval("grid=Array.from({length:12},()=>Array.from({length:12},()=>({k:'rock',hp:100,max:100})));const id='collapse';const parts=new Set();for(let x=3;x<8;x++){grid[5][x]={k:'ore',ore:3,hp:1,max:10,vein:id,veinTotal:5};parts.add(x+',5')}veins=new Map([[id,{id,ore:3,total:5,parts}]])");const collapseBefore=box.window.__testEval("effects.filter(e=>e.text==='광맥 완전 붕괴!').length");for(let x=3;x<8;x++)box.window.__testEval('breakVeinPart('+x+',5,grid[5]['+x+'])');assert.equal(box.window.__testEval("effects.filter(e=>e.text==='광맥 완전 붕괴!').length"),collapseBefore+1,'large vein collapse fires exactly once');
+console.log('PASS 90 generated maps, bounded large veins, consistent sizes and one final collapse');
 `;
 harness+=`
 g.returnTown();g.closeSheet();box.window.__testEval("save.total=300;save.coins=10000;save.equipped.tool='pick'");const power0=g.state().effective.power;
