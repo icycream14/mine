@@ -33,9 +33,36 @@
     image.src = root + name + '.png';
   }
 
-  function drawSprite(ctx, name, x, ground, width, height) {
-    const sprite = sprites[name];
-    if (!sprite) return false;
+  const uniforms = {bunny:[220,135,165],mole:[166,123,94],star:[151,122,213]};
+  const variants = new Map();
+  function workwear(sprite, name, skin) {
+    const color = uniforms[skin];
+    if (!color) return sprite;
+    const key = skin + ':' + name;
+    if (variants.has(key)) return variants.get(key);
+    const canvas = document.createElement('canvas');
+    const [, , width, height] = sprite.box;
+    canvas.height = 192;
+    canvas.width = Math.round(192 * width / height);
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(sprite.image, ...sprite.box, 0, 0, canvas.width, canvas.height);
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < frame.data.length; i += 4) {
+      const [r,g,b] = frame.data.subarray(i,i+3);
+      const y = Math.floor(i / (4 * canvas.width)) / canvas.height;
+      // The lower body contains the jacket; the helmet lamp and face keep their colors.
+      if (y < .52 || y > .89 || !frame.data[i+3] || r < 104 || g < r*.56 || g > r*.88 || b > g*.48) continue;
+      const light = r / 217;
+      for (let channel = 0; channel < 3; channel++) frame.data[i+channel] = color[channel]*light;
+    }
+    ctx.putImageData(frame, 0, 0);
+    const variant = {image:canvas,box:[0,0,canvas.width,canvas.height]};
+    variants.set(key,variant);
+    return variant;
+  }
+  function drawSprite(ctx, name, x, ground, width, height, skin) {
+    if (!sprites[name]) return false;
+    const sprite = workwear(sprites[name], name, skin);
     const [, , sw, sh] = sprite.box;
     const scale = Math.min(width / sw, height / sh);
     ctx.drawImage(sprite.image, ...sprite.box, x - sw * scale / 2, ground - sh * scale, sw * scale, sh * scale);
@@ -44,19 +71,19 @@
 
   const rig = window.DeepmineCharacterRig;
   const existingDraw = rig.draw;
+  rig.supportsWorkwear = true;
   rig.draw = (ctx, state) => {
-    const {angle, face, working, distance, blend, attackPhase, aim, tool} = state;
+    const {angle, face, working, distance, blend, attackPhase, aim, tool, skin} = state;
     if (!sprites.idle || !sprites.walk || !sprites.mine || !sprites.rear) {
       return existingDraw(ctx, state);
     }
     const cycle = (distance % 40) / 40;
-    const moving = !working && blend > .12;
+    const moving = state.moving && blend > .12;
     const stride = Math.sin(cycle * Math.PI * 2);
     const step = moving && Math.abs(stride) > .4;
-    const facingAway = Math.sin(angle) < -.62;
-    const contact = working && attackPhase < .4;
-    const frame = facingAway ? 'rear' : contact ? 'mine' : step ? 'walk' : 'idle';
-    const bob = moving ? -Math.abs(Math.sin(cycle * Math.PI * 2)) * blend * 1.5 : 0;
+    const facingAway = Math.sin(angle) < -.72;
+    const frame = facingAway ? 'rear' : working ? 'mine' : step ? 'walk' : 'idle';
+    const bob = moving ? -Math.abs(stride) * blend * .75 : 0;
     const recoil = working ? Math.max(0, 1 - attackPhase * 6) : 0;
     ctx.save();
     ctx.translate(state.x, state.y + bob);
@@ -65,18 +92,21 @@
     ctx.save();
     const ground = 9;
     ctx.translate(-recoil * 1.5, ground);
-    if (moving) ctx.rotate(stride * blend * (facingAway ? .055 : .035));
-    drawSprite(ctx, frame, 0, 0, 62, 56);
+    if (moving) {
+      ctx.translate(stride * blend * .85, 0);
+      ctx.rotate(stride * blend * .028);
+    }
+    drawSprite(ctx, frame, 0, 0, 54, 51, skin);
     if (working) {
       const drill = tool?.icon === 'drill';
       const hammer = tool?.icon === 'hammer';
       const lift = Math.sin(Math.PI * attackPhase);
       // Position the handle on the glove in each pose, in the same transform
       // as the sprite so the grip follows recoil and mirroring.
-      const [gripX, gripY] = facingAway ? [12, -25] : contact ? [19, -33] : [13, -24];
+      const [gripX, gripY] = facingAway ? [10, -23] : [17, -29];
       ctx.translate(gripX, gripY);
       ctx.rotate((Number.isFinite(aim) ? aim : 0) - (drill ? 0 : lift * 1.25));
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 1.55;
       ctx.strokeStyle = '#101424';
       ctx.lineJoin = 'round';
       const shape = (points, fill) => {
@@ -123,17 +153,30 @@
   const patterns = new WeakMap();
   const reference = window.DeepmineReferenceArt;
   const previousFloor = reference.drawFloor;
-  reference.drawFloor = (ctx, x, y, width, height) => {
-    if (!cave.complete || !cave.naturalWidth) return previousFloor(ctx, x, y, width, height);
+  function cavePattern(ctx) {
+    if (!cave.complete || !cave.naturalWidth) return null;
     let pattern = patterns.get(ctx);
     if (!pattern) {
       const sample = document.createElement('canvas');
-      sample.width = sample.height = 420;
-      sample.getContext('2d').drawImage(cave, 0, 0, 420, 420);
+      sample.width = sample.height = 288;
+      sample.getContext('2d').drawImage(cave, 0, 0, 288, 288);
       pattern = ctx.createPattern(sample, 'repeat');
-      if (!pattern) return previousFloor(ctx, x, y, width, height);
-      patterns.set(ctx, pattern);
+      if (pattern) patterns.set(ctx, pattern);
     }
+    return pattern;
+  }
+  reference.drawWallTexture = (ctx) => {
+    const pattern = cavePattern(ctx);
+    if (!pattern) return;
+    ctx.save();
+    ctx.globalAlpha *= .37;
+    ctx.fillStyle = pattern;
+    ctx.fill();
+    ctx.restore();
+  };
+  reference.drawFloor = (ctx, x, y, width, height) => {
+    const pattern = cavePattern(ctx);
+    if (!pattern) return previousFloor(ctx, x, y, width, height);
     ctx.save();
     ctx.fillStyle = pattern;
     ctx.fillRect(x, y, width, height);
