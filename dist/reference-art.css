@@ -11,3 +11,49 @@ nav button.active,.mainaction,.primary:not(.secondary),.item-row button:not(:dis
 .item-icon{border:2px solid #101a2b;box-shadow:inset 0 1px #5f7598;background:linear-gradient(#3a506f,#22324e)}
 .item-icon svg{filter:drop-shadow(0 1px 0 #111827)}
 button:focus-visible{outline:3px solid #81e3e4;outline-offset:2px}
+
+/* Preserve every navigation label and keep counters out of the icon layout. */
+nav button { position: relative; min-height: 44px; }
+nav button span { display: block; }
+nav button .badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  min-width: 15px;
+  padding: 1px 3px;
+  line-height: 13px;
+}
+nav button .badge[hidden] { display: none; }
+.smallaction.on small { color: #a3dfd0; }
+.objective { min-width: 0; }
+#objectiveText { overflow-wrap: anywhere; }
+#sheet { touch-action: pan-y; }
+#sheet .mapcanvas {
+  width: min(100%, 390px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+@media (max-width: 400px) {
+  .top { padding-inline: 10px; }
+  .topright { gap: 6px; }
+  .hud { gap: 4px; left: 8px; right: 8px; }
+  .hud > div { padding-inline: 6px; min-width: 0; }
+  .hud > .level { flex-basis: 48px; }
+  .bottom { padding-inline: 8px; }
+  .actionrow { gap: 4px; }
+  .actionrow button { min-height: 44px; }
+  .smallaction { min-width: 61px; padding-inline: 5px; }
+  .mainaction { min-width: 0; padding-inline: 5px; gap: 3px; }
+}
+@media (max-height: 540px) {
+  .hud { width: min(280px, calc(100% - 112px)); }
+  .xp-strip { width: min(280px, calc(100% - 112px)); }
+  #app[data-mode=town] .xp-strip { width: min(240px, calc(100% - 112px)); }
+  .mapbutton, #app[data-mode=town] .mapbutton { top: calc(62px + env(safe-area-inset-top)); }
+  #app[data-mode=town] .idlebutton { top: calc(110px + env(safe-area-inset-top)); }
+  .suppliesbutton { bottom: calc(106px + env(safe-area-inset-bottom)); }
+  .skillbutton { bottom: calc(154px + env(safe-area-inset-bottom)); }
+  #sheet { max-height: calc(100% - env(safe-area-inset-top)); margin-bottom: 0; }
+  #sheet .mapcanvas { width: min(100%, 52dvh); }
+}

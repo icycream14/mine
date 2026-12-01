@@ -345,7 +345,12 @@ function up(e){if(!input||e.pointerId!==input.id)return;const prev=input;input=n
 document.addEventListener('pointerdown',down,{passive:false});document.addEventListener('pointermove',pointerMove,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('lostpointercapture',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='Escape'){if(openPanel){manualPause=false;closeSheet()}else $('pause').click();return}if(paused)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','e'].includes(k)){e.preventDefault();if(k===' '||k==='e'){if(!e.repeat)interact()}else{keys.add(k);route=[];goal=null}}});document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function suspend(){persist();resetInput();if(!paused){manualPause=true;openSheet('pause','탐험이 일시정지되었습니다','<p class="intro">자리를 비운 동안 배터리는 소모되지 않습니다.</p><button class="primary" id="resumeButton">이어서 플레이</button>');$('resumeButton').onclick=()=>{manualPause=false;closeSheet()}}}document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});window.addEventListener('blur',suspend);window.addEventListener('pagehide',persist);
-function updateUI(){near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?'지상 기지 / 0.9.4':`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=24*(lv-1)**2,xpNext=24*lv**2;$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 다음 레벨 ${num(xpNext-save.xp)} XP`;$('skill').textContent=skillCharge>=100?'집중 굴착!':`굴착 ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);const sb=document.querySelector('[data-panel="stats"]');if(sb)sb.innerHTML='성장'+(freePoints()?` <b class="badge">${freePoints()}</b>`:'');$('home').textContent=mode==='mine'?'마을 귀환':'마을 지도';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('auto').innerHTML='자동 채굴<br><small>'+(save.settings.auto?'켜짐':'꺼짐')+'</small>';$('interact').innerHTML=(near?.action||(mode==='town'?'광산 선택':'채굴'))+' <span>'+(mode==='town'?'↗':'⛏')+'</span>';const ready=quests.filter(q=>q.value()>=q.goal&&!save.claims.includes(q.id)).length;const qbutton=document.querySelector('[data-panel="quest"]');qbutton.innerHTML='의뢰'+(ready?` <b class="badge">${ready}</b>`:'');$('objectiveText').textContent=mode==='town'?(near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':affordableHint()):(count>=bagMax()?'가방이 가득 찼습니다. 귀환해 판매하세요.':energy<20?'배터리가 부족합니다. 귀환을 준비하세요.':`${feverLeft>0?'피버 '+Math.ceil(feverLeft)+'초 / ':combo?combo+'콤보 / ':''}가방 ${num(worth())}G / 사다리로 다음 층`);$('contextHint').textContent=route.length?'목적지로 이동 중 / 드래그하면 직접 조작':mode==='town'?'건물을 누르면 입구까지 이동합니다.':near?.id==='stairs'?'아래층 통로를 발견했습니다.': '광석을 누르면 접근 후 채굴 / 어디서나 드래그 이동';document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
+function updateNavCount(panel,count){
+ const badge=$(panel+'Count');
+ badge.hidden=!count;
+ badge.textContent=count||'';
+}
+function updateUI(){near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?'지상 기지 / 0.9.4':`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=24*(lv-1)**2,xpNext=24*lv**2;$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 다음 레벨 ${num(xpNext-save.xp)} XP`;$('skill').textContent=skillCharge>=100?'집중 굴착!':`굴착 ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);updateNavCount('stats',freePoints());$('home').textContent=mode==='mine'?'마을 귀환':'마을 지도';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('auto').innerHTML='자동 채굴<br><small>'+(save.settings.auto?'켜짐':'꺼짐')+'</small>';$('interact').innerHTML=(near?.action||(mode==='town'?'광산 선택':'채굴'))+' <span>'+(mode==='town'?'↗':'⛏')+'</span>';const ready=quests.filter(q=>q.value()>=q.goal&&!save.claims.includes(q.id)).length;updateNavCount('quest',ready);$('objectiveText').textContent=mode==='town'?(near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':affordableHint()):(count>=bagMax()?'가방이 가득 찼습니다. 귀환해 판매하세요.':energy<20?'배터리가 부족합니다. 귀환을 준비하세요.':`${feverLeft>0?'피버 '+Math.ceil(feverLeft)+'초 / ':combo?combo+'콤보 / ':''}가방 ${num(worth())}G / 사다리로 다음 층`);$('contextHint').textContent=route.length?'목적지로 이동 중 / 드래그하면 직접 조작':mode==='town'?'건물을 누르면 입구까지 이동합니다.':near?.id==='stairs'?'아래층 통로를 발견했습니다.': '광석을 누르면 접근 후 채굴 / 어디서나 드래그 이동';document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
 function rr(x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}}
 function ellipse(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
 function poly(points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -363,7 +368,7 @@ function pixelTownScene(){
  };
  for(let i=0;i<130;i++){
    const x=noise(i,9)*1100,y=noise(i,113)*1050;
-   ellipse(x,y,24+noise(i,211)*78,13+noise(i,419)*38,i%2?'#6f925725':'#344f3b24');
+   ellipse(x,y,24+noise(i,211)*78,13+noise(i,419)*38,i%2?'#6f925714':'#344f3b13');
  }
  const paths=[
    [[550,973],[532,820],[568,625],[550,520],[535,280]],
@@ -384,9 +389,28 @@ function pixelTownScene(){
    c.stroke();
  }
  c.restore();
- for(let i=0;i<760;i++){
-   const x=noise(i,87)*1100,y=noise(i,271)*1050;
-   ellipse(x,y,1+noise(i,505)*2.5,.85,i%2?'#e9d2a52f':'#20332236');
+ for(let i=0;i<1750;i++){
+   const x=Math.round(noise(i,87)*550)*2,y=Math.round(noise(i,271)*525)*2;
+   c.fillStyle=i%2?'#eed39c38':'#26372738';
+   c.fillRect(x,y,2+Math.floor(noise(i,505)*3),i%5===0?2:1);
+ }
+ for(const path of paths)for(let j=1;j<path.length;j++){
+   const [ax,ay]=path[j-1],[bx,by]=path[j],dx=bx-ax,dy=by-ay;
+   const length=Math.hypot(dx,dy);
+   for(let distance=12;distance<length;distance+=13){
+    const t=distance/length,seed=j*271+Math.floor(distance);
+    for(const side of [-1,1]){
+     const offset=side*(30+noise(seed,side+8)*17);
+     const x=ax+dx*t-dy/length*offset,y=ay+dy*t+dx/length*offset;
+     if(paths.some(other=>other!==path&&other.slice(1).some(([px,py],k)=>{
+      const [sx,sy]=other[k],vx=px-sx,vy=py-sy;
+      const u=clamp(((x-sx)*vx+(y-sy)*vy)/(vx*vx+vy*vy),0,1);
+      return Math.hypot(x-sx-u*vx,y-sy-u*vy)<47;
+     })))continue;
+     c.fillStyle=noise(seed,side+17)>.48?'#d1b28790':'#78674c88';
+     c.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,2+Math.floor(noise(seed,side+4)*5),2);
+    }
+   }
  }
  for(let i=0;i<235;i++){
    const x=noise(i,333)*1100,y=noise(i,561)*1050;
@@ -398,21 +422,43 @@ function pixelTownScene(){
    if(onPath||buildings.some(b=>x>b.x-15&&x<b.x+b.w+15&&y>b.y-15&&y<b.y+b.h+15))continue;
    landscapeDetail(x,y,i%9===0?'flowers':i%7===0?'rock':'grass',.5+noise(i,651)*.7);
  }
- for(const b of buildings){
-   const key={mine:'minegate',gear:'forge',market:'shop',quest:'camp',inn:'charger'}[b.id]||'camp';
-   ellipse(b.x+b.w/2,b.y+b.h-3,b.w*.52,17,'#202d2855');
-   const sprite=window.DeepminePixelArt.map?.[key];
-   const width=b.w+25,height=sprite?width*sprite[3]/sprite[2]:b.h+28;
-   const bottom=b.door.y-22;
-   pixelSprite(key,b.x+b.w/2-width/2,bottom-height,width,height);
-   const ww=Math.max(110,b.name.length*15+24);
-   rr(b.x+b.w/2-ww/2,bottom-height-18,ww,27,5,'#213d31df','#deca99');
-   label(b.name,b.x+b.w/2,bottom-height,'#fff0cc',13);
+ for(const b of buildings)ellipse(b.x+b.w/2,b.door.y-25,b.w*.49,13,'#202d2855');
+ for(const [x,y] of townResidents)ellipse(x,y+9,12,3.5,'#202d2866');
+}
+const townResidents=[[350,470,false],[745,815,false],[330,884,true]];
+const townBuildingSprites={mine:'minegate',gear:'forge',market:'shop',quest:'camp'};
+function workShed(x,y){
+ c.save();c.translate(x,y);
+ ellipse(0,-3,85,18,'#344c394d');
+ poly([[-80,-2],[-65,-21],[50,-23],[77,-10],[63,5],[-51,8]],'#8d7757','#354338');
+ poly([[-58,-21],[-58,-97],[36,-97],[36,-21]],'#846344','#2a3431');
+ poly([[36,-97],[63,-86],[63,-29],[36,-21]],'#5d4b3a','#2a3431');
+ poly([[-71,-94],[-47,-125],[36,-125],[68,-89],[36,-86]],'#4b6666','#293737');
+ poly([[-71,-94],[-47,-125],[36,-125],[18,-101]],'#64827d','#293737');
+ rr(-42,-79,33,57,2,'#2a3637','#273334');
+ rr(6,-75,24,25,3,'#365a5a','#253232');
+ rr(15,-69,5,13,1,'#8de1cf');rr(11,-65,13,5,1,'#8de1cf');
+ rr(-51,-84,52,6,2,'#a27f54','#463b2b');
+ for(const x of [-63,48])landscapeDetail(x,-9,'grass',.8);
+ c.restore();
+}
+function townBuildingArt(b,sign=false){
+ const key=townBuildingSprites[b.id],sprite=window.DeepminePixelArt.map?.[key];
+ const width=b.w+(b.id==='mine'?38:25),height=b.id==='inn'?125:sprite?width*sprite[3]/sprite[2]:b.h+28;
+ const bottom=b.door.y-22,x=b.x+b.w/2,top=bottom-height;
+ if(!sign){if(b.id==='inn')workShed(x,bottom);else pixelSprite(key,x-width/2,top,width,height);return}
+ const ww=Math.max(104,b.name.length*13+22);
+ rr(x-ww/2,top-21,ww,24,5,'#223831ee','#c4bd8e');
+ label(b.name,x,top-5,'#fff4d4',13);
+}
+function townActorsDraw(){
+ const actors=buildings.map(b=>({depth:b.door.y-22,draw:()=>townBuildingArt(b)}));
+ for(const [x,y,robot] of townResidents){
+  actors.push({depth:y+9,draw:()=>{const width=robot?28:39;pixelSprite(robot?'robot0':'miner0',x-width/2,y-39,width,48)}});
  }
- for(const [x,y,robot] of [[350,470,false],[745,815,false],[330,884,true]]){
-   ellipse(x,y+10,13,3.5,'#202d2866');
-   pixelSprite(robot?'robot0':'miner0',x-22,y-42,43,52);
- }
+ actors.push({depth:p.y+9,draw:playerDraw});
+ actors.sort((a,b)=>a.depth-b.depth).forEach(actor=>actor.draw());
+ for(const b of buildings)townBuildingArt(b,true);
 }
 function landscapeDetail(x,y,kind,size=1){
  c.save();c.translate(x,y);c.scale(size,size);
@@ -446,7 +492,8 @@ function wallMask(x,y){let mask=0;for(const [dx,dy,bit] of [[0,-1,1],[1,0,2],[0,
 function connectedWallDraw(x,y,t){
  const xx=x*T,yy=y*T,m=wallMask(x,y);
  const soil=t.k==='dirt'||(t.k==='ore'&&[tile(x-1,y),tile(x+1,y),tile(x,y-1),tile(x,y+1)].some(n=>n?.k==='dirt'));
- const base=soil?'#655344':area==='frost'?'#536575':area==='grove'?'#424f48':'#373e53';
+ const palette=cavePalettes[area]||cavePalettes.meadow;
+ const base=palette[soil?0:1];
  const j=((x*17+y*29)%7)-3;
  const left=m&8?-.45:3,right=m&2?T+.45:T-3,top=m&1?-.45:3,bottom=m&4?T+.45:T-4;
  const points=[
@@ -489,10 +536,37 @@ function oreFormationDraw(x,y,t){
  else if(shape==='moon'){ellipse(0,0,13,14,o.color);ellipse(6,-4,11,12,'#424952')}
  c.restore();return shape;
 }
+const cavePalettes={
+ meadow:['#383534','#424550','#b4a891'],
+ grove:['#3b443b','#47534d','#9cab79'],
+ crystal:['#393342','#48435b','#bca2dc'],
+ tide:['#303d44','#395569','#7fbac4'],
+ frost:['#424c58','#566a7e','#b7d7df'],
+ astral:['#40364e','#4b426a','#b4a3e4']
+};
+function caveUtility(kind,x,y){
+ ellipse(x,y+9,14,4,'#11192588');
+ if(kind==='chest'){
+  rr(x-13,y-9,26,19,4,'#875c3e','#171c2a');
+  rr(x-13,y-10,26,8,4,'#c0955e','#171c2a');
+  rr(x-3,y-4,6,8,1,'#ebbe68','#342b29');
+ }else{
+  poly([[x-11,y+9],[x-13,y],[x-8,y-9],[x+8,y-9],[x+13,y],[x+11,y+9]],'#354c59','#19222e');
+  rr(x-6,y-6,12,13,2,'#367869','#263944');
+  rr(x-1.5,y-4,3,9,1,'#b3f1bb');
+  rr(x-4,y-.5,8,3,1,'#b3f1bb');
+ }
+}
 function pixelMineDraw(){
  const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));
  c.fillStyle='#222e3d';c.fillRect(0,0,gw*T,gh*T);
- const continuousFloor=window.DeepmineReferenceArt?.drawFloor(c,x0*T,y0*T,(x1-x0+1)*T,(y1-y0+1)*T);
+ const floorWidth=(x1-x0+1)*T,floorHeight=(y1-y0+1)*T;
+ const continuousFloor=window.DeepmineReferenceArt?.drawFloor(c,x0*T,y0*T,floorWidth,floorHeight);
+ if(continuousFloor){
+  c.save();c.globalAlpha=.13;
+  c.fillStyle=(cavePalettes[area]||cavePalettes.meadow)[2];
+  c.fillRect(x0*T,y0*T,floorWidth,floorHeight);c.restore();
+ }
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const t=tile(x,y),xx=x*T,yy=y*T,seen=discovered[y]?.[x],visible=dist(p,center(x,y))<view();
    if(!t||!seen){c.fillStyle='#101c24';c.fillRect(xx,yy,T+.5,T+.5);continue}
@@ -511,8 +585,7 @@ function pixelMineDraw(){
       if(visible&&(goal?.tx===x&&goal?.ty===y||t.core)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
      }
    }else if(t.k==='stairs')drawCaveStairs(xx+T/2,yy+T/2);
-   else if(t.k==='chest')pixelSprite('chest',xx+1,yy-3,T-2,T+4);
-   else if(t.k==='charger')pixelSprite('charger',xx-3,yy-5,T+6,T+7);
+   else if(t.k==='chest'||t.k==='charger')caveUtility(t.k,xx+T/2,yy+T/2);
    if(['dirt','rock','ore'].includes(t.k)&&!t.hidden&&t.hp<t.max){rr(xx+5,yy+35,32,4,2,'#26343a');rr(xx+5,yy+35,32*Math.max(0,t.hp/t.max),4,2,'#ecc47f')}
    if(t.k==='air'&&t.decor)caveDetail(t.decor,xx+T/2,yy+T*.65);
  }
@@ -615,7 +688,7 @@ function miningImpact(x,y,t,critical,destroyed){
 function drawMiningEffects(){
  if(!save.settings.effects)return;
  for(const r of impactRings){const a=(clock-r.at)/.35;if(a<0)continue;c.globalAlpha=Math.max(0,1-a);c.strokeStyle=r.color;c.lineWidth=r.big?3:2;c.beginPath();c.arc(r.x,r.y,5+a*(r.big?37:17),0,Math.PI*2);c.stroke()}
- for(const r of lootFlights){const a=clamp((clock-r.at)/.55,0,1),b=a*a;const x=r.x+(p.x-r.x)*b,y=r.y+(p.y-16-r.y)*b-Math.sin(a*Math.PI)*22;c.globalAlpha=1-a*.5;poly([[x,y-5],[x+4,y],[x,y+5],[x-4,y]],r.color,'#171c29')}
+ for(const r of lootFlights){const a=(clock-r.at)/.55;if(a<0||a>=1)continue;const b=a*a;const x=r.x+(p.x-r.x)*b,y=r.y+(p.y-16-r.y)*b-Math.sin(a*Math.PI)*22;c.globalAlpha=1-a;poly([[x,y-5],[x+4,y],[x,y+5],[x-4,y]],r.color,'#171c29')}
  c.globalAlpha=1;
 }
 
@@ -628,8 +701,8 @@ function gem(x,y,o,rich=false){const i=ores.indexOf(o);ellipse(x+2,y+13,16,4,'#1
 function mineDraw(){if(window.DeepminePixelArt?.ready){pixelMineDraw();return}const a=areaInfo(),pal=a.theme;c.fillStyle='#c1c5bb';c.fillRect(0,0,gw*T,gh*T);const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=tile(x,y),xx=x*T,yy=y*T,seen=discovered[y]?.[x],visible=dist(p,center(x,y))<view();if(!seen){rr(xx,yy,T+.4,T+.4,0,'#344945');continue}if(['dirt','rock','ore','bedrock'].includes(t.k)){rr(xx+2,yy+4,T-4,T-4,2,'#263b3944');rr(xx+2,yy+1,T-4,T-5,2,t.k==='bedrock'?'#43534f':t.k==='dirt'?'#8b8a74':'#717f7b','#53625a');ellipse(xx+13,yy+8,6,2.2,'#fff3');if(t.k==='ore'){if(t.core){ellipse(xx+21,yy+21,20,18,'#f3ddb788');gem(xx+21,yy+20,ores[t.ore],true);label('✦',xx+21,yy-5,'#b08753',14)}else gem(xx+21,yy+21,ores[t.ore],t.rich)}if(t.k==='ore'&&visible){rr(xx+1,yy+28,40,12,4,'#fff9e8');label(ores[t.ore].name,xx+21,yy+37,'#334c45',8)}if(t.k==='rock'){poly([[xx+9,yy+28],[xx+13,yy+14],[xx+28,yy+11],[xx+34,yy+28]],'#9aaba4','#586f65')}if(t.hp<t.max){rr(xx+7,yy+34,28,3,2,'#86957e66');rr(xx+7,yy+34,28*Math.max(0,t.hp/t.max),3,2,'#dba672')}}else{if(t.v===0){if(area==='grove'){rr(xx+15,yy+20,6,9,3,'#e7d8bd');ellipse(xx+18,yy+20,10,5,'#dda9a1')}else if(area==='tide'){c.strokeStyle='#90b9ba66';c.lineWidth=2;c.beginPath();c.arc(xx+20,yy+20,8,.2,2.7);c.stroke()}else if(area==='frost'){ellipse(xx+13,yy+19,2,2,'#fff9');ellipse(xx+30,yy+27,2,2,'#fff9')}else if(area==='astral'){label('✧',xx+20,yy+27,'#f9ecc4',16)}else if(area==='meadow')rr(xx+17,yy+20,6,2,0,'#a4aba0');else ellipse(xx+21,yy+21,3,1,'#a492c355')}if(t.k==='stairs'){rr(xx+3,yy+4,36,35,12,'#a3ac8e','#8d9c80');rr(xx+10,yy+7,4,29,2,'#f2e1bb');rr(xx+28,yy+7,4,29,2,'#f2e1bb');for(let i=0;i<3;i++)rr(xx+11,yy+10+i*9,20,4,2,'#fff0ce');rr(xx-8,yy-16,58,16,5,'#fff9dc');label('아래층 ↓',xx+21,yy-4,'#5f562f',10)}if(t.k==='chest'){rr(xx+6,yy+13,30,23,7,'#dfbd92','#a49b7f');rr(xx+6,yy+11,30,11,6,'#f0d4a7','#a49b7f');rr(xx+19,yy+18,6,9,3,'#fff0b9')}if(t.k==='charger'){rr(xx+11,yy+11,21,28,4,'#65b889','#375e4a');rr(xx+17,yy+7,9,5,2,'#375e4a');label('ϟ',xx+22,yy+30,'#f6f4c4',24)}}if(!visible)rr(xx,yy,T+.3,T+.3,0,'#34494388')}
 for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+8,17,5,'#24343c33');for(const side of [-1,1])for(let j=-1;j<=1;j++){c.strokeStyle='#44515b';c.lineWidth=3;c.beginPath();c.moveTo(e.x+side*9,e.y+j*6);c.lineTo(e.x+side*19,e.y+j*10+4);c.stroke()}ellipse(e.x,e.y,12,16,'#68717b');rr(e.x-1,e.y-12,2,23,0,'#b5b4a1');rr(e.x-6,e.y-11,12,4,1,'#dca654');if(e.hp<e.max){rr(e.x-14,e.y-23,28,3,2,'#d6c9d3');rr(e.x-14,e.y-23,28*e.hp/e.max,3,2,'#b395bf')}}}
 function playerDraw(){if(conceptPlayerDraw())return;if(window.DeepminePixelArt?.ready){pixelPlayerDraw();return}const moving=!!(input?.drag||keys.size||route.length),step=moving?Math.sin(walk)*3:0,skin=equipItem('skin'),col={basic:'#dca13f',bunny:'#748c9e',mole:'#9a7652',robot:'#4c9b91',star:'#80719b'}[skin.id];ellipse(p.x,p.y+8,14,5,'#172d3244');c.save();c.translate(p.x,p.y+(moving?Math.abs(step)*-.25:0));rr(-10,-24,20,24,3,'#415a61','#294047');rr(-12,-20,24,15,3,col,'#344b49');rr(-8,-20,3,14,0,'#ecd896');rr(5,-20,3,14,0,'#ecd896');rr(-10,0+step,8,11,2,'#30464a');rr(3,0-step,8,11,2,'#30464a');rr(-10,-38,20,16,5,'#cda582','#6c6957');rr(-12,-44,24,12,5,col,'#4c5b51');rr(-15,-34,30,4,1,'#3f5554');rr(-8,-29,16,5,1,'#334b51');rr(-2,-40,6,6,1,'#fff3b7');rr(-16,-19,6,20,2,'#516963');rr(11,-16,6,14,2,'#b69368');c.save();c.translate(p.face*17,-4);const swing=attackClock>0?Math.sin(attackClock/interval()*Math.PI):0;c.rotate(p.face*(-.3-swing*.9));if(equipItem('tool').icon==='drill'){rr(-7,-16,15,22,2,'#dca03c','#344a4d');poly([[-5,-16],[1,-31],[7,-16]],'#c4d6d7','#344a4d');rr(-3,6,7,8,1,'#40585c')}else{rr(-2,-14,5,29,1,'#a57c48','#514f3c');poly([[-16,-12],[-8,-20],[13,-19],[17,-11],[6,-14],[-4,-14]],'#b9cdd0','#3c575b');if(equipItem('tool').icon==='hammer')rr(-12,-21,26,14,1,'#7d969e','#334e58')}c.restore();c.restore();if(clock-skillRing<.6){const age=clock-skillRing;c.strokeStyle=`rgba(219,156,43,${1-age/.6})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+age*150,0,7);c.stroke()}}
-function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=1650;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.drawImage(townCache,0,0,1100,1050);if(near?.door){ellipse(near.door.x,near.door.y+4,25,9,'#f5d59499');label('이용하기',near.door.x,near.door.y-18,'#7b8062',10)}}
-function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();c.translate(vw/2+(save.settings.shake?Math.sin(clock*97)*shake*5:0),vh/2+(save.settings.shake?Math.cos(clock*83)*shake*4:0));c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle='#7c9c8dbb';c.lineWidth=2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,3,3)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;label(e.text,e.x,e.y-22-age*30,e.color,age<.2?13:11)}if(mode==='mine'){const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.65,'#101c2466');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2)}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
+function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=1650;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.drawImage(townCache,0,0,1100,1050);if(near?.door)ellipse(near.door.x,near.door.y+4,18,6,'#f5d59466')}
+function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();c.translate(vw/2+(save.settings.shake?Math.sin(clock*97)*shake*5:0),vh/2+(save.settings.shake?Math.cos(clock*83)*shake*4:0));c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle='#7c9c8dbb';c.lineWidth=2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,3,3)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;label(e.text,e.x,e.y-22-age*30,e.color,age<.2?13:11)}if(mode==='mine'){const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.65,'#101c2466');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2)}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
 function update(dt){attackClock=Math.max(0,attackClock-dt);shake=Math.max(0,shake-dt*2);let moved=false,dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(input?.drag){
  dx=input.dx;dy=input.dy;const len=Math.hypot(dx,dy);
  if(len>4){
@@ -648,7 +721,13 @@ if(mode==='mine'){comboLeft=Math.max(0,comboLeft-dt);feverLeft=Math.max(0,feverL
   }
  }
 }for(const e of enemies){e.cool=Math.max(0,e.cool-dt);const d=dist(e,p);if(d<36){if(attackClock<=0){attackClock=interval();e.hp-=power();spawnFx(e.x,e.y,'#e5b6cf',`−${power()}`);tone()}if(e.cool<=0){energy=Math.max(0,energy-.7);e.cool=1.6;shake=.6;spawnFx(p.x,p.y,'#e8b5a5','배터리 −0.7%')}}else if(d<180){const step=dt*23,dx=(p.x-e.x)/d*step,dy=(p.y-e.y)/d*step;if(!solid(e.x+dx,e.y+dy)){e.x+=dx;e.y+=dy}}}enemies=enemies.filter(e=>{if(e.hp>0)return true;const gain=20+floor*5;save.coins+=gain;save.xp+=10;spawnFx(e.x,e.y,'#f2d69b',`+${gain}G`);return false});const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),t=tile(tx,ty);if(t?.k==='chest'){const gain=Math.round(ri(35,80)*floor*areaInfo().treasure);save.coins+=gain;save.earned+=gain;t.k='air';spawnFx(p.x,p.y,'#f2d18c',`+${gain}G`);toast(`오래된 상자에서 ${num(gain)}G를 찾았습니다.`);tone('ore');persist()}if(t?.k==='charger'){const charge=area==='grove'?35:25;energy=Math.min(100,energy+charge);t.k='air';toast(`충전석 발견! 배터리 ${charge}% 회복`);tone('ore')}}
-syncRigMotion(dt,moved);const worldW=mode==='town'?1100:gw*T,worldH=mode==='town'?1050:gh*T;const halfW=vw/zoom/2,halfH=vh/zoom/2;const targetX=p.x,targetY=p.y;const ease=1-Math.exp(-dt*13);cam.x+=(targetX-cam.x)*ease;cam.y+=(targetY-cam.y)*ease;}
+syncRigMotion(dt,moved);const halfW=vw/zoom/2,halfH=vh/zoom/2;
+ const targetX=mode==='town'?townCameraAxis(p.x,1100,halfW):p.x;
+ const targetY=mode==='town'?townCameraAxis(p.y,1050,halfH):p.y;const ease=1-Math.exp(-dt*13);cam.x+=(targetX-cam.x)*ease;cam.y+=(targetY-cam.y)*ease;}
+function townCameraAxis(position,size,halfView){
+ const margin=Math.min(size/2,Math.max(0,halfView-72));
+ return clamp(position,margin,size-margin);
+}
 function syncRigMotion(dt,moved){locomotion.moving=moved;locomotion.blend+=((moved?1:0)-locomotion.blend)*(1-Math.exp(-dt*20));if(moved){const turn=Math.atan2(Math.sin(p.angle-locomotion.visualAngle),Math.cos(p.angle-locomotion.visualAngle));locomotion.visualAngle+=turn*(1-Math.exp(-dt*14))}else if(attackClock>0)locomotion.visualAngle=p.angle;if(attackClock<=0)miningPose=null}
 function frame(ms){const dt=Math.min(.25,Math.max(0,(ms-(last||ms))/1000));last=ms;clock+=dt;if(!paused){hitStop=Math.max(0,hitStop-dt);let remaining=hitStop>0?0:dt;while(remaining>0&&!paused){const step=Math.min(.025,remaining);update(step);remaining-=step}}for(const a of particles){a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=170*dt}particles=particles.filter(a=>a.life>0);impactRings=impactRings.filter(a=>clock-a.at<.35);lootFlights=lootFlights.filter(a=>clock-a.at<.55);effects=effects.filter(e=>clock-e.born<.8);draw();if(clock-uiTime>.15){uiTime=clock;updateUI()}if(clock-saveTime>3){saveTime=clock;persist()}if(toastTime&&clock>toastTime){$('toast').classList.remove('show');toastTime=0}requestAnimationFrame(frame)}
 $('shade').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const nodes=[...$('sheet').querySelectorAll('button:not(:disabled),input,select,a[href]')];if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){last.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault()}});
