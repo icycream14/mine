@@ -51,7 +51,8 @@
     }
     const cycle = (distance % 40) / 40;
     const moving = !working && blend > .12;
-    const step = moving && Math.sin(cycle * Math.PI * 4) > 0;
+    const stride = Math.sin(cycle * Math.PI * 2);
+    const step = moving && Math.abs(stride) > .4;
     const facingAway = Math.sin(angle) < -.62;
     const contact = working && attackPhase < .4;
     const frame = facingAway ? 'rear' : contact ? 'mine' : step ? 'walk' : 'idle';
@@ -62,18 +63,18 @@
     ctx.scale(face < 0 ? -1 : 1, 1);
     ctx.imageSmoothingEnabled = true;
     ctx.save();
-    if (facingAway && moving) {
-      ctx.translate(0, 9);
-      ctx.rotate(Math.sin(cycle * Math.PI * 2) * blend * .055);
-      ctx.translate(0, -9);
-    }
-    drawSprite(ctx, frame, (!facingAway && contact ? 2 : 0) - recoil * 2, 9, 54, 59);
-    ctx.restore();
+    const ground = 9;
+    ctx.translate(-recoil * 1.5, ground);
+    if (moving) ctx.rotate(stride * blend * (facingAway ? .055 : .035));
+    drawSprite(ctx, frame, 0, 0, 62, 56);
     if (working) {
       const drill = tool?.icon === 'drill';
       const hammer = tool?.icon === 'hammer';
       const lift = Math.sin(Math.PI * attackPhase);
-      ctx.translate(facingAway ? 12 : contact ? 18 : 12, contact ? -16 : -20);
+      // Position the handle on the glove in each pose, in the same transform
+      // as the sprite so the grip follows recoil and mirroring.
+      const [gripX, gripY] = facingAway ? [12, -25] : contact ? [19, -33] : [13, -24];
+      ctx.translate(gripX, gripY);
       ctx.rotate((Number.isFinite(aim) ? aim : 0) - (drill ? 0 : lift * 1.25));
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = '#101424';
@@ -94,6 +95,19 @@
         shape(hammer ? [[11,-8],[22,-8],[22,8],[11,8]] : [[9,-10],[17,-8],[21,-2],[19,8],[15,2],[13,-4]], '#cbd4e0');
       }
     }
+    ctx.restore();
+    ctx.restore();
+    return true;
+  };
+
+  const atlas = window.DeepminePixelArt;
+  const atlasDraw = atlas.draw;
+  atlas.draw = function(ctx, name, x, y, width, height, alpha = 1) {
+    if (name !== 'miner0' || !sprites.idle) return atlasDraw.call(this, ctx, name, x, y, width, height, alpha);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha *= alpha;
+    drawSprite(ctx, 'idle', x + width / 2, y + height, width, height);
     ctx.restore();
     return true;
   };

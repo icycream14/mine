@@ -327,14 +327,14 @@ function pixelTownScene(){
 }
 function wallMask(x,y){let mask=0;for(const [dx,dy,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]])if(['dirt','rock','ore','bedrock'].includes(tile(x+dx,y+dy)?.k))mask|=bit;return mask}
 function connectedWallDraw(x,y,t){
- const xx=x*T,yy=y*T,m=wallMask(x,y),base=t.k==='dirt'?'#655344':area==='frost'?'#536575':area==='grove'?'#424f48':'#424952';
+ const xx=x*T,yy=y*T,m=wallMask(x,y),base=t.k==='dirt'?'#655344':area==='frost'?'#536575':area==='grove'?'#424f48':'#373e53';
  const j=((x*17+y*29)%5)-2,top=m&1?0:3+Math.abs(j),right=m&2?T:T-3-Math.max(0,j),bottom=m&4?T:T-4+Math.min(0,j),left=m&8?0:3+Math.max(0,-j);
  c.fillStyle=base;c.beginPath();c.moveTo(xx+left,yy+top+1);c.lineTo(xx+T*.45,yy+top-j*.6);c.lineTo(xx+right,yy+top);c.lineTo(xx+right+j*.5,yy+T*.52);c.lineTo(xx+right,yy+bottom);c.lineTo(xx+T*.55,yy+bottom+j*.5);c.lineTo(xx+left,yy+bottom);c.lineTo(xx+left-j*.5,yy+T*.48);c.closePath();c.fill();
  // Connected sides remain flush. Only cave-facing sides receive jagged depth strokes.
  const edge=(dark,a,b,d,e)=>{c.strokeStyle=dark;c.lineWidth=dark==='#101820aa'?5:2;c.beginPath();c.moveTo(a,b);c.lineTo((a+d)/2+j,b+(e-b)/2);c.lineTo(d,e);c.stroke()};
  if(!(m&4))edge('#101820aa',xx+left,yy+bottom,xx+right,yy+bottom);if(!(m&2))edge('#101820aa',xx+right,yy+top,xx+right,yy+bottom);
- if(!(m&1))edge('#b5b7a766',xx+left,yy+top,xx+right,yy+top);if(!(m&8))edge('#b5b7a766',xx+left,yy+top,xx+left,yy+bottom);
- if((x*13+y*7)%4===0){c.fillStyle='#b7b9ab22';c.fillRect(xx+9,yy+11,9,2);c.fillRect(xx+24,yy+27,5,2)}
+ if(!(m&1))edge('#a2aecb66',xx+left,yy+top,xx+right,yy+top);if(!(m&8))edge('#a2aecb66',xx+left,yy+top,xx+left,yy+bottom);
+ if((x*13+y*7)%4===0){c.fillStyle='#a2aecb22';c.fillRect(xx+9,yy+11,9,2);c.fillRect(xx+24,yy+27,5,2)}
 }
 const oreShapes=['nugget3','nugget4','nugget5','nugget6','ruby','diamond','emerald','amber','moss','quartz','amethyst','coral','pearl','snow','ice','star','moon'];
 function oreVeinMask(x,y,t){if(!t.vein)return 0;let mask=0;for(const [dx,dy,bit]of[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]){const n=tile(x+dx,y+dy);if(n?.k==='ore'&&n.vein===t.vein&&n.ore===t.ore)mask|=bit}return mask}
@@ -370,7 +370,9 @@ function pixelMineDraw(){
      connectedWallDraw(x,y,t);
      if(!t.hidden){
       oreVeinDraw(x,y,t);
-      if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+1,yy-7,T-2,T+9)))oreFormationDraw(x,y,t);
+      const crystalSize=t.core?1.19:t.rich?1.06:.87;
+      const crystalWidth=(T-2)*crystalSize,crystalHeight=(T+9)*crystalSize;
+      if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+(T-crystalWidth)/2,yy+T-crystalHeight,crystalWidth,crystalHeight)))oreFormationDraw(x,y,t);
       oreFractureDraw(x,y,t);
       if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
       if(t.rich)pixelSprite('item_coin',xx+30,yy+1,13,13);
