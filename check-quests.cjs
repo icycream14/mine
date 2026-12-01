@@ -11,6 +11,16 @@ questEval("save.mineDepth.crystal=3;claim('crystal3')");assert.equal(g.state().c
 assert(questEval("save.claims.includes('copper30')&&save.claims.includes('crystal3')"));
 assert(questEval("JSON.parse(localStorage.getItem(KEY)).claims.includes('crystal3')"));
 assert.equal(questEval("quests.filter(q=>q.id==='allores')[0].value()"),1);
+assert(questEval("validate(fresh()).bestCombo===0 && validate(fresh()).largestClearedVein===0"));
+questEval("for(let i=0;i<24;i++)registerBreak(0,0,{ore:0});claim('combo25')");
+assert.equal(g.state().coins,before+710);
+questEval("registerBreak(0,0,{ore:0});claim('combo25');claim('combo25')");
+assert.equal(g.state().coins,before+1060);
+questEval("veins.set('test',{total:5,parts:new Set(['0,0','1,0'])});breakVeinPart(0,0,{vein:'test',ore:0});claim('vein5')");
+assert.equal(g.state().coins,before+1060);
+questEval("breakVeinPart(1,0,{vein:'test',ore:0});claim('vein5')");
+assert.equal(g.state().coins,before+1760);
+assert(questEval("const loaded=validate(JSON.parse(localStorage.getItem(KEY)));loaded.bestCombo===25 && loaded.largestClearedVein===5"));
 console.log('PASS mineral threshold, mine-specific depth, reward deduplication and persisted quest claims');
 `;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});
