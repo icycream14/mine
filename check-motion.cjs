@@ -22,6 +22,17 @@ run(.1);assert.equal(box.window.__motionEval('grid[4][5].hp'),999,'walking respe
 box.window.__motionEval("attackClock=0;actionHeld=true;save.owned.push('mole');save.equipped.skin='mole'");
 const rigFrames=[];box.window.DeepmineCharacterRig={ready:true,supportsWorkwear:true,draw:(ctx,state)=>rigFrames.push(state)};
 run(.1);assert(rigFrames.some(frame=>frame.working&&frame.moving&&frame.skin==='mole'));
+box.window.__motionEval("keys.clear();actionHeld=false;save.settings.auto=false;attackClock=0;p={x:6*T-10.1,y:5.5*T,face:1,angle:0};grid[5][6]={k:'rock',hp:999,max:999};keys.add('d')");
+const wallX=g.state().p.x;run(.1);
+assert.equal(g.state().p.x,wallX);
+assert(box.window.__motionEval('grid[5][6].hp')<999,'walking straight into rock mines the physical contact with auto off');
+box.window.__motionEval("attackClock=0;keys.add('s');p.y=5.5*T;grid[5][6].hp=999");
+const wallY=g.state().p.y;run(.1);
+assert(g.state().p.y>wallY);
+assert(box.window.__motionEval('grid[5][6].hp')<999,'sliding along a blocked axis still mines the wall');
+box.window.__motionEval("keys.clear();area='meadow';floor=1;generate(1)");
+assert(box.window.__motionEval('grid[6][17].max>=7'));
+console.log('PASS straight and diagonal wall contact, and stronger generated first-floor ores');
 console.log('PASS adjacent mining while walking, auto toggle, and shared workwear mining pose');
 console.log('PASS distance-driven walking, idle and mining poses, blocked movement and preserved skins');
 `;

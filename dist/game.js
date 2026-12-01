@@ -131,7 +131,40 @@ function resize(){const r=cv.getBoundingClientRect();vw=r.width;vh=r.height;dpr=
 function tile(x,y){return grid[y]?.[x]}function center(x,y){return{x:(x+.5)*T,y:(y+.5)*T}}function solid(x,y){if(mode==='town'){if(x<38||x>1062||y<50||y>1010)return true;return buildings.some(b=>x>b.x-9&&x<b.x+b.w+9&&y>b.y+18&&y<b.y+b.h+9)}const tx=Math.floor(x/T),ty=Math.floor(y/T),t=tile(tx,ty);return !t||!['air','stairs','chest','charger'].includes(t.k)}
 function canStand(x,y){const r=10;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)}
 const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualAngle:0};let miningPose=null;
-function moveVec(dx,dy,dt){const oldX=p.x,oldY=p.y;const len=Math.hypot(dx,dy);if(!len)return false;dx/=len;dy/=len;const speed=moveSpeed()*dt;let moved=false;const count=Math.max(1,Math.ceil(speed/5));for(let j=0;j<count;j++){const step=speed/count;if(canStand(p.x+dx*step,p.y)){p.x+=dx*step;moved=true}if(canStand(p.x,p.y+dy*step)){p.y+=dy*step;moved=true}}if(moved){const travelled=Math.hypot(p.x-oldX,p.y-oldY);walk+=travelled*.09;locomotion.distance+=travelled;locomotion.lastMove=clock;if(Math.abs(p.x-oldX)>travelled*.15)p.face=p.x>oldX?1:-1;p.angle=Math.atan2(p.y-oldY,p.x-oldX)}return moved}
+function moveVec(dx,dy,dt,mineContact=false){
+ const oldX=p.x,oldY=p.y,len=Math.hypot(dx,dy);
+ if(!len||dt<=0)return false;
+ dx/=len;dy/=len;
+ const speed=moveSpeed()*dt,count=Math.max(1,Math.ceil(speed/5)),step=speed/count;
+ let contact=null;
+ function tryStep(x,y,axisX,axisY){
+  if(canStand(x,y)){p.x=x;p.y=y;return}
+  if(!mineContact||mode!=='mine'||attackClock>0)return;
+  for(const offset of [0,-10,10]){
+   const tx=Math.floor((x+axisX*10+axisY*offset)/T);
+   const ty=Math.floor((y+axisY*10+axisX*offset)/T);
+   if(!['dirt','rock','ore'].includes(tile(tx,ty)?.k))continue;
+   const distance=dist(p,center(tx,ty));
+   if(!contact||distance<contact.distance)contact={tx,ty,distance};
+  }
+ }
+ for(let j=0;j<count;j++){
+  if(dx)tryStep(p.x+dx*step,p.y,Math.sign(dx),0);
+  if(dy)tryStep(p.x,p.y+dy*step,0,Math.sign(dy));
+ }
+ const movedX=p.x-oldX,movedY=p.y-oldY,travelled=Math.hypot(movedX,movedY);
+ if(travelled){
+  walk+=travelled*.09;locomotion.distance+=travelled;locomotion.lastMove=clock;
+  if(Math.abs(movedX)>travelled*.15)p.face=movedX>0?1:-1;
+  p.angle=Math.atan2(movedY,movedX);
+ }
+ if(contact){
+  const {angle,face}=p;
+  dig(contact.tx,contact.ty);
+  if(travelled){p.angle=angle;p.face=face}
+ }
+ return travelled>0;
+}
 let veins=new Map();
 function rebuildVeins(){veins=new Map();for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const t=tile(x,y);if(t?.k!=='ore'||!t.vein)continue;if(!veins.has(t.vein))veins.set(t.vein,{id:t.vein,ore:t.ore,parts:new Set(),total:0});const v=veins.get(t.vein);v.parts.add(x+','+y);if(Number.isInteger(t.veinTotal))v.total=Math.max(v.total,t.veinTotal)}for(const v of veins.values())v.total=Math.max(v.total,v.parts.size)}
 function veinTopology(ore){if([0,1,2].includes(ore))return 'seam';if([5,6,9,10,14,15,16].includes(ore))return 'cluster';return 'irregular'}
@@ -190,7 +223,17 @@ carveMineFeatures(clear);for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){let t=ti
 for(const [xx,yy,i] of [[16,6,0],[17,6,0],[18,6,1],[14,4,0],[20,4,1],[16,8,1]]){const allowed=eligibleOresAt(f,xx,yy),pool=allowed.length?allowed:[areaInfo().pool[0]],oi=pool[i%pool.length];grid[yy][xx]={k:'ore',ore:oi,hp:ores[oi].hp,max:ores[oi].hp,v:0,starter:!allowed.length}};grid[gh-3][x]={k:'stairs',v:0};
 let air=[];for(let y=8;y<gh-4;y++)for(let x=2;x<gw-2;x++)if(tile(x,y).k==='air')air.push({x,y});for(let i=0;i<7&&air.length;i++){const n=air.splice(ri(0,air.length-1),1)[0];grid[n.y][n.x].k=i%2?'charger':'chest'}
 const core=air.find(q=>q.y>=18&&q.y<=25);if(core){const ids=eligibleOresAt(f,core.x,core.y);if(ids.length){const oi=ids[ids.length-1];grid[core.y][core.x]={k:'ore',ore:oi,hp:ores[oi].hp*3,max:ores[oi].hp*3,rich:true,core:true,v:0}}}
-generateVeins();decorateMine();enemies=[];if(f>=3)for(let i=0;i<Math.min(6,1+Math.floor(f/3));i++){const q=air[ri(0,air.length-1)];if(q&&q.y>12)enemies.push({...center(q.x,q.y),hp:6+f*2,max:6+f*2,cool:0})}p={...center(17,3),face:1,angle:Math.PI/2};cam={x:p.x,y:p.y};route=[];goal=null;effects=[];particles=[];attackClock=0;reveal()}
+generateVeins();
+ for(const row of grid)for(const tile of row){
+  const depth=Math.floor((f-1)/2);
+  if(tile.k==='dirt')tile.hp=tile.max=Math.max(tile.max,6+depth);
+  if(tile.k==='rock')tile.hp=tile.max=Math.round(tile.max*1.45)+depth;
+  if(tile.k==='ore'){
+   const baseline=tile.core?21:tile.rich?12:7;
+   tile.hp=tile.max=Math.max(baseline,Math.ceil(tile.max*1.45))+depth;
+  }
+ }
+ decorateMine();enemies=[];if(f>=3)for(let i=0;i<Math.min(6,1+Math.floor(f/3));i++){const q=air[ri(0,air.length-1)];if(q&&q.y>12)enemies.push({...center(q.x,q.y),hp:6+f*2,max:6+f*2,cool:0})}p={...center(17,3),face:1,angle:Math.PI/2};cam={x:p.x,y:p.y};route=[];goal=null;effects=[];particles=[];attackClock=0;reveal()}
 function start(f=depthFor(selectedMine),id=selectedMine){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast('광부 레벨과 누적 채굴 조건을 먼저 달성하세요.');return false}area=chosen.id;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;runMilestone=level();runMined=0;elapsed=0;warning=0;generate(floor);record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
 function nextFloor(){if(floor>=10000){toast('최대 탐험 깊이에 도달했습니다.');return}const t=tile(Math.floor(p.x/T),Math.floor(p.y/T));if(t?.k!=='stairs')return;if(floor>=3&&!save.mineClears[area]){save.mineClears[area]=true;const reward=200*(mines.findIndex(a=>a.id===area)+1);save.coins+=reward;save.earned+=reward;record(`${areaInfo().name} 첫 3층 돌파 +${reward}G`);toast(`첫 탐험 완료 보너스 ${num(reward)}G! 더 깊은 층으로 이동합니다.`)}floor++;save.best=Math.max(save.best,floor);if(area==='meadow')save.unlocked=Math.max(save.unlocked,floor);save.mineDepth[area]=Math.max(depthFor(area),floor);energy=Math.min(100,energy+24);generate(floor);record(`${areaInfo().name} ${floor}층 발견`);persist();if(!save.mineClears[area]||floor!==4)toast(`${areaInfo().name} ${floor}층 도착! 배터리 24% 회복`);tone('upgrade')}
 function resumeCheckpoint(){if(mode!=='town')return false;const r=save.checkpoints?.[selectedMine],m=mines.find(m=>m.id===selectedMine);if(!r||!m||!mineUnlocked(m)||r.area!==selectedMine||!validRun(r))return false;if(!restoreRun(JSON.parse(JSON.stringify(r))))return false;delete save.checkpoints[selectedMine];save.lastMine=selectedMine;closeSheet();route=[];goal=null;combo=0;comboLeft=0;feverLeft=0;persist();updateUI();toast('귀환 전 탐험 위치에서 이어갑니다.');return true}
@@ -587,7 +630,13 @@ for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+8,17,5,'#24
 function playerDraw(){if(conceptPlayerDraw())return;if(window.DeepminePixelArt?.ready){pixelPlayerDraw();return}const moving=!!(input?.drag||keys.size||route.length),step=moving?Math.sin(walk)*3:0,skin=equipItem('skin'),col={basic:'#dca13f',bunny:'#748c9e',mole:'#9a7652',robot:'#4c9b91',star:'#80719b'}[skin.id];ellipse(p.x,p.y+8,14,5,'#172d3244');c.save();c.translate(p.x,p.y+(moving?Math.abs(step)*-.25:0));rr(-10,-24,20,24,3,'#415a61','#294047');rr(-12,-20,24,15,3,col,'#344b49');rr(-8,-20,3,14,0,'#ecd896');rr(5,-20,3,14,0,'#ecd896');rr(-10,0+step,8,11,2,'#30464a');rr(3,0-step,8,11,2,'#30464a');rr(-10,-38,20,16,5,'#cda582','#6c6957');rr(-12,-44,24,12,5,col,'#4c5b51');rr(-15,-34,30,4,1,'#3f5554');rr(-8,-29,16,5,1,'#334b51');rr(-2,-40,6,6,1,'#fff3b7');rr(-16,-19,6,20,2,'#516963');rr(11,-16,6,14,2,'#b69368');c.save();c.translate(p.face*17,-4);const swing=attackClock>0?Math.sin(attackClock/interval()*Math.PI):0;c.rotate(p.face*(-.3-swing*.9));if(equipItem('tool').icon==='drill'){rr(-7,-16,15,22,2,'#dca03c','#344a4d');poly([[-5,-16],[1,-31],[7,-16]],'#c4d6d7','#344a4d');rr(-3,6,7,8,1,'#40585c')}else{rr(-2,-14,5,29,1,'#a57c48','#514f3c');poly([[-16,-12],[-8,-20],[13,-19],[17,-11],[6,-14],[-4,-14]],'#b9cdd0','#3c575b');if(equipItem('tool').icon==='hammer')rr(-12,-21,26,14,1,'#7d969e','#334e58')}c.restore();c.restore();if(clock-skillRing<.6){const age=clock-skillRing;c.strokeStyle=`rgba(219,156,43,${1-age/.6})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+age*150,0,7);c.stroke()}}
 function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=1650;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.drawImage(townCache,0,0,1100,1050);if(near?.door){ellipse(near.door.x,near.door.y+4,25,9,'#f5d59499');label('이용하기',near.door.x,near.door.y-18,'#7b8062',10)}}
 function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();c.translate(vw/2+(save.settings.shake?Math.sin(clock*97)*shake*5:0),vh/2+(save.settings.shake?Math.cos(clock*83)*shake*4:0));c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle='#7c9c8dbb';c.lineWidth=2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,3,3)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;label(e.text,e.x,e.y-22-age*30,e.color,age<.2?13:11)}if(mode==='mine'){const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.65,'#101c2466');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2)}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
-function update(dt){attackClock=Math.max(0,attackClock-dt);shake=Math.max(0,shake-dt*2);let moved=false,dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(input?.drag){dx=input.dx;dy=input.dy;const len=Math.hypot(dx,dy);if(len>4){const speed=clamp((len-4)/30*save.settings.sensitivity,.2,1);moved=moveVec(dx,dy,dt*speed);if(mode==='mine'&&!moved){const a=Math.atan2(dy,dx),tx=Math.floor((p.x+Math.cos(a)*27)/T),ty=Math.floor((p.y+Math.sin(a)*27)/T);p.angle=a;dig(tx,ty)}}}else if(dx||dy){moved=moveVec(dx,dy,dt);if(mode==='mine'&&!moved){const a=Math.atan2(dy,dx);p.angle=a;dig(Math.floor((p.x+Math.cos(a)*27)/T),Math.floor((p.y+Math.sin(a)*27)/T))}}else if(route.length){const n=route[0],d=dist(p,n);if(mode==='mine'&&n.tx!==undefined&&['dirt','rock','ore'].includes(tile(n.tx,n.ty)?.k)){if(d<T*1.5){if(!dig(n.tx,n.ty)){route=[];goal=null}}else moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,(d-T*.95)/moveSpeed()))}else if(d<3){route.shift();if(!route.length)goal=null}else{moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,d/moveSpeed()));if(!moved){route=[];goal=null}}}
+function update(dt){attackClock=Math.max(0,attackClock-dt);shake=Math.max(0,shake-dt*2);let moved=false,dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(input?.drag){
+ dx=input.dx;dy=input.dy;const len=Math.hypot(dx,dy);
+ if(len>4){
+  const speed=clamp((len-4)/30*save.settings.sensitivity,.2,1);
+  moved=moveVec(dx,dy,dt*speed,true);
+ }
+}else if(dx||dy){moved=moveVec(dx,dy,dt,true)}else if(route.length){const n=route[0],d=dist(p,n);if(mode==='mine'&&n.tx!==undefined&&['dirt','rock','ore'].includes(tile(n.tx,n.ty)?.k)){if(d<T*1.5){if(!dig(n.tx,n.ty)){route=[];goal=null}}else moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,(d-T*.95)/moveSpeed()))}else if(d<3){route.shift();if(!route.length)goal=null}else{moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,d/moveSpeed()));if(!moved){route=[];goal=null}}}
 if(mode==='mine'){comboLeft=Math.max(0,comboLeft-dt);feverLeft=Math.max(0,feverLeft-dt);if(!comboLeft&&!feverLeft)combo=0;if(level()>runMilestone){runMilestone=level();toast(`광부 Lv.${level()}! 스탯 포인트가 늘었습니다.`)}elapsed+=dt;energy=Math.max(0,energy-dt*100/duration()*areaInfo().drain);reveal();if(energy<20&&warning<1){warning=1;toast('배터리 20% 미만입니다. 귀환을 준비하세요.')}if(energy<8&&warning<2){warning=2;toast('배터리 8% 미만! 귀환하면 광물을 모두 지킬 수 있습니다.')}if(energy<=0){returnTown(false);return}if(attackClock<=0&&(actionHeld||save.settings.auto)){
  const stationary=!input?.drag&&!keys.size&&!route.length;
  if(moved||stationary||actionHeld){
