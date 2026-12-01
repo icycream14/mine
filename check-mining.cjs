@@ -81,4 +81,12 @@ console.log('PASS warehouse old-cap settlement, new cap and maximum, save normal
 `;
 harness+=`box.window.__testEval("blast=false;save.equipped.tool='pick'");assert.equal(box.window.__testEval("miningSound({k:'dirt'},false)"),'dirt');assert.equal(box.window.__testEval("miningSound({k:'ore',ore:4},false)"),'gem');box.window.__testEval("save.equipped.tool='hammer'");assert.equal(box.window.__testEval("miningSound({k:'rock'},false)"),'hammer');box.window.__testEval("blast=true");assert.equal(box.window.__testEval("miningSound({k:'rock'},true)"),'blast');console.log('PASS material and tool sound selection with bounded heavy impact');`;
 harness+=`g.returnTown();g.closeSheet();const cp=box.window.__testEval('JSON.parse(JSON.stringify(save))');cp.checkpoints.bogus={area:'bogus'};cp.checkpoints.crystal={area:'crystal',grid:[]};box.window.__cpInput=cp;const checked=box.window.__testEval('validate(window.__cpInput)');assert(!checked.checkpoints.bogus);assert(!checked.checkpoints.crystal);assert(Object.values(checked.checkpoints).length>0);console.log('PASS corrupted checkpoint isolation preserves valid saved exploration');`;
+harness+=`
+box.window.__testEval("blast=false;area='meadow';floor=1;generate(1);mode='mine';p={x:17.5*T,y:3.5*T,face:1,angle:0};save.equipped.tool='pick';save.equipped.skin='granite';attackClock=0;grid[3][18]={k:'rock',hp:999,max:999};Math.random=()=>.99");
+const baseDamage=box.window.__testEval('power()');g.dig(18,3);
+assert.equal(box.window.__testEval('999-grid[3][18].hp'),Math.round(baseDamage*1.25));
+box.window.__testEval("attackClock=0;grid[3][18]={k:'dirt',hp:999,max:999}");
+g.dig(18,3);assert.equal(box.window.__testEval('999-grid[3][18].hp'),baseDamage);
+console.log('PASS granite workwear bonus affects hard rock without amplifying dirt damage');
+`;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});

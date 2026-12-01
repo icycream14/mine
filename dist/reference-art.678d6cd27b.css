@@ -57,3 +57,34 @@ nav button .badge[hidden] { display: none; }
   #sheet { max-height: calc(100% - env(safe-area-inset-top)); margin-bottom: 0; }
   #sheet .mapcanvas { width: min(100%, 52dvh); }
 }
+
+#wardrobePreview {
+  flex: 0 0 82px;
+  width: 82px;
+  height: 82px;
+  border-radius: 12px;
+  border: 1px solid #647795;
+  background: radial-gradient(ellipse at 50% 72%, #49635e, #24364c 75%);
+}
+.gear-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.gear-slot {
+  min-height: 52px;
+  background: #243751;
+  border: 1px solid #516581;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: left;
+}
+.gear-slot[aria-pressed="true"], .shop-filters button[aria-pressed="true"] {
+  background: #345d68;
+  border-color: #83c6ba;
+}
+.gear-slot span, .gear-slot strong { display: block; }
+.gear-slot span { color: #b9c8df; font-size: 11px; }
+.gear-slot strong { font-size: 13px; overflow-wrap: anywhere; }
+.shop-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.shop-filters button { width: auto; flex: 0 1 auto; padding-inline: 9px; }

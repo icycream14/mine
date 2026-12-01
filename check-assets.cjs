@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),assert=require('assert');
 const root=path.join(__dirname,'dist'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-for(const filename of ['game.js','style.css','character-rig.js','rig-manifest.js','reference2483-art.js', 'reference-art.js', 'reference-art.css', 'pixel-art.js']){
+for(const filename of ['game.js','style.css','character-rig.js','rig-manifest.js','reference2483-art.js', 'reference-art.js', 'reference-art.css', 'pixel-art.js', 'equipment-art.js']){
  const bytes=fs.readFileSync(path.join(root,filename)),hash=crypto.createHash('sha256').update(bytes).digest('hex').slice(0,10),ext=path.extname(filename),stem=path.basename(filename,ext),expected=`${stem}.${hash}${ext}`;
  const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(p=>p===filename||p.startsWith(stem+'.')&&p.endsWith(ext));
  assert.deepEqual(refs,[expected],`${filename}: stale or duplicate runtime reference`);

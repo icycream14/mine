@@ -11,3 +11,23 @@ b=boot(seed({stats:{strength:1,dexterity:4,endurance:0,luck:0}}));assert.equal(b
 // Purchases now equip immediately; failed purchases must preserve loadout and money.
 b=boot(seed());g=b.g;assert(g.buyItem('hammer'));assert.equal(g.state().equipped.tool,'hammer');const held=g.state().coins;assert.equal(g.buyItem('hammer'),false);assert.equal(g.state().coins,held);assert.equal(g.state().equipped.tool,'hammer');g.save();reload=boot(b.saved());assert.equal(reload.g.state().equipped.tool,'hammer');console.log('PASS immediate equip, failed purchase preservation, equipped item reload');
 b=boot(seed());g=b.g;g.start();g.closeSheet();g.moveTo(17,6);b.step(5);assert(g.state().combo>0);const left=g.state().comboLeft;g.showGear();b.step(5);assert.equal(g.state().comboLeft,left);g.closeSheet();b.step(30);assert(g.state().particles<=150);console.log('PASS real mining combo, menu freeze and bounded particles');
+
+b=boot(seed({coins:30000}));g=b.g;
+const wardrobeBase=g.state().effective;
+assert(g.buyItem('granite'));
+assert.equal(g.state().effective.power,wardrobeBase.power+3);
+assert(g.state().effective.speed<wardrobeBase.speed);
+assert(g.buyItem('quartermaster'));
+assert(g.buyItem('surveybag'));
+assert(g.buyItem('trailboots'));
+assert(g.buyItem('coraldrill'));
+g.showGear();
+const gearHTML=b.el('sheetBody').innerHTML;
+assert.equal((gearHTML.match(/data-gear-slot=/g)||[]).length,8);
+for(const name of ['장거리 운반복','표본 채집 배낭','갱도 안전화','산호 정밀 드릴'])assert(gearHTML.includes(name));
+assert(gearHTML.includes('wardrobePreview'));
+g.save();reload=boot(b.saved());
+assert.equal(reload.g.state().equipped.skin,'quartermaster');
+assert.equal(reload.g.state().equipped.pack,'surveybag');
+assert.equal(reload.g.state().equipped.tool,'coraldrill');
+console.log('PASS role-specific skin effects, expansion purchases, equipped overview and save reload');
