@@ -3,7 +3,7 @@
 
   const root = 'assets/reference-art/';
   const sprites = {};
-  for (const name of ['idle', 'walk', 'mine', 'vein']) {
+  for (const name of ['idle', 'walk', 'mine', 'rear', 'vein']) {
     const image = new Image();
     image.onload = () => {
       const sample = document.createElement('canvas');
@@ -46,26 +46,34 @@
   const existingDraw = rig.draw;
   rig.draw = (ctx, state) => {
     const {angle, face, working, distance, blend, attackPhase, aim, tool} = state;
-    if (!sprites.idle || !sprites.walk || !sprites.mine || Math.sin(angle) < -.62) {
+    if (!sprites.idle || !sprites.walk || !sprites.mine || !sprites.rear) {
       return existingDraw(ctx, state);
     }
     const cycle = (distance % 40) / 40;
     const moving = !working && blend > .12;
     const step = moving && Math.sin(cycle * Math.PI * 4) > 0;
-    const contact = working && attackPhase < .5;
-    const frame = contact ? 'mine' : step ? 'walk' : 'idle';
+    const facingAway = Math.sin(angle) < -.62;
+    const contact = working && attackPhase < .4;
+    const frame = facingAway ? 'rear' : contact ? 'mine' : step ? 'walk' : 'idle';
     const bob = moving ? -Math.abs(Math.sin(cycle * Math.PI * 2)) * blend * 1.5 : 0;
     const recoil = working ? Math.max(0, 1 - attackPhase * 6) : 0;
     ctx.save();
     ctx.translate(state.x, state.y + bob);
     ctx.scale(face < 0 ? -1 : 1, 1);
     ctx.imageSmoothingEnabled = true;
-    drawSprite(ctx, frame, (contact ? 3 : 0) - recoil * 2, 9, 49, 59);
+    ctx.save();
+    if (facingAway && moving) {
+      ctx.translate(0, 9);
+      ctx.rotate(Math.sin(cycle * Math.PI * 2) * blend * .055);
+      ctx.translate(0, -9);
+    }
+    drawSprite(ctx, frame, (!facingAway && contact ? 2 : 0) - recoil * 2, 9, 54, 59);
+    ctx.restore();
     if (working) {
       const drill = tool?.icon === 'drill';
       const hammer = tool?.icon === 'hammer';
       const lift = Math.sin(Math.PI * attackPhase);
-      ctx.translate(contact ? 16 : 10, contact ? -16 : -20);
+      ctx.translate(facingAway ? 12 : contact ? 18 : 12, contact ? -16 : -20);
       ctx.rotate((Number.isFinite(aim) ? aim : 0) - (drill ? 0 : lift * 1.25));
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = '#101424';
