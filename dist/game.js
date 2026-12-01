@@ -312,13 +312,18 @@ function pixelSprite(name,x,y,w,h,alpha=1){return window.DeepminePixelArt?.draw(
 function pixelTownScene(){
  c.fillStyle='#58794d';c.fillRect(0,0,1100,1050);
  // Paint uninterrupted terrain in world coordinates. The town scene is cached.
- const noise=(i,salt)=>((Math.imul(i+salt,2654435761)>>>0)%997)/997;
+ const noise=(i,salt)=>{
+   let n=Math.imul(i+1,0x9e3779b1)^Math.imul(salt,0x85ebca6b);
+   n=Math.imul(n^(n>>>16),0x7feb352d);
+   n=Math.imul(n^(n>>>15),0x846ca68b);
+   return ((n^(n>>>16))>>>0)/4294967296;
+ };
  for(let i=0;i<130;i++){
    const x=noise(i,9)*1100,y=noise(i,113)*1050;
    ellipse(x,y,24+noise(i,211)*78,13+noise(i,419)*38,i%2?'#6f925725':'#344f3b24');
  }
  const paths=[
-   [[550,1050],[532,820],[568,625],[550,520],[535,280]],
+   [[550,973],[532,820],[568,625],[550,520],[535,280]],
    [[550,520],[705,472],[875,395]],[[550,520],[390,505],[245,425]],
    [[550,740],[684,768],[840,785]],[[550,740],[393,794],[230,830]]
  ];
@@ -340,20 +345,59 @@ function pixelTownScene(){
    const x=noise(i,87)*1100,y=noise(i,271)*1050;
    ellipse(x,y,1+noise(i,505)*2.5,.85,i%2?'#e9d2a52f':'#20332236');
  }
- for(const [x,y,k,size] of [[60,90,'bush',64],[100,170,'bush',76],[1030,120,'bush',75],[1020,530,'groundrock',83],[1010,900,'bush',74],[80,950,'bush',88],[380,950,'groundrock',66],[390,90,'bush',74],[64,530,'bush',75],[400,700,'ruinwall',95],[720,970,'groundrock',66],[145,165,'flowers',34],[650,300,'flowers',32],[915,635,'tree_stump',65],[815,205,'ruinwall',90],[155,660,'pillar',70]])pixelSprite(k,x-size/2,y-size/2,size,size);
+ for(let i=0;i<235;i++){
+   const x=noise(i,333)*1100,y=noise(i,561)*1050;
+   const onPath=paths.some(path=>path.slice(1).some(([bx,by],j)=>{
+     const [ax,ay]=path[j],dx=bx-ax,dy=by-ay;
+     const t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0,1);
+     return Math.hypot(x-ax-t*dx,y-ay-t*dy)<63;
+   }));
+   if(onPath||buildings.some(b=>x>b.x-15&&x<b.x+b.w+15&&y>b.y-15&&y<b.y+b.h+15))continue;
+   landscapeDetail(x,y,i%9===0?'flowers':i%7===0?'rock':'grass',.5+noise(i,651)*.7);
+ }
  for(const b of buildings){
    const key={mine:'minegate',gear:'forge',market:'shop',quest:'camp',inn:'charger'}[b.id]||'camp';
    ellipse(b.x+b.w/2,b.y+b.h-3,b.w*.52,17,'#202d2855');
-   pixelSprite(key,b.x-14,b.y-23,b.w+28,b.h+33);
+   const sprite=window.DeepminePixelArt.map?.[key];
+   const width=b.w+25,height=sprite?width*sprite[3]/sprite[2]:b.h+28;
+   const bottom=b.door.y-22;
+   pixelSprite(key,b.x+b.w/2-width/2,bottom-height,width,height);
    const ww=Math.max(110,b.name.length*15+24);
-   rr(b.x+b.w/2-ww/2,b.y-43,ww,29,5,'#213d31df','#deca99');
-   label(b.name,b.x+b.w/2,b.y-24,'#fff0cc',13);
-   label({mine:'탐험 출발',gear:'구매 / 장착',market:'광물 도감',quest:'목표 / 보상',inn:'자동 채굴'}[b.id],b.x+b.w/2,b.y+b.h+30,'#253c30',12);
+   rr(b.x+b.w/2-ww/2,bottom-height-18,ww,27,5,'#213d31df','#deca99');
+   label(b.name,b.x+b.w/2,bottom-height,'#fff0cc',13);
  }
- for(const [x,y,robot] of [[350,470,false],[745,815,false],[314,846,true]]){
+ for(const [x,y,robot] of [[350,470,false],[745,815,false],[330,884,true]]){
    ellipse(x,y+10,13,3.5,'#202d2866');
    pixelSprite(robot?'robot0':'miner0',x-22,y-42,43,52);
  }
+}
+function landscapeDetail(x,y,kind,size=1){
+ c.save();c.translate(x,y);c.scale(size,size);
+ if(kind==='grass'||kind==='flowers'){
+   poly([[-8,3],[-9,-5],[-4,-2],[-2,-11],[1,-2],[7,-7],[5,3]],'#3b5939');
+   poly([[-5,2],[-4,-4],[-1,0],[2,-7],[2,1],[6,-3],[4,2]],'#819259');
+   if(kind==='flowers'){ellipse(-5,-4,2,2,'#e6cd8a');ellipse(5,-7,2,2,'#ecd6a7')}
+ }else{
+   ellipse(0,4,12,4,'#111c2d55');
+   poly([[-11,2],[-7,-6],[2,-9],[10,-3],[9,4],[-5,6]],'#57606d','#252f3e');
+   poly([[-7,-5],[2,-8],[8,-3],[-2,-1]],'#747e85');
+ }
+ c.restore();
+}
+function caveDetail(key,x,y){
+ const kinds={grassclump:'grass',crystal_decor:'crystal',water:'water',groundrock2:'rock',pillar:'rock',rubble:'rock'};
+ const kind=kinds[key];
+ if(kind==='crystal'){
+   poly([[x-9,y+4],[x-6,y-6],[x-2,y-9],[x+1,y+2],[x+4,y-13],[x+9,y-8],[x+8,y+4]],'#7593ba','#202c43');
+ }else if(kind==='water'){
+   ellipse(x,y,13,5,'#2c4c62');ellipse(x-2,y-1,6,1,'#638ca0');
+ }else if(kind)landscapeDetail(x,y,kind,.75);
+}
+function drawCaveStairs(x,y){
+ rr(x-14,y-15,28,30,5,'#141b27','#576070');
+ for(let i=0;i<4;i++)rr(x-10,y-9+i*5,20,2,1,'#ae8a5a');
+ rr(x-12,y-11,3,24,1,'#795f44');
+ rr(x+9,y-11,3,24,1,'#795f44');
 }
 function wallMask(x,y){let mask=0;for(const [dx,dy,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]])if(['dirt','rock','ore','bedrock'].includes(tile(x+dx,y+dy)?.k))mask|=bit;return mask}
 function connectedWallDraw(x,y,t){
@@ -406,12 +450,10 @@ function pixelMineDraw(){
  const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));
  c.fillStyle='#222e3d';c.fillRect(0,0,gw*T,gh*T);
  const continuousFloor=window.DeepmineReferenceArt?.drawFloor(c,x0*T,y0*T,(x1-x0+1)*T,(y1-y0+1)*T);
- const oreSprites=['copper','iron','silver','gold','ruby','amethyst','emerald','gold','emerald','sapphire','amethyst','ruby','silver','silver','sapphire','gold','rarecrystal'];
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const t=tile(x,y),xx=x*T,yy=y*T,seen=discovered[y]?.[x],visible=dist(p,center(x,y))<view();
    if(!t||!seen){c.fillStyle='#101c24';c.fillRect(xx,yy,T+.5,T+.5);continue}
-   const n=(x*31+y*17)%5;
-   if(!continuousFloor)pixelSprite(n===0?'cavefloor2':n===1?'cavefloor3':'cavefloor',xx,yy,T+1,T+1);
+   if(!continuousFloor){c.fillStyle='#30384c';c.fillRect(xx,yy,T+.5,T+.5)}
    if(['dirt','rock','bedrock'].includes(t.k))connectedWallDraw(x,y,t);
    else if(t.k==='ore'){
      connectedWallDraw(x,y,t);
@@ -422,17 +464,16 @@ function pixelMineDraw(){
       if(!(t.ore===10&&window.DeepmineConceptArt?.draw(c,'amethyst',xx+(T-crystalWidth)/2,yy+T-crystalHeight,crystalWidth,crystalHeight)))oreFormationDraw(x,y,t);
       oreFractureDraw(x,y,t);
       if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
-      if(t.rich)pixelSprite('item_coin',xx+30,yy+1,13,13);
-      if(visible&&(goal?.tx===x&&goal?.ty===y||t.core||t.hp<t.max)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
+      if(t.rich)poly([[xx+32,yy+6],[xx+35,yy+10],[xx+32,yy+14],[xx+29,yy+10]],'#d7af6a');
+      if(visible&&(goal?.tx===x&&goal?.ty===y||t.core)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
      }
-   }else if(t.k==='stairs')pixelSprite('exit',xx-3,yy-4,T+6,T+6);
+   }else if(t.k==='stairs')drawCaveStairs(xx+T/2,yy+T/2);
    else if(t.k==='chest')pixelSprite('chest',xx+1,yy-3,T-2,T+4);
    else if(t.k==='charger')pixelSprite('charger',xx-3,yy-5,T+6,T+7);
    if(['dirt','rock','ore'].includes(t.k)&&!t.hidden&&t.hp<t.max){rr(xx+5,yy+35,32,4,2,'#26343a');rr(xx+5,yy+35,32*Math.max(0,t.hp/t.max),4,2,'#ecc47f')}
-   if(t.k==='air'&&t.decor)pixelSprite(t.decor,xx+5,yy+7,T-12,T-13);
-   if(!visible){c.fillStyle='#101a29aa';c.fillRect(xx,yy,T+.5,T+.5)}
+   if(t.k==='air'&&t.decor)caveDetail(t.decor,xx+T/2,yy+T*.65);
  }
- for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+10,16,5,'#090f174d');pixelSprite('rubble',e.x-17,e.y-21,34,36);rr(e.x-8,e.y-12,17,8,2,'#b44d51');if(e.hp<e.max){rr(e.x-15,e.y-27,30,4,2,'#352638');rr(e.x-15,e.y-27,30*Math.max(0,e.hp/e.max),4,2,'#d98b8e')}}
+ for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+10,16,5,'#090f174d');landscapeDetail(e.x,e.y,'rock',1.3);rr(e.x-8,e.y-12,17,8,2,'#b44d51');if(e.hp<e.max){rr(e.x-15,e.y-27,30,4,2,'#352638');rr(e.x-15,e.y-27,30*Math.max(0,e.hp/e.max),4,2,'#d98b8e')}}
 }
 function conceptToolAim(){return Math.atan2(Math.sin(p.angle),Math.abs(Math.cos(p.angle)))}
 function conceptPlayerDraw(){
@@ -545,7 +586,7 @@ function mineDraw(){if(window.DeepminePixelArt?.ready){pixelMineDraw();return}co
 for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+8,17,5,'#24343c33');for(const side of [-1,1])for(let j=-1;j<=1;j++){c.strokeStyle='#44515b';c.lineWidth=3;c.beginPath();c.moveTo(e.x+side*9,e.y+j*6);c.lineTo(e.x+side*19,e.y+j*10+4);c.stroke()}ellipse(e.x,e.y,12,16,'#68717b');rr(e.x-1,e.y-12,2,23,0,'#b5b4a1');rr(e.x-6,e.y-11,12,4,1,'#dca654');if(e.hp<e.max){rr(e.x-14,e.y-23,28,3,2,'#d6c9d3');rr(e.x-14,e.y-23,28*e.hp/e.max,3,2,'#b395bf')}}}
 function playerDraw(){if(conceptPlayerDraw())return;if(window.DeepminePixelArt?.ready){pixelPlayerDraw();return}const moving=!!(input?.drag||keys.size||route.length),step=moving?Math.sin(walk)*3:0,skin=equipItem('skin'),col={basic:'#dca13f',bunny:'#748c9e',mole:'#9a7652',robot:'#4c9b91',star:'#80719b'}[skin.id];ellipse(p.x,p.y+8,14,5,'#172d3244');c.save();c.translate(p.x,p.y+(moving?Math.abs(step)*-.25:0));rr(-10,-24,20,24,3,'#415a61','#294047');rr(-12,-20,24,15,3,col,'#344b49');rr(-8,-20,3,14,0,'#ecd896');rr(5,-20,3,14,0,'#ecd896');rr(-10,0+step,8,11,2,'#30464a');rr(3,0-step,8,11,2,'#30464a');rr(-10,-38,20,16,5,'#cda582','#6c6957');rr(-12,-44,24,12,5,col,'#4c5b51');rr(-15,-34,30,4,1,'#3f5554');rr(-8,-29,16,5,1,'#334b51');rr(-2,-40,6,6,1,'#fff3b7');rr(-16,-19,6,20,2,'#516963');rr(11,-16,6,14,2,'#b69368');c.save();c.translate(p.face*17,-4);const swing=attackClock>0?Math.sin(attackClock/interval()*Math.PI):0;c.rotate(p.face*(-.3-swing*.9));if(equipItem('tool').icon==='drill'){rr(-7,-16,15,22,2,'#dca03c','#344a4d');poly([[-5,-16],[1,-31],[7,-16]],'#c4d6d7','#344a4d');rr(-3,6,7,8,1,'#40585c')}else{rr(-2,-14,5,29,1,'#a57c48','#514f3c');poly([[-16,-12],[-8,-20],[13,-19],[17,-11],[6,-14],[-4,-14]],'#b9cdd0','#3c575b');if(equipItem('tool').icon==='hammer')rr(-12,-21,26,14,1,'#7d969e','#334e58')}c.restore();c.restore();if(clock-skillRing<.6){const age=clock-skillRing;c.strokeStyle=`rgba(219,156,43,${1-age/.6})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+age*150,0,7);c.stroke()}}
 function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=1650;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.drawImage(townCache,0,0,1100,1050);if(near?.door){ellipse(near.door.x,near.door.y+4,25,9,'#f5d59499');label('이용하기',near.door.x,near.door.y-18,'#7b8062',10)}}
-function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();c.translate(vw/2+(save.settings.shake?Math.sin(clock*97)*shake*5:0),vh/2+(save.settings.shake?Math.cos(clock*83)*shake*4:0));c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle='#7c9c8dbb';c.lineWidth=2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,3,3)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;label(e.text,e.x,e.y-22-age*30,e.color,age<.2?13:11)}if(mode==='mine'){const light=c.createRadialGradient(p.x,p.y,view()*.4,p.x,p.y,view()*1.2);light.addColorStop(0,'#09132100');light.addColorStop(1,'#091321bb');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2)}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
+function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();c.translate(vw/2+(save.settings.shake?Math.sin(clock*97)*shake*5:0),vh/2+(save.settings.shake?Math.cos(clock*83)*shake*4:0));c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle='#7c9c8dbb';c.lineWidth=2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,3,3)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;label(e.text,e.x,e.y-22-age*30,e.color,age<.2?13:11)}if(mode==='mine'){const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.65,'#101c2466');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2)}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
 function update(dt){attackClock=Math.max(0,attackClock-dt);shake=Math.max(0,shake-dt*2);let moved=false,dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(input?.drag){dx=input.dx;dy=input.dy;const len=Math.hypot(dx,dy);if(len>4){const speed=clamp((len-4)/30*save.settings.sensitivity,.2,1);moved=moveVec(dx,dy,dt*speed);if(mode==='mine'&&!moved){const a=Math.atan2(dy,dx),tx=Math.floor((p.x+Math.cos(a)*27)/T),ty=Math.floor((p.y+Math.sin(a)*27)/T);p.angle=a;dig(tx,ty)}}}else if(dx||dy){moved=moveVec(dx,dy,dt);if(mode==='mine'&&!moved){const a=Math.atan2(dy,dx);p.angle=a;dig(Math.floor((p.x+Math.cos(a)*27)/T),Math.floor((p.y+Math.sin(a)*27)/T))}}else if(route.length){const n=route[0],d=dist(p,n);if(mode==='mine'&&n.tx!==undefined&&['dirt','rock','ore'].includes(tile(n.tx,n.ty)?.k)){if(d<T*1.5){if(!dig(n.tx,n.ty)){route=[];goal=null}}else moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,(d-T*.95)/moveSpeed()))}else if(d<3){route.shift();if(!route.length)goal=null}else{moved=moveVec(n.x-p.x,n.y-p.y,Math.min(dt,d/moveSpeed()));if(!moved){route=[];goal=null}}}
 if(mode==='mine'){comboLeft=Math.max(0,comboLeft-dt);feverLeft=Math.max(0,feverLeft-dt);if(!comboLeft&&!feverLeft)combo=0;if(level()>runMilestone){runMilestone=level();toast(`광부 Lv.${level()}! 스탯 포인트가 늘었습니다.`)}elapsed+=dt;energy=Math.max(0,energy-dt*100/duration()*areaInfo().drain);reveal();if(energy<20&&warning<1){warning=1;toast('배터리 20% 미만입니다. 귀환을 준비하세요.')}if(energy<8&&warning<2){warning=2;toast('배터리 8% 미만! 귀환하면 광물을 모두 지킬 수 있습니다.')}if(energy<=0){returnTown(false);return}if(attackClock<=0&&(actionHeld||save.settings.auto)){
  const stationary=!input?.drag&&!keys.size&&!route.length;

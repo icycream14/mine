@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib, re
 root = Path(__file__).resolve().parent.parent / 'dist'
 html = (root / 'index.html').read_text()
-for filename in ['game.js', 'style.css', 'character-rig.js', 'rig-manifest.js', 'reference2483-art.js', 'reference-art.js', 'reference-art.css']:
+for filename in ['game.js', 'style.css', 'character-rig.js', 'rig-manifest.js', 'reference2483-art.js', 'reference-art.js', 'reference-art.css', 'pixel-art.js']:
     source = root / filename
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:10]
     target = source.stem + '.' + digest + source.suffix
