@@ -199,3 +199,29 @@ nav button .badge[hidden] { display: none; }
 @media (max-height: 540px) {
   #app[data-mode=mine] #toast { bottom: calc(202px + env(safe-area-inset-bottom)); }
 }
+
+.return-options .primary { min-height: 44px; }
+.map-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 10px;
+}
+.map-shortcuts button { min-height: 44px; }
+#mapMessage {
+  min-height: 2.6em;
+  color: #c7d9ec;
+  font-size: 13px;
+}
+.map-content .intro { margin-bottom: 4px; }
+@media (max-height: 640px) and (orientation: portrait) {
+  #sheet .map-layout .mapcanvas { width: min(100%, 39dvh); }
+}
+@media (max-height: 540px) and (min-width: 650px) {
+  .map-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+}

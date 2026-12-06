@@ -85,6 +85,32 @@ assert(g.beginDash());run(.5);
 assert(g.state().p.x+10<18*42);
 assert.equal(box.window.__motionEval('grid[3][18].hp'),9);
 console.log('PASS item unlock, dash button and keyboard, bounded wall impact, bedrock and pause');
+box.window.__motionEval("grid=grid.map(row=>row.map(()=>({k:'rock',hp:9,max:9})));discovered=grid.map(row=>row.map(()=>0));p={...center(17,3),angle:0,face:1};save.settings.auto=true;save.equipped.tool='pick';attackClock=0");
+box.window.__motionEval("for(const [x,y] of [[17,3],[17,4],[18,4],[19,4],[19,3],[20,4]]){grid[y][x]={k:'air'};discovered[y][x]=1}grid[3][19]={k:'charger'};grid[4][20]={k:'ore',ore:0,hp:99,max:99};");
+g.showMap();
+const mapCanvas=el('minimap');
+function mapTap(x,y){
+ const tileScale=470/42;
+ const px=(500-34*tileScale)/2+(x+.5)*tileScale;
+ const py=15+(y+.5)*tileScale;
+ mapCanvas.onclick({clientX:px*390/500,clientY:py*844/500});
+}
+mapTap(21,4);
+assert.match(el('mapMessage').textContent,/이어진 통로/);
+assert(g.state().paused);
+mapTap(19,3);
+assert(!g.state().paused);
+assert.equal(g.state().route,4);
+assert.equal(g.state().goal.guide,'선택한 위치');
+run(2);
+assert.equal(g.state().near,'charger');
+assert.equal(box.window.__motionEval('grid[4][20].hp'),99,'map travel does not automatically mine along the route');
+assert.equal(box.window.__motionEval('grid[3][18].k'),'rock','map travel uses the open detour');
+box.window.__motionEval("grid=grid.map(row=>row.map(()=>({k:'air'})));skillCharge=100");
+assert.equal(g.useSkill(),false);
+assert.equal(g.state().skillCharge,100);
+console.log('PASS map taps, reachable route detour, incidental mining guard, and skill charge on empty ground');
+
 console.log('PASS manual route avoids incidental digging, and charger is used only on request');
 console.log('PASS straight and diagonal wall contact, and stronger generated first-floor ores');
 console.log('PASS adjacent mining while walking, auto toggle, and shared workwear mining pose');
