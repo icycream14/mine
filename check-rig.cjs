@@ -58,8 +58,11 @@ const before=box.window.__rigEval('locomotion.distance');box.window.__rigEval('m
 box.window.__rigEval('locomotion.blend=1;locomotion.moving=false;attackClock=0');g.dig(6,5);run(.01);assert(renders.at(-1).working,'blocked mining renders immediate contact even before walk blend settles');assert.equal(renders.at(-1).blend,0);
 box.window.__rigEval('p.angle=-Math.PI/2;locomotion.visualAngle=0;syncRigMotion(.025,true)');
 const visualAngle=box.window.__rigEval('locomotion.visualAngle');assert(visualAngle<0&&visualAngle>-Math.PI/2,'direction changes ease instead of flipping the torso in one frame');
-box.window.__rigEval('p={x:100,y:100,face:1,angle:0};locomotion.moving=false;attackClock=interval();miningPose={x:200,y:100};enemies=[{x:110,y:70,hp:10,max:10,cool:1}]');
-box.window.__rigEval('conceptPlayerDraw()');assert(renders.at(-1).aim< -1,'nearby enemy overrides a stale mined-tile aim');
+box.window.__rigEval('p={x:100,y:100,face:1,angle:0};locomotion.moving=false;attackClock=interval();miningPose={x:142,y:100,cycle:attackClock};enemies=[{x:110,y:70,hp:10,max:10,cool:1}]');
+box.window.__rigEval('conceptPlayerDraw()');assert(renders.at(-1).aim>0,'a nearby enemy cannot change an in-progress swing toward a wall');
+box.window.__rigEval('attackClock=miningPose.cycle/2;feverLeft=7;conceptPlayerDraw()');assert.equal(renders.at(-1).attackPhase,.5,'changing speed never snaps an in-progress animation');
+box.window.__rigEval('attackClock=0;save.settings.auto=false;elapsed=0;enemies[0].cool=2;update(.001);conceptPlayerDraw()');
+assert(renders.at(-1).aim< -1,'the next swing aims at the target actually hit');
 box.window.__rigEval('attackClock=0;syncRigMotion(.1,false)');assert.equal(box.window.__rigEval('miningPose'),null,'finished attacks clear their target pose');
 console.log('PASS gameplay rig movement, menu freeze, smooth stop, blocked footsteps and immediate mining contact');
 `;

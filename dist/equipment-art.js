@@ -170,8 +170,8 @@
       const lift=Math.max(0,Math.cos(phase)*side)*weight;
       return {
         hip:side*4.8,
-        x:side*5.1+(dash?side*4:step*(2+axis*4)),
-        y:side*.8+(dash?-1:step*depth*3-lift*2.6)
+        x:dash?(side<0?-13:2):side*5.1+step*(2+axis*4),
+        y:dash?(side<0?-1:-5):side*.8+step*depth*3-lift*2.6
       };
     });
     const recovery=state.working?Math.sin(Math.PI*Math.min(1,(state.attackPhase||0)*1.26)):0;
