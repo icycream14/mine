@@ -128,3 +128,32 @@ nav button .badge[hidden] { display: none; }
 }
 
 #sheet .tabs { position: static; }
+
+.ore-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.ore-row .tag { margin-inline-start: 6px; }
+.ore-icon {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  background: #19283f;
+  border: 1px solid #506481;
+  border-radius: 8px;
+}
+.transport-options {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid #60718e;
+  border-radius: 8px;
+}
+.transport-options summary {
+  min-height: 32px;
+  line-height: 32px;
+  cursor: pointer;
+}
+.empty-bag { padding-block: 12px; }

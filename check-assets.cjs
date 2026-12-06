@@ -12,4 +12,10 @@ for(const m of html.matchAll(/(?:src|href)="([^"?#]+)(?:[?#][^"]*)?"/g)){
  const ref=m[1];if(/^(?:https?:|data:|#)/.test(ref))continue;
  assert(fs.existsSync(path.join(root,ref)),`missing referenced asset ${ref}`);
 }
+for(const name of ['chest','charger']){
+ const sprite=fs.readFileSync(path.join(root,'assets','cave-props',name+'.webp'));
+ assert.equal(sprite.toString('ascii',0,4),'RIFF',name+' has a valid WebP container');
+ assert.equal(sprite.toString('ascii',8,12),'WEBP');
+ assert(sprite.length<18000,name+' is optimized for mobile');
+}
 console.log('PASS runtime references match source SHA256 and every local HTML asset exists');
