@@ -3,7 +3,7 @@
 
   const root = 'assets/reference-art/';
   const sprites = {};
-  for (const name of ['idle', 'walk', 'mine', 'rear', 'vein']) {
+  for (const name of ['idle', 'rear', 'vein']) {
     const image = new Image();
     image.onload = () => {
       const sample = document.createElement('canvas');
@@ -88,27 +88,26 @@
 
   const rig = window.DeepmineCharacterRig;
   const existingDraw = rig.draw;
-  const fittedReady = () => ['idle','walk','mine','rear'].every(name=>sprites[name]);
   rig.supportsWorkwear = true;
   rig.supportsEquippedArt = true;
   rig.drawFitted = function(ctx,state) {
-    if(!fittedReady())return false;
-    const {angle, face, working, distance, blend, attackPhase, skin, underground} = state;
-    const stride=Math.sin(distance/40*Math.PI*2);
-    const moving=state.moving&&blend>.12;
-    const facingAway=Math.sin(angle)<-.72;
-    const frame=facingAway?'rear':working?'mine':moving&&Math.abs(stride)>.4?'walk':'idle';
-    const bob=moving?-Math.abs(stride)*blend*.8:0;
-    const recoil=working?Math.max(0,1-attackPhase*6):0;
+    const rear=typeof state.rear==='boolean'?state.rear:Math.sin(state.angle||0)<-.65;
+    const frame=rear?'rear':'idle';
+    if(!sprites[frame])return false;
+    const sprite=workwear(sprites[frame],frame,state.skin,state.underground);
+    const [left,top,width,height]=sprite.box;
+    const motion=equipment.gait(state);
+    const bodyHeight=37,visibleHeight=height*(rear?.846:.837);
+    const bodyWidth=width*bodyHeight/visibleHeight;
     equipment.backdrop(ctx,state);
     ctx.save();
-    ctx.translate(state.x-recoil*1.4*(face<0?-1:1),state.y+8+bob);
-    ctx.scale(face<0?-1:1,1);
-    if(moving)ctx.rotate(stride*blend*.026);
+    ctx.translate(state.x,state.y+7+motion.bob);
+    ctx.scale(state.face<0?-1:1,1);
+    ctx.rotate(motion.lean);
     ctx.imageSmoothingEnabled=true;
-    const width=53,height=47;
-    const size=fitSprite(sprites[frame],width,height);
-    equipment.layer(ctx,frame,size,state,()=>drawSprite(ctx,frame,0,0,width,height,skin,underground));
+    equipment.layer(ctx,rear,motion,state,()=>{
+      ctx.drawImage(sprite.image,left,top,width,visibleHeight,-bodyWidth/2,-bodyHeight-8,bodyWidth,bodyHeight);
+    });
     ctx.restore();
     return true;
   };

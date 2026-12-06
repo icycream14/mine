@@ -20,13 +20,13 @@ box.window.__testEval("grid[4][5].k='air'");assert.equal(box.window.__testEval('
 box.window.__testEval("grid[5][6].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),12);
 box.window.__testEval('connectedWallDraw(5,5,grid[5][5])');
 const shapes=box.window.__testEval('oreArt.map(art=>art.facets[0])');
-assert.equal(shapes.length,17,'all current minerals have a sprite');
+assert.equal(shapes.length,20,'all current minerals have a sprite');
 assert.equal(new Set(shapes).size,shapes.length,'each mineral has a distinct outline');
-assert.equal(box.window.__testEval('new Set(ores.map((_,i)=>oreIcon(i))).size'),shapes.length,'the catalog displays all 17 mineral icons');
+assert.equal(box.window.__testEval('new Set(ores.map((_,i)=>oreIcon(i))).size'),shapes.length,'the catalog displays all 20 mineral icons');
 box.window.__testEval("mode='mine';bag=ores.map((_,i)=>i===0?3:0);bagTab='cargo';showBag()");
 assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,1,'the bag lists only carried minerals');
 box.window.__testEval("bagTab='collection';showBag()");
-assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,17,'the catalog lists all minerals');
+assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,20,'the catalog lists all minerals');
 assert.equal(box.window.__testEval("new Set(items.filter(item=>item.slot==='tool').map(itemIcon)).size"),11,'every mining tool has a distinguishable shop icon');
 const oreBefore=box.window.__testEval('JSON.stringify(grid[5][5])');for(let i=0;i<shapes.length;i++)box.window.__testEval('oreFormationDraw(5,5,{ore:'+i+',rich:'+(i%2===0)+',core:'+(i%5===0)+'})');assert.equal(box.window.__testEval('JSON.stringify(grid[5][5])'),oreBefore,'visual formation drawing cannot mutate collision tiles');
 box.window.__testEval("grid[5][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[4][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[5][6]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[6][5]={k:'ore',ore:5,hp:100,max:100,vein:'a'}");assert.equal(box.window.__testEval('oreVeinMask(5,5,grid[5][5])'),3,'only matching mineral members connect visually');
@@ -69,7 +69,7 @@ box.window.__testEval("grid=Array.from({length:12},()=>Array.from({length:12},()
 const hiddenHp=box.window.__testEval('grid[5][4].hp');assert.equal(box.window.__testEval('digOne(4,5,true)'),false,'area mining cannot pass through hidden ore');assert.equal(box.window.__testEval('grid[5][4].hp'),hiddenHp);box.window.__testEval('breakVeinPart(3,5,grid[5][3])');assert.equal(box.window.__testEval('grid[5][4].hidden'),false);assert.equal(box.window.__testEval('grid[5][4].exposed'),true);
 box.window.__testEval("grid[5][4].hidden=true;grid[5][4].exposed=false;p={x:4.5*T,y:4.5*T,face:1,angle:0};attackClock=0;bag=ores.map(()=>0);bag[0]=bagMax()");assert.equal(g.dig(4,5),false);assert.equal(box.window.__testEval('grid[5][4].hidden'),true,'a full bag cannot reveal hidden ore');box.window.__testEval('bag=ores.map(()=>0)');assert(box.window.__testEval('(()=>{const a=autoTarget();return !a||a.x!==4||a.y!==5})()'),'automatic targeting ignores hidden ore');assert.equal(box.window.__testEval('digOne(4,5)'),true);assert.equal(box.window.__testEval('grid[5][4].hidden'),false,'direct local mining reveals the selected ore');
 box.window.__testEval("grid=Array.from({length:12},()=>Array.from({length:12},()=>({k:'rock',hp:100,max:100})));const id='collapse';const parts=new Set();for(let x=3;x<8;x++){grid[5][x]={k:'ore',ore:3,hp:1,max:10,vein:id,veinTotal:5};parts.add(x+',5')}veins=new Map([[id,{id,ore:3,total:5,parts}]]);impactRings=[]");const collapseBefore=box.window.__testEval("effects.filter(e=>e.text==='광맥 완전 붕괴!').length"),ringBefore=box.window.__testEval('impactRings.length');for(let x=3;x<8;x++)box.window.__testEval('breakVeinPart('+x+',5,grid[5]['+x+'])');assert.equal(box.window.__testEval("effects.filter(e=>e.text==='광맥 완전 붕괴!').length"),collapseBefore+1,'large vein collapse fires exactly once');assert.equal(box.window.__testEval('impactRings.length'),ringBefore+3);assert(box.window.__testEval('impactRings.slice(-3).every((r,i,a)=>!i||r.at>a[i-1].at)'),'collapse rings animate in sequence');
-console.log('PASS 90 generated maps, mineral-specific vein shapes, hidden reveal and staged final collapse');
+console.log('PASS 135 generated maps, mineral-specific vein shapes, hidden reveal and staged final collapse');
 `;
 harness+=`
 g.returnTown();g.closeSheet();box.window.__testEval("save.total=300;save.coins=10000;save.equipped.tool='pick'");const power0=g.state().effective.power;
@@ -96,5 +96,26 @@ assert.equal(box.window.__testEval('999-grid[3][18].hp'),Math.round(baseDamage*1
 box.window.__testEval("attackClock=0;grid[3][18]={k:'dirt',hp:999,max:999}");
 g.dig(18,3);assert.equal(box.window.__testEval('999-grid[3][18].hp'),baseDamage);
 console.log('PASS granite workwear bonus affects hard rock without amplifying dirt damage');
+`;
+harness+=`
+box.window.__testEval("blast=false;save.equipped.tool='pick';save.toolMastery.pick=0;combo=0;comboLeft=0;feverLeft=0;floorOreMined=0;bag=ores.map(()=>0);grid[3][17]={k:'air'};p={...center(17,3),angle:0,face:1};Math.random=()=>.99");
+const trainingPower=g.state().effective.power;
+for(let i=0;i<15;i++){
+ box.window.__testEval("attackClock=0;grid[3][18]={k:'ore',ore:0,hp:1,max:1};");
+ assert(g.dig(18,3));
+ if(i===8)assert.equal(g.state().feverLeft,0);
+ if(i===9)assert.equal(g.state().feverLeft,8);
+}
+assert.equal(g.state().mastery,1);
+assert.equal(g.state().combo,15);
+assert.equal(g.state().floorOreMined,15);
+assert.equal(g.state().effective.power,trainingPower+1);
+assert.equal(g.state().bag[0],15);
+assert.equal(g.dig(18,3),false,'a depleted tile cannot award more mastery');
+g.save();
+const trainedSave=JSON.parse(store.get('deepmine_site_v4'));
+assert.equal(trainedSave.toolMastery.pick,15);
+assert.equal(trainedSave.activeRun.floorOreMined,15);
+console.log('PASS first fever at 10, mastery after 15 deposits, and persisted floor progress');
 `;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});

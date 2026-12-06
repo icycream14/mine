@@ -6,11 +6,37 @@ let b=boot();const base=b.g.state();assert.equal(base.freePoints,3);b.g.allocate
 // Entry really enforces requirements; locked mines cannot be entered through a call.
 b=boot();assert.equal(b.g.start(1,'astral'),false);assert.equal(b.g.state().mode,'town');console.log('PASS locked mine entry guard');
 // All mine resource families are generated, starting floors and checkpoint IDs are distinct.
-const families={meadow:[0,1,2,3,4,5,6],grove:[0,7,8,2],crystal:[1,9,10,3,5],tide:[0,11,12,2,3],frost:[1,13,14,5],astral:[3,10,15,16,6]};const depths=Object.fromEntries(Object.keys(families).map(id=>[id,3]));for(const [id,pool]of Object.entries(families)){b=boot(seed({mineDepth:depths}));assert(b.g.start(2,id));b.g.save();const save=b.saved(),run=save.activeRun,nodes=run.grid.flat().filter(t=>t.k==='ore');assert.equal(run.area,id);assert(nodes.length>50);assert(nodes.every(t=>pool.includes(t.ore)));assert(nodes.some(t=>t.core));const ui=boot(save);ui.g.closeSheet();assert.equal(ui.g.state().area,id);assert.equal(ui.g.state().floor,2);const before=ui.g.state().energy,duration=ui.g.state().effective.duration;ui.step(10);const use=before-ui.g.state().energy;assert(Math.abs(use-(id==='frost'?8:10)*100/duration)<.1);}
-console.log('PASS six mine resource families, checkpoints and frost energy benefit');
+const families={meadow:[0,1,2,3,4,5,6],grove:[0,7,8,2],crystal:[1,9,10,3,5],tide:[0,11,12,2,3],frost:[1,13,14,5],astral:[3,10,15,16,6],rail:[1,17,2,3],ember:[0,18,3,4,6],fossil:[1,19,2,3,5]};const depths=Object.fromEntries(Object.keys(families).map(id=>[id,3]));for(const [id,pool]of Object.entries(families)){b=boot(seed({mineDepth:depths}));assert(b.g.start(2,id));b.g.save();const save=b.saved(),run=save.activeRun,nodes=run.grid.flat().filter(t=>t.k==='ore');assert.equal(run.area,id);assert(nodes.length>50);assert(nodes.every(t=>pool.includes(t.ore)));assert(nodes.some(t=>t.core));const ui=boot(save);ui.g.closeSheet();assert.equal(ui.g.state().area,id);assert.equal(ui.g.state().floor,2);const before=ui.g.state().energy,duration=ui.g.state().effective.duration;ui.step(10);const use=before-ui.g.state().energy;assert(Math.abs(use-(id==='frost'?8:id==='ember'?11.5:10)*100/duration)<.1);}
+console.log('PASS nine mine resource families and region-specific battery drain');
 // First clear rewards occur once per area and do not unlock unrelated mine floors.
-b=boot(seed({mineDepth:depths}));b.g.start(3,'grove');b.g.save();let save=b.saved(),run=save.activeRun;let stairs;run.grid.forEach((row,y)=>row.forEach((t,x)=>{if(t.k==='stairs')stairs={x:(x+.5)*42,y:(y+.5)*42}}));run.p={...stairs,face:1,angle:0};let q=boot(save);q.g.closeSheet();q.el('interact').onclick();assert.equal(q.g.state().floor,4);assert.equal(q.g.state().coins,4721);assert.equal(q.saved().mineDepth.grove,4);assert.equal(q.saved().mineDepth.crystal,3);assert(q.saved().mineClears.grove);let save2=q.saved();save2.activeRun.floor=3;save2.activeRun.p={...stairs,face:1,angle:0};save2.activeRun.grid=run.grid;let repeat=boot(save2);repeat.g.closeSheet();repeat.el('interact').onclick();assert.equal(repeat.g.state().coins,4721);console.log('PASS per-mine first clear and reward deduplication');
+b=boot(seed({mineDepth:depths}));b.g.start(3,'grove');b.g.save();let save=b.saved(),run=save.activeRun;let stairs;run.grid.forEach((row,y)=>row.forEach((t,x)=>{if(t.k==='stairs')stairs={x:(x+.5)*42,y:(y+.5)*42}}));run.p={...stairs,face:1,angle:0};let q=boot(save);q.g.closeSheet();
+q.el('interact').onclick();
+assert.equal(q.g.state().floor,3,'finding the ladder alone does not clear the floor');
+assert.equal(q.g.state().coins,4321);
+assert.match(q.el('toast').textContent,/광석 5곳/);
+run.floorOreMined=5;
+q=boot(save);q.g.closeSheet();q.el('interact').onclick();
+assert.equal(q.g.state().floor,4);
+assert.equal(q.g.state().floorOreMined,0,'the next floor starts a fresh objective');
+assert.equal(q.g.state().coins,4721);
+assert.equal(q.saved().mineDepth.grove,4);assert.equal(q.saved().mineDepth.crystal,3);
+assert(q.saved().mineClears.grove);
+const save2=q.saved();
+Object.assign(save2.activeRun,{floor:3,p:{...stairs,face:1,angle:0},grid:run.grid,floorOreMined:5});
+const repeat=boot(save2);repeat.g.closeSheet();repeat.el('interact').onclick();
+assert.equal(repeat.g.state().floor,4);
+assert.equal(repeat.g.state().coins,4721,'no repeat first-clear payout');
+console.log('PASS stair mining objective, floor reset and one clear reward per mine');
 // Existing 0.4 saves: no stats fields, seven ore slots, accumulated levels and gear survive.
-const old=seed({xp:100,collection:{구리:15},total:15});delete old.stats;delete old.mineDepth;delete old.mineClears;old.activeRun={floor:2,gw:34,gh:42,p:{x:735,y:147,face:1,angle:0},grid:Array.from({length:42},()=>Array.from({length:34},()=>({k:'air',v:0}))),energy:80,bag:[1,2,0,0,0,0,0],runMined:3,elapsed:10,enemies:[],discovered:Array.from({length:42},()=>Array(34).fill(1))};b=boot(old);assert.equal(b.g.state().mode,'mine');assert.equal(b.g.state().area,'meadow');assert.equal(b.g.state().bag.length,17);assert.equal(b.g.state().bag[1],2);assert.equal(b.g.state().coins,4321);assert.equal(b.g.state().up.power,2);assert.equal(b.g.state().freePoints,10);console.log('PASS legacy save migration, seven-slot bag and retroactive stat points');
+const old=seed({xp:100,collection:{구리:15},total:15});delete old.stats;delete old.mineDepth;delete old.mineClears;old.activeRun={floor:2,gw:34,gh:42,p:{x:735,y:147,face:1,angle:0},grid:Array.from({length:42},()=>Array.from({length:34},()=>({k:'air',v:0}))),energy:80,bag:[1,2,0,0,0,0,0],runMined:3,elapsed:10,enemies:[],discovered:Array.from({length:42},()=>Array(34).fill(1))};b=boot(old);assert.equal(b.g.state().mode,'mine');assert.equal(b.g.state().area,'meadow');assert.equal(b.g.state().bag.length,20);assert.equal(b.g.state().bag[1],2);assert.equal(b.g.state().coins,4321);assert.equal(b.g.state().up.power,2);assert.equal(b.g.state().freePoints,10);console.log('PASS legacy save migration, seven-slot bag and retroactive stat points');
+const oldBag=structuredClone(old);
+oldBag.activeRun.bag=Array(17).fill(0);
+oldBag.activeRun.bag[16]=2;
+oldBag.activeRun.grid[3][18]={k:'air',ore:0,hp:0};
+b=boot(oldBag);assert.equal(b.g.state().bag[16],2);
+assert.equal(b.g.state().floorOreMined,1,'older runs retain cleared ore cells when possible');
+b.g.closeSheet();b.g.returnTown();b.g.closeSheet();b.g.showMine();
+assert.equal(b.saved().checkpoints.meadow.floorOreMined,1);
+console.log('PASS 17-slot save migration and retained floor progress in checkpoints');
 // Skill consumes charge and damages adjacent nodes, with normal loot/capacity logic.
 b=boot(seed({mineDepth:depths}));b.g.start(1,'meadow');b.g.save();save=b.saved();save.activeRun.skillCharge=100;save.activeRun.p={x:735,y:231,face:1,angle:Math.PI/2};q=boot(save);q.g.closeSheet();const total=q.g.state().total;q.g.useSkill();assert.equal(q.g.state().skillCharge,0);assert(q.g.state().total>total);console.log('PASS charged area mining skill and actual loot');

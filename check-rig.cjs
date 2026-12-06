@@ -12,6 +12,40 @@ for(const angle of [0,Math.PI/2,-Math.PI/2,Math.PI])for(const phase of [0,.1,.4,
 for(const [img,x,y,w,h] of calls){const m=Object.values(window.DeepmineRigManifest).find(m=>m.src===img.path);assert(Math.abs(w/h-m.width/m.height)<1e-10,'full original image retains its aspect ratio');assert([x,y,w,h].every(Number.isFinite))}
 const arm=rig.pose({working:true,aim:.57,attackPhase:0});assert(Math.abs(arm.nearArm+Math.PI/2-arm.toolAngle)<1e-10,'contact grip and tool share direction');
 console.log('PASS independent rig loading, directional torso, opposing gait, idle feet, full image aspect and contact grip');
+const fittedImages=[];
+const fittedWindow={
+ DeepmineCharacterRig:{draw:()=>false}, DeepminePixelArt:{draw:()=>false},
+ DeepmineConceptArt:{draw:()=>false}, DeepmineReferenceArt:{drawFloor:()=>false}
+};
+const fittedSandbox={
+ window:fittedWindow,Image:class{constructor(){fittedImages.push(this);this.naturalWidth=144;this.naturalHeight=200}},
+ document:{createElement(){
+  const source={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4).fill(255)}},putImageData(){}};
+  return {getContext:()=>source};
+ }}
+};
+for(const file of ['equipment-art.js','reference-art.js'])vm.runInNewContext(fs.readFileSync('dist/'+file,'utf8'),fittedSandbox);
+for(const img of fittedImages){assert(fs.existsSync('dist/'+img.src));if(img.onload)img.onload()}
+assert(!fittedImages.some(img=>/\/(walk|mine)\.png$/.test(img.src)),'walk and impact keep the body asset stable');
+const motion=fittedWindow.DeepmineEquipmentArt;
+const still=motion.gait({blend:0,distance:0,angle:0});
+const step=motion.gait({blend:1,distance:12.25,angle:0});
+assert(Math.abs(step.feet[0].x-still.feet[0].x)>4);
+assert(Math.abs(step.feet[1].x-still.feet[1].x)>4);
+assert(Math.abs(step.feet[0].x+step.feet[1].x)<.0001,'stride offsets oppose each other');
+assert(motion.gait({dashing:true}).lean>step.lean);
+const frontFrames=[];
+const fittedCtx=new Proxy({drawImage(...args){frontFrames.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});
+const drawFitted=fittedWindow.DeepmineCharacterRig.drawFitted;
+const model={x:0,y:0,angle:0,face:1,skin:'basic',gear:{feet:'dashboots'},tool:{id:'pick'}};
+for(const state of [{},{moving:true,blend:1,distance:12},{working:true,attackPhase:0},{dashing:true}]){
+ assert(drawFitted(fittedCtx,{...model,...state}));
+}
+assert(frontFrames.every(args=>args[0]===frontFrames[0][0]),'idle, walk, hit and dash retain the same cached torso');
+assert(frontFrames.every(args=>args[7]===frontFrames[0][7]&&args[8]===frontFrames[0][8]),'body width and height do not jump between motion states');
+assert(drawFitted(fittedCtx,{...model,rear:true}));
+assert.notEqual(frontFrames.at(-1)[0],frontFrames[0][0]);
+console.log('PASS fitted miner keeps torso scale across movements, stable walking gait and rear view');
 let harness=fs.readFileSync('check-game.cjs','utf8').split('g.closeSheet();assert.equal')[0];
 harness=harness.replace("fs.readFileSync('dist/game.js','utf8')","fs.readFileSync('dist/game.js','utf8').replace('window.__deepmine=', 'window.__rigEval=code=>eval(code);window.__deepmine=')");
 harness+=`

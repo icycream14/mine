@@ -14,13 +14,6 @@
     spelunker: {jacket:[94,127,108], helmet:[77,110,102]},
     quartermaster: {jacket:[139,114,84], helmet:[128,107,84]}
   };
-  const poses = {
-    idle:{lamp:[.84,.16],head:[.68,.27],pack:[.18,.65],belt:[.55,.76],grip:[.83,.73],shoulder:[.29,.58],feet:[[.35,.93],[.65,.94]]},
-    walk:{lamp:[.82,.16],head:[.68,.27],pack:[.19,.62],belt:[.54,.74],grip:[.83,.65],shoulder:[.28,.54],feet:[[.32,.89],[.75,.91]]},
-    mine:{lamp:[.82,.16],head:[.70,.26],pack:[.16,.66],belt:[.48,.77],grip:[.90,.62],shoulder:[.26,.58],feet:[[.31,.95],[.66,.95]]},
-    rear:{lamp:[.91,.18],head:[.58,.29],pack:[.51,.67],belt:[.77,.77],grip:[.88,.69],shoulder:[.28,.55],feet:[[.35,.93],[.66,.94]]}
-  };
-
   function polygon(ctx, points, fill, stroke=ink) {
     ctx.beginPath();
     points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
@@ -113,10 +106,10 @@
   }
 
   function boots(ctx,id) {
-    if(!id)return;
-    polygon(ctx,[[-3,-4],[2,-4],[4,-1],[5,2],[-4,2],[-4,0]],id==='wingboots'?'#6f829f':id==='trailboots'?'#997853':'#777965');
+    polygon(ctx,[[-3,-4],[2,-4],[4,-1],[5,2],[-4,2],[-4,0]],id==='dashboots'?'#477577':id==='wingboots'?'#6f829f':id==='trailboots'?'#997853':'#525667');
     box(ctx,-3,1,7,1,'#b0b6a6');
-    if(id==='wingboots')polygon(ctx,[[-3,-3],[-7,-5],[-6,-1],[-3,0]],'#c1c8d4');
+    if(id==='dashboots'){box(ctx,-5,-3,3,4,'#a5e7d8');box(ctx,-5,1,7,1,'#75b9b8')}
+    else if(id==='wingboots')polygon(ctx,[[-3,-3],[-7,-5],[-6,-1],[-3,0]],'#c1c8d4');
     else box(ctx,-2,-2,3,1,'#d3c6a9');
   }
 
@@ -167,22 +160,49 @@
     }
   }
 
-  function layer(ctx,pose,size,state,body) {
-    const anchors=poses[pose],gear=state.gear||{},rear=pose==='rear';
-    const at=(key,draw) => {
-      const anchor=Array.isArray(key)?key:anchors[key];
-      ctx.save();
-      ctx.translate(Math.round((anchor[0]-.5)*size.width),Math.round((anchor[1]-1)*size.height));
-      draw();
-      ctx.restore();
+  function gait(state) {
+    const angle=state.angle||0,phase=(state.distance||0)*Math.PI*2/49;
+    const weight=Math.max(0,Math.min(1,state.blend||0));
+    const axis=Math.abs(Math.cos(angle)),depth=Math.sin(angle);
+    const dash=!!state.dashing;
+    const feet=[-1,1].map(side=>{
+      const step=Math.sin(phase)*side*weight;
+      const lift=Math.max(0,Math.cos(phase)*side)*weight;
+      return {
+        hip:side*4.8,
+        x:side*5.1+(dash?side*4:step*(2+axis*4)),
+        y:side*.8+(dash?-1:step*depth*3-lift*2.6)
+      };
+    });
+    const recovery=state.working?Math.sin(Math.PI*Math.min(1,(state.attackPhase||0)*1.26)):0;
+    const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-recovery*.67:1.04+Math.sin(phase)*weight*.13;
+    const reach=state.working?9+3*(1-recovery):dash?5:5+Math.sin(phase)*weight*.5;
+    const shoulder={x:8,y:-22};
+    const grip={
+      x:shoulder.x+Math.cos(angleToTool)*reach,
+      y:shoulder.y+Math.sin(angleToTool)*reach
     };
-    ctx.lineWidth=1.15;
-    ctx.lineJoin='round';
-    if(!rear)at('pack',()=>pack(ctx,gear.pack,false));
+    return {
+      feet,shoulder,grip,angleToTool,
+      bob:dash?1.3:-Math.abs(Math.sin(phase))*.85*weight,
+      lean:dash?.14:Math.sin(phase)*weight*.024-recovery*.035
+    };
+  }
+
+  function layer(ctx, rear, motion, state, body) {
+    const gear=state.gear||{},jacket=state.skin==='robot'?'#537e82':'#8b693f';
+    const at=(x,y,draw)=>{
+      ctx.save();ctx.translate(x,y);draw();ctx.restore();
+    };
+    ctx.lineWidth=1.1;ctx.lineJoin='round';
+    for(const foot of motion.feet.slice().sort((a,b)=>a.y-b.y)){
+      polygon(ctx,[[foot.hip-3,-11],[foot.hip+3,-11],[foot.x+2.8,foot.y-3.3],[foot.x-2.6,foot.y-3]],jacket);
+      at(foot.x,foot.y,()=>boots(ctx,gear.feet));
+    }
+    if(!rear)at(-10,-17,()=>pack(ctx,gear.pack,false));
     body();
-    if(rear)at('pack',()=>pack(ctx,gear.pack,true));
-    for(const foot of anchors.feet)at(foot,()=>boots(ctx,gear.feet));
-    at('shoulder',()=>{
+    if(rear)at(0,-17,()=>pack(ctx,gear.pack,true));
+    at(-6,-22,()=>{
       if(state.skin==='mole'||state.skin==='granite'){
         polygon(ctx,[[-3,-3],[3,-2],[4,2],[-3,2]],'#687785');
         box(ctx,-2,-2,4,1,'#9ca8a8');
@@ -193,20 +213,30 @@
         box(ctx,-3,-2,6,3,state.skin==='star'?'#a99bc6':'#bf9e70');
       }
     });
-    at('head',()=>skinDetail(ctx,state.skin,rear));
-    at('lamp',()=>lamp(ctx,gear.head,rear));
-    at('belt',()=>attachments(ctx,gear));
-    if(!rear||state.working)at('grip',()=>{
+    at(rear?3:6,-34,()=>skinDetail(ctx,state.skin,rear));
+    at(13,-38,()=>lamp(ctx,gear.head,rear));
+    at(3,-13,()=>attachments(ctx,gear));
+    if(rear&&!state.working&&!state.dashing)return;
+    const {shoulder,grip,angleToTool}=motion;
+    const armDx=grip.x-shoulder.x,armDy=grip.y-shoulder.y;
+    const aim=Math.atan2(armDy,armDx),length=Math.hypot(armDx,armDy);
+    if(state.working||state.dashing){
+      at(shoulder.x,shoulder.y,()=>{
+        ctx.rotate(aim);
+        polygon(ctx,[[-2,-2.7],[length*.55,-2.5],[length*.65,2.2],[-2,2.7]],jacket);
+        polygon(ctx,[[length*.53,-2.2],[length+.5,-1.6],[length+.5,1.5],[length*.56,2.1]],'#b38963');
+      });
+    }
+    at(grip.x,grip.y,()=>{
       ctx.save();
-      const angle=state.working?(Number.isFinite(state.aim)?state.aim:0)-Math.sin(Math.PI*state.attackPhase)*.84:.88;
-      ctx.rotate(angle);
-      if(!state.working)ctx.scale(.66,.66);
+      ctx.rotate(angleToTool);
+      if(!state.working)ctx.scale(.64,.64);
       tool(ctx,state.tool?.id);
       ctx.restore();
-      spot(ctx,0,0,gear.hands?3.2:2.1,gear.hands?2.8:1.8,gear.hands==='riggloves'?'#937f64':gear.hands==='gripgloves'?'#756989':gear.hands?'#778b8e':'#a47754',ink);
+      spot(ctx,0,0,gear.hands?3.2:2.1,gear.hands?2.8:1.8,gear.hands==='riggloves'?'#937f64':gear.hands==='gripgloves'?'#756989':gear.hands?'#778b8e':'#ab7e56',ink);
       if(gear.hands)box(ctx,-2,-2,3,1,'#acbcbb');
     });
   }
 
-  window.DeepmineEquipmentArt={textiles,backdrop,layer};
+  window.DeepmineEquipmentArt={textiles,backdrop,gait,layer};
 })();
