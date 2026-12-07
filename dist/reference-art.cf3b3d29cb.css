@@ -201,6 +201,68 @@ nav button .badge[hidden] { display: none; }
 }
 
 .return-options .primary { min-height: 44px; }
+.mine-unlock, .floor-preview { font-size: 13px; line-height: 1.5; color: #c8d9ef; }
+.mine-title h2 { margin-block: 0 4px; }
+.mine-prep .prep-row { margin-block-start: 12px; }
+.mine-prep .prep-row input {
+  width: 71px;
+  min-height: 44px;
+  border: 1px solid #899cba;
+  border-radius: 7px;
+  padding-inline: 7px;
+  font: inherit;
+  color: #edf5ff;
+  background: #162942;
+}
+.mine-prep .prep-row input:focus-visible { outline: 2px solid #81e3e4; }
+.mine-switch h3 { margin: 0 0 9px; font-size: 15px; color: #e5efff; }
+.mine-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.mine-grid .mine-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 49px;
+  padding: 4px 5px;
+  text-align: left;
+  line-height: 1.25;
+}
+.mine-option[aria-pressed="true"] { border-color: var(--mine-color); background: #304d65; }
+.mine-option .mine-icon { width: 34px; height: 33px; }
+.mine-option small { color: #b8cce3; font-size: 11px; }
+.mine-option span { overflow-wrap: anywhere; min-width: 0; }
+.mine-field-details { display: grid; gap: 8px; margin-block: 12px; }
+.survey-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 4px;
+  color: #d6e3f6;
+  font-size: 13px;
+}
+.survey-line b { flex: none; color: #a3dfd0; }
+.mine-minerals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mine-minerals li { display: flex; align-items: center; flex-wrap: wrap; column-gap: 4px; font-size: 12px; color: #d6e3f6; }
+.mine-minerals small { color: #bdcfe3; font-size: 11px; }
+.mine-minerals .ore-icon { width: 26px; height: 26px; flex: none; }
+.expedition-stats > div { min-width: 0; }
+.expedition-stats b { overflow-wrap: anywhere; }
+.expedition-payout { margin-block: 8px 12px; font-size: 14px; }
+.expedition-payout div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 4px; border-bottom: 1px solid #536781; color: #d9e6f9; }
+.expedition-payout dd { margin: 0; color: #ffe298; font-weight: 700; white-space: nowrap; }
+.result-discoveries { margin: 8px 0; font-size: 13px; color: #b6e5d7; }
+@media (min-width: 610px) {
+  .mine-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mine-field-details { grid-template-columns: 1fr 1fr; }
+}
 .map-shortcuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
