@@ -25,7 +25,13 @@ nav button .badge {
 }
 nav button .badge[hidden] { display: none; }
 .smallaction.on small { color: #a3dfd0; }
-.objective { min-width: 0; }
+.objective {
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  pointer-events: auto;
+}
+.objective .dot { flex: none; }
 #objectiveText { overflow-wrap: anywhere; }
 #sheet { touch-action: pan-y; }
 #sheet .mapcanvas {
@@ -56,6 +62,13 @@ nav button .badge[hidden] { display: none; }
   .skillbutton { bottom: calc(154px + env(safe-area-inset-bottom)); }
   #sheet { max-height: calc(100% - env(safe-area-inset-top)); margin-bottom: 0; }
   #sheet .mapcanvas { width: min(100%, 52dvh); }
+  #app[data-mode=mine] .brand small { display: block; }
+  #app[data-mode=mine] .objective {
+    top: calc(146px + env(safe-area-inset-top));
+    right: auto;
+    display: flex;
+    width: min(280px, calc(100% - 112px));
+  }
 }
 
 #wardrobePreview {
@@ -157,6 +170,14 @@ nav button .badge[hidden] { display: none; }
   cursor: pointer;
 }
 .empty-bag { padding-block: 12px; }
+.transport-ore button { min-height: 44px; }
+.field-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+.field-actions .primary { margin: 0; }
 
 .dashbutton {
   position: absolute;
