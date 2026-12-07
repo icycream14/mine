@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.10.1',DASH_COOLDOWN=6,DASH_DAMAGE=2;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.10.2',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -610,7 +610,7 @@ generateVeins();
   }
  }
  decorateMine();placeFieldSites(protectedPath);enemies=[];if(f>=3)for(let i=0;i<Math.min(6,1+Math.floor(f/3));i++){const q=air[ri(0,air.length-1)];if(q&&q.y>12)enemies.push({...center(q.x,q.y),hp:6+f*2,max:6+f*2,cool:0})}p={...center(17,3),face:1,angle:Math.PI/2};cam={x:p.x,y:p.y};route=[];goal=null;resetRigMotion();reveal()}
-function start(f=depthFor(selectedMine),id=selectedMine){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast('광부 레벨과 누적 채굴 조건을 먼저 달성하세요.');return false}area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;dashReadyAt=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
+function start(f=depthFor(selectedMine),id=selectedMine,replaceCheckpoint=false){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast('광부 레벨과 누적 채굴 조건을 먼저 달성하세요.');return false}area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;dashReadyAt=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);if(replaceCheckpoint)delete save.checkpoints[area];record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
 function floorGoal(mine=area,f=floor){
  return Math.min(10,4+Math.floor((f-1)/2)+(mines.find(m=>m.id===mine)?.gate||0));
 }
@@ -644,7 +644,23 @@ function recoverBattery(amount){
  else if(energy>=8)warning=Math.min(warning,1);
  return recovered;
 }
-function nextFloor(){
+function remainingFloorLoot(){
+ return grid.reduce((sum,row)=>sum+row.reduce((n,t)=>n+looseOreCount(t),0),0);
+}
+function showDescentWarning(count){
+ const reward=depthRewardAt(area,floor);
+ openSheet('confirmDescent',`지하 ${floor+1}층으로 내려갈까요?`,`
+  <section class="card"><h3>바닥에 남은 광물 ${num(count)}개</h3>
+   <p>지금 내려가면 이 층에 남은 광물은 두고 갑니다. 지도에서 위치를 확인할 수 있습니다.</p>
+   <p>하강 시 최대 ${descentCharge(floor)}% 충전${reward?' / 첫 돌파 '+num(reward)+'G':''}</p>
+  </section>
+  <button class="primary" data-act="map">남은 광물 지도 보기</button>
+  ${bag.reduce((sum,n)=>sum+n,0)>=bagMax()?'<button class="primary secondary" data-act="cargo">가방 정리</button>':''}
+  <button class="primary secondary" data-act="close">이 층 계속 탐험</button>
+  <button class="primary secondary" data-act="leaveLoot">광물을 두고 내려가기</button>`);
+}
+function nextFloor(leaveLoot=false){
+ if(mode!=='mine'||(leaveLoot&&openPanel!=='confirmDescent'))return false;
  const t=tile(Math.floor(p.x/T),Math.floor(p.y/T));
  if(t?.k!=='stairs')return false;
  if(floor>=10000){toast('최대 탐험 깊이에 도달했습니다.');return false}
@@ -657,6 +673,9 @@ function nextFloor(){
   toast('갱도 안쪽의 승강기 제어기를 켜야 내려갈 수 있습니다.');
   return false;
  }
+ const loose=remainingFloorLoot();
+ if(loose&&!leaveLoot){showDescentWarning(loose);return false}
+ if(leaveLoot)closeSheet();
  const reward=depthRewardAt(area,floor);
  if(floor===3)save.mineClears[area]=true;
  if(reward){
@@ -680,12 +699,11 @@ let returnSummary=null;
 function returnTown(safe=true){
  if(mode!=='mine')return;
  const mine=area;
- if(safe){
-  const parked={...currentRun(),skillCharge:0,snackUntil:0,dashReadyAt:0,
-   energy:100,bag:ores.map(()=>0),runMined:0,elapsed:0,runReport:freshRunReport()};
-  save.checkpoints={...save.checkpoints,[mine]:JSON.parse(JSON.stringify(parked))};
- }
- selectedMine=mine;plannedDepth=null;
+ const parked={...currentRun(),skillCharge:0,snackUntil:0,dashReadyAt:0,
+  energy:safe?100:RESCUE_CHARGE,bag:ores.map(()=>0),runMined:0,elapsed:0,runReport:freshRunReport()};
+ if(!safe)parked.recovery='rescue';
+ save.checkpoints={...save.checkpoints,[mine]:JSON.parse(JSON.stringify(parked))};
+ selectedMine=mine;save.lastMine=mine;plannedDepth=null;
  const estimate=worth(),gain=Math.round(estimate*(safe?1:.8)),count=runMined;
  save.coins+=gain;save.earned+=gain;save.trips++;
  save.best=Math.max(save.best,floor);
@@ -718,7 +736,7 @@ function showReturnResult(){
  const quest=quests.find(q=>q.value()>=q.goal&&!save.claims.includes(q.id));
  const canBuy=next&&save.coins>=next.cost;
  openSheet('result',safe?'안전하게 돌아왔습니다':'구조대가 도착했습니다',`
-  <p class="intro">${safe?name+' 탐험을 마쳤습니다.':'배터리 소진으로 구조됐습니다. 가방 판매액에서 '+num(estimate-gain)+'G가 차감됐습니다.'}</p>
+  <p class="intro">${safe?name+' 탐험을 마쳤습니다.':'배터리 소진으로 구조됐습니다. 가방 판매액에서 '+num(estimate-gain)+'G가 차감됐습니다. 같은 층을 배터리 '+RESCUE_CHARGE+'%로 이어갈 수 있습니다.'}</p>
   <div class="stats expedition-stats"><div><b>${depth}층</b><small>${report.firstFloor}층에서 출발</small></div><div><b>${num(count)}개</b><small>이번 채굴</small></div><div><b>${num(gain+report.loot+report.shipment+report.descent)}G</b><small>이번 탐험 수입</small></div></div>
   <dl class="expedition-payout">
    <div><dt>귀환 판매</dt><dd>${num(gain)}G</dd></div>
@@ -735,7 +753,7 @@ function showReturnResult(){
    ${survey.ready&&!survey.claimed?`<button class="primary secondary" data-survey="${mine}">${name} 조사 보급품 받기</button>`:''}
    ${freePoints()?`<button class="primary secondary" data-act="statPoints">스탯 포인트 ${num(freePoints())}개 배분하기</button>`:''}
   </div>
-  ${safe?'<button class="primary secondary" data-act="resumeCheckpoint">귀환한 위치에서 이어가기</button>':''}
+  <button class="primary secondary" data-act="resumeCheckpoint">${safe?'귀환한 위치에서 이어가기':'구조된 위치에서 이어가기'}</button>
   <button class="primary secondary" data-act="mine">광산과 다음 보상 보기</button>
   <button class="primary secondary" data-act="close">마을 둘러보기</button>`);
 }
@@ -972,6 +990,23 @@ function closeSheet(){
  panelOpener=null;
 }
 let plannedDepth=null;
+function requestNewExpedition(){
+ const mine=mines.find(m=>m.id===selectedMine);
+ if(mode!=='town'||!mine||!mineUnlocked(mine))return false;
+ const depth=plannedDepth??depthFor(mine.id),saved=save.checkpoints[mine.id];
+ if(!saved)return start(depth,mine.id);
+ openSheet('confirmExpedition','기존 탐험 위치를 바꿀까요?',`
+  <section class="card"><h3>${mine.name} 지하 ${saved.floor}층에 저장된 탐험이 있습니다</h3>
+   <p>지하 ${depth}층에서 새 탐험을 시작하면 저장된 통로와 그곳에 남긴 광물이 새 지도로 교체됩니다.</p></section>
+  <button class="primary" data-act="resumeCheckpoint">저장된 ${saved.floor}층 이어가기</button>
+  <button class="primary secondary" data-act="replaceExpedition">지하 ${depth}층에서 새로 시작</button>
+  <button class="primary secondary" data-act="mine">광산 선택으로 돌아가기</button>`);
+ return false;
+}
+function replaceExpedition(){
+ if(openPanel!=='confirmExpedition'||mode!=='town')return false;
+ return start(plannedDepth??depthFor(selectedMine),selectedMine,true);
+}
 function floorPreview(m,depth){
  if(depth>=10000)return '최대 탐험 깊이';
  const reward=depthRewardAt(m.id,depth);
@@ -999,7 +1034,8 @@ function showMine(){
    ${allowed?`<p class="mine-unlock">최고 도달 ${maxDepth}층${rewardDepth?' / 다음 첫 돌파 보상 '+rewardDepth+'층 '+num(depthRewardAt(m.id,rewardDepth))+'G':''}</p>`:
    `<p class="mine-unlock">입장 조건 ${lockedHint}</p>`}
    ${allowed&&mode==='town'?`
-    ${checkpoint?`<button class="primary" data-act="resumeCheckpoint">저장된 ${checkpoint.floor}층에서 이어가기</button>`:''}
+    ${checkpoint?`<button class="primary" data-act="resumeCheckpoint">${checkpoint.recovery==='rescue'?'구조된':'저장된'} ${checkpoint.floor}층에서 이어가기</button>
+     ${checkpoint.recovery==='rescue'?`<p class="floor-preview">이어가기 배터리 ${checkpoint.energy}%</p>`:''}`:''}
     <div class="prep-row"><label for="floorSelect">새 탐험 출발 층</label><input id="floorSelect" type="number" min="1" max="${maxDepth}" step="1" value="${depth}" inputmode="numeric" aria-describedby="floorPreview">
      ${maxDepth>1?'<button class="secondary" data-depart="entrance">입구층</button><button class="secondary" data-depart="deepest">최고층</button>':''}
     </div>
@@ -1251,10 +1287,12 @@ function showFieldStatus(){
  const count=bag.reduce((a,b)=>a+b,0);
  const reward=depthRewardAt(area,floor);
  const recharge=descentCharge(floor);
+ const loose=remainingFloorLoot();
  openSheet('field',`${areaInfo().name} ${floor}층 탐험 상태`,`
   <div class="stats"><div><b>${Math.ceil(energy)}%</b><small>남은 배터리</small></div><div><b>${count} / ${bagMax()}</b><small>가방 적재</small></div></div>
   <section class="card"><h3>다음 층</h3><p>${floorObjective()}</p>
-   ${floor<10000?`<p>이동 시 최대 ${recharge}% 충전${reward?' / 첫 돌파 '+num(reward)+'G':''}</p>`:'<p>최대 탐험 깊이입니다.</p>'}</section>
+   ${floor<10000?`<p>이동 시 최대 ${recharge}% 충전${reward?' / 첫 돌파 '+num(reward)+'G':''}</p>`:'<p>최대 탐험 깊이입니다.</p>'}
+   ${loose?`<p>이 층 바닥에 남은 광물 ${num(loose)}개</p>`:''}</section>
   <div class="field-actions">
    <button class="primary" data-act="map">지도 열기</button>
    <button class="secondary" data-act="cargo">가방 정리</button>
@@ -1308,8 +1346,8 @@ function showMap(){
 function exportSave(){persist();const {activeRun:omittedRun,...exportedSave}=save;const payload={format:'deepmine-backup',save:exportedSave,run:mode==='mine'?currentRun():null};const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='깊은산_저장파일.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('저장 파일을 내보냈습니다.')}
 function validRun(r){if(!r||!Number.isInteger(r.floor)||r.floor<1||r.floor>10000||r.gw!==34||r.gh!==42||!Array.isArray(r.grid)||r.grid.length!==42||!r.grid.every(row=>Array.isArray(row)&&row.length===34&&row.every(t=>t&&['air','dirt','rock','ore','stairs','charger','chest','bedrock'].includes(t.k)&&((t.k!=='ore')||(Number.isInteger(t.ore)&&t.ore>=0&&t.ore<ores.length))&&(!['ore','dirt','rock'].includes(t.k)||(Number.isFinite(t.hp)&&t.hp>0)))))return false;if(!r.p||!Number.isFinite(r.p.x)||!Number.isFinite(r.p.y)||r.p.x<42||r.p.x>33*42||r.p.y<42||r.p.y>41*42||!Number.isFinite(r.energy)||r.energy<=0||r.energy>100||!Array.isArray(r.bag)||(![7,17,20,ores.length].includes(r.bag.length))||!r.bag.every(n=>Number.isInteger(n)&&n>=0)||!Number.isFinite(r.runMined)||r.runMined<0||!Number.isFinite(r.elapsed)||r.elapsed<0)return false;return Array.isArray(r.discovered)&&r.discovered.length===42&&r.discovered.every(row=>Array.isArray(row)&&row.length===34)&&Array.isArray(r.enemies)&&r.enemies.every(e=>Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(e.hp)&&e.hp>0)}
 function restoreRun(r){if(!validRun(r))return false;({floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,elapsed,enemies,discovered}=r);descentRelay=grid.flat().find(t=>t.k==='air'&&['off','on'].includes(t.relay))||null;area=mines.some(a=>a.id===r.area)?r.area:'meadow';floorOreMined=Number.isSafeInteger(r.floorOreMined)?clamp(r.floorOreMined,0,gw*gh):grid.flat().filter(t=>t.k==='air'&&Number.isInteger(t.ore)).length;dashReadyAt=Number.isFinite(r.dashReadyAt)?clamp(r.dashReadyAt,0,elapsed+DASH_COOLDOWN):0;resetRigMotion();runReport=normalizeRunReport(r.runReport);snackUntil=Number.isFinite(r.snackUntil)?Math.min(r.elapsed+60,r.snackUntil):0;skillCharge=Number.isFinite(r.skillCharge)?clamp(r.skillCharge,0,100):0;bag=ores.map((_,i)=>bag[i]||0);runMilestone=level();warning=0;mode='mine';rebuildVeins();cam={x:p.x,y:p.y};return true}
-async function importSave(){const inputFile=document.createElement('input');inputFile.type='file';inputFile.accept='.json,application/json';inputFile.onchange=async()=>{try{const f=inputFile.files[0];if(!f||f.size>4000000)throw Error();const data=JSON.parse(await f.text());if(data.format!=='deepmine-backup')throw Error();const checked=validate(data.save);if(data.run!=null&&!validRun(data.run))throw Error();openSheet('importConfirm','저장 파일을 불러올까요?',`<p class="intro">현재 기기의 진행을 광부 레벨 ${1+Math.floor(Math.sqrt(checked.xp/24))}, 보유 ${num(checked.coins)}G의 저장 파일로 바꿉니다.</p><button class="primary" id="confirmImport">이 저장 파일로 이어하기</button><button class="primary secondary" data-act="settings">취소</button>`);$('confirmImport').onclick=()=>{save=checked;combo=0;comboLeft=0;feverLeft=0;effects=[];particles=[];attackClock=0;mode='town';p={x:550,y:620,face:1,angle:0};cam={x:p.x,y:p.y};bag=ores.map(()=>0);if(data.run)restoreRun(data.run);closeSheet();persist();updateUI();toast(saveFailed?'파일을 불러왔지만 기기에 저장하지 못했습니다. 원본 파일을 보관해 주세요.':'저장 파일을 불러왔습니다.')}}catch{toast('올바른 깊은산 저장 파일이 아닙니다. 현재 진행은 유지됩니다.')}};inputFile.click()}
-const panels={shop:showShop,idle:showIdle,town:showTown,stats:showStats,gear:showGear,bag:showBag,quest:showQuests,settings:showSettings};document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panels[b.dataset.panel]());$('close').onclick=closeSheet;$('shade').addEventListener('click',e=>{if(e.target===$('shade'))closeSheet()});$('sheetBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.growth){growthTab=b.dataset.growth;showStats()}if(b.dataset.gearSlot&&slots[b.dataset.gearSlot]){equipmentSlot=b.dataset.gearSlot;growthTab='equipment';showStats()}if(b.dataset.shop){shopTab=b.dataset.shop;shopSlot='all';showShop()}if(b.dataset.shopSlot){shopSlot=b.dataset.shopSlot;showShop()}if(b.dataset.stat)allocateStat(b.dataset.stat,Number(b.dataset.amount)||1);if(b.dataset.mine&&mines.some(m=>m.id===b.dataset.mine)){selectedMine=b.dataset.mine;plannedDepth=null;showMine();$('minePrepHeading').focus({preventScroll:true})}if(b.dataset.depart){plannedDepth=b.dataset.depart==='entrance'?1:depthFor(selectedMine);$('floorSelect').value=plannedDepth;updateFloorPreview()}if(b.dataset.claim)claim(b.dataset.claim);if(b.dataset.survey)claimSurvey(b.dataset.survey);if(b.dataset.shipOre!==undefined)remoteSell(Number(b.dataset.shipOre));if(b.dataset.setting){save.settings[b.dataset.setting]=!save.settings[b.dataset.setting];persist();showSettings();tone('upgrade')}if(b.dataset.walk){const n=buildings.find(n=>n.id===b.dataset.walk);closeSheet();if(mode==='town')townPath(n.door.x,n.door.y)}const acts={cargo:showCargo,transport:showTransport,map:showMap,warehouse:upgradeWarehouse,resumeCheckpoint,enhanceTool,remoteSell,shipCart:shipMineCart,repeatClaim:claimRepeat,facility:upgradeFacility,shop:showShop,equipmentShop:showEquipmentShop,supplies:showSupplies,idle:showIdle,idleClaim:()=>claimIdle(),idleStop:()=>claimIdle(true),idleRefresh:showIdle,close:closeSheet,stats:showStats,resetStats:resetStats,gear:showGear,bag:showBag,town:showTown,quest:showQuests,settings:showSettings,help:showHelp,mine:showMine,toolOffer:showRecommendedTool,statPoints:()=>{growthTab='stats';showStats()},return:()=>{closeSheet();returnTown()},start:()=>start(plannedDepth??depthFor(selectedMine),selectedMine),export:exportSave,import:importSave,fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('app').requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}};if(acts[b.dataset.act])acts[b.dataset.act]()});$('sheetBody').addEventListener('input',e=>{if(e.target.id==='floorSelect')updateFloorPreview();if(e.target.id==='sensitivity'){save.settings.sensitivity=Number(e.target.value);persist()}});
+async function importSave(){const inputFile=document.createElement('input');inputFile.type='file';inputFile.accept='.json,application/json';inputFile.onchange=async()=>{try{const f=inputFile.files[0];if(!f||f.size>4000000)throw Error();const data=JSON.parse(await f.text());if(data.format!=='deepmine-backup')throw Error();const checked=validate(data.save);if(data.run!=null&&!validRun(data.run))throw Error();openSheet('importConfirm','저장 파일을 불러올까요?',`<p class="intro">현재 기기의 진행을 광부 레벨 ${1+Math.floor(Math.sqrt(checked.xp/24))}, 보유 ${num(checked.coins)}G의 저장 파일로 바꿉니다.</p><button class="primary" id="confirmImport">이 저장 파일로 이어하기</button><button class="primary secondary" data-act="settings">취소</button>`);$('confirmImport').onclick=()=>{save=checked;combo=0;comboLeft=0;feverLeft=0;effects=[];particles=[];attackClock=0;mode='town';p={x:550,y:620,face:1,angle:0};cam={x:p.x,y:p.y};bag=ores.map(()=>0);returnSummary=null;plannedDepth=null;selectedMine=mines.some(m=>m.id===save.lastMine)?save.lastMine:'meadow';if(data.run&&restoreRun(data.run))selectedMine=area;closeSheet();persist();updateUI();toast(saveFailed?'파일을 불러왔지만 기기에 저장하지 못했습니다. 원본 파일을 보관해 주세요.':'저장 파일을 불러왔습니다.')}}catch{toast('올바른 깊은산 저장 파일이 아닙니다. 현재 진행은 유지됩니다.')}};inputFile.click()}
+const panels={shop:showShop,idle:showIdle,town:showTown,stats:showStats,gear:showGear,bag:showBag,quest:showQuests,settings:showSettings};document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panels[b.dataset.panel]());$('close').onclick=closeSheet;$('shade').addEventListener('click',e=>{if(e.target===$('shade'))closeSheet()});$('sheetBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.growth){growthTab=b.dataset.growth;showStats()}if(b.dataset.gearSlot&&slots[b.dataset.gearSlot]){equipmentSlot=b.dataset.gearSlot;growthTab='equipment';showStats()}if(b.dataset.shop){shopTab=b.dataset.shop;shopSlot='all';showShop()}if(b.dataset.shopSlot){shopSlot=b.dataset.shopSlot;showShop()}if(b.dataset.stat)allocateStat(b.dataset.stat,Number(b.dataset.amount)||1);if(b.dataset.mine&&mines.some(m=>m.id===b.dataset.mine)){selectedMine=b.dataset.mine;plannedDepth=null;showMine();$('minePrepHeading').focus({preventScroll:true})}if(b.dataset.depart){plannedDepth=b.dataset.depart==='entrance'?1:depthFor(selectedMine);$('floorSelect').value=plannedDepth;updateFloorPreview()}if(b.dataset.claim)claim(b.dataset.claim);if(b.dataset.survey)claimSurvey(b.dataset.survey);if(b.dataset.shipOre!==undefined)remoteSell(Number(b.dataset.shipOre));if(b.dataset.setting){save.settings[b.dataset.setting]=!save.settings[b.dataset.setting];persist();showSettings();tone('upgrade')}if(b.dataset.walk){const n=buildings.find(n=>n.id===b.dataset.walk);closeSheet();if(mode==='town')townPath(n.door.x,n.door.y)}const acts={cargo:showCargo,transport:showTransport,map:showMap,warehouse:upgradeWarehouse,resumeCheckpoint,enhanceTool,remoteSell,shipCart:shipMineCart,repeatClaim:claimRepeat,facility:upgradeFacility,shop:showShop,equipmentShop:showEquipmentShop,supplies:showSupplies,idle:showIdle,idleClaim:()=>claimIdle(),idleStop:()=>claimIdle(true),idleRefresh:showIdle,close:closeSheet,stats:showStats,resetStats:resetStats,gear:showGear,bag:showBag,town:showTown,quest:showQuests,settings:showSettings,help:showHelp,mine:showMine,toolOffer:showRecommendedTool,statPoints:()=>{growthTab='stats';showStats()},return:()=>{closeSheet();returnTown()},start:requestNewExpedition,replaceExpedition,leaveLoot:()=>nextFloor(true),export:exportSave,import:importSave,fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('app').requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}};if(acts[b.dataset.act])acts[b.dataset.act]()});$('sheetBody').addEventListener('input',e=>{if(e.target.id==='floorSelect')updateFloorPreview();if(e.target.id==='sensitivity'){save.settings.sensitivity=Number(e.target.value);persist()}});
 $('sheetBody').addEventListener('change',e=>{
  if(e.target.id!=='floorSelect')return;
  updateFloorPreview();
