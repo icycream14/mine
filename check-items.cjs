@@ -31,3 +31,23 @@ assert.equal(reload.g.state().equipped.skin,'quartermaster');
 assert.equal(reload.g.state().equipped.pack,'surveybag');
 assert.equal(reload.g.state().equipped.tool,'coraldrill');
 console.log('PASS role-specific skin effects, expansion purchases, equipped overview and save reload');
+
+b=boot(seed({xp:25,total:6,unlocked:1,best:1,coins:900,
+ up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},
+ toolLevels:{pick:3},toolMastery:{pick:45},revision:6}));
+g=b.g;
+assert.equal(g.state().effective.power,12);
+g.showShop();
+const shop=b.el('sheetBody').innerHTML;
+assert(shop.includes('채굴 피해 12 → 8'),'the iron pick comparison includes current mastery and enhancement');
+assert(shop.includes('채굴 피해 12 → 16 / 초당 타격 2.38회 → 1.90회'),'the hammer shows its true speed and damage tradeoff');
+assert(g.start(1));
+g.returnTown();
+const result=b.el('sheetBody').innerHTML;
+assert(result.includes('일반 광석 추천 도구 바위 망치'));
+assert(!result.includes('강철 곡괭이 상점에서 보기'),'a weaker replacement is still sold but never recommended over the current tool');
+assert(result.includes('버섯 숲 입장까지 광물 6개 채굴 필요'));
+assert(g.buyItem('hammer'));
+assert.equal(g.state().effective.power,16);
+assert.equal((1/g.state().effective.interval).toFixed(2),'1.90');
+console.log('PASS mining tool preview matches the equipped result and recommendations respect trained equipment');

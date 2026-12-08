@@ -11,6 +11,7 @@ for(const focus of ['tool','explore','quest','rank']){
 assert(el('sheetBody').innerHTML.includes('첫 번째 광부 수첩'));
 click({target:{closest:()=>({dataset:{focus:'explore'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('버섯 숲 해금'));
+assert(el('sheetBody').innerHTML.includes('레벨 1단계 / 광물 12개 채굴 필요'));
 click({target:{closest:()=>({dataset:{focus:'tool'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('강철 곡괭이'));
 click({target:{closest:()=>({dataset:{focus:'rank'},disabled:false})}});
@@ -54,6 +55,15 @@ assert.equal(start.state().freePoints,pointsBefore-1,'stat allocation is preserv
 console.log('PASS first return reveals claim and resume, and shop and stat screens can return to the same report');
 const control=dataset=>el('sheetBody').events.click({target:{closest:()=>({dataset,disabled:false})}});
 const evaluate=code=>box.window.__surveyEval(code);
+evaluate('save.xp=24;save.total=6');
+control({mine:'grove'});
+assert.match(el('sheetBody').innerHTML,/입장까지 광물 6개 채굴 필요/);
+assert(!el('sheetBody').innerHTML.includes('id="startMine"'));
+assert.equal(start.start(1,'grove'),false);
+assert.match(el('toast').textContent,/광물 6개 채굴 필요/);
+evaluate('save.total=12');
+control({mine:'grove'});
+assert(el('sheetBody').innerHTML.includes('id="startMine"'));
 control({mine:'fault'});
 assert.match(el('sheetBody').innerHTML,/입장 조건 Lv\./);
 assert(!el('sheetBody').innerHTML.includes('id="startMine"'),'a locked mine can be inspected but cannot initiate a run');

@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.11.3',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.11.4',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -173,7 +173,14 @@ function masteryHTML(){
  const tool=equipItem('tool'),level=toolMasteryLevel(),count=save.toolMastery[tool.id]||0,next=masteryThresholds[level];
  return `<section class="card mastery-card"><h3>${tool.name} 숙련 ${level}단계</h3><p>이 도구로 광석을 캐면 숙련이 오릅니다. 단계마다 채굴 피해 +1</p>${next?`<progress max="${next}" value="${count}" aria-label="도구 숙련 진행률"></progress><small>다음 단계까지 ${next-count}곳 채굴</small>`:'<small>최고 숙련 달성</small>'}</section>`;
 }
-const bonus=key=>(key==='power'?((save.toolLevels?.[save.equipped.tool]||0)*2+toolMasteryLevel()):0)+Object.values(save.equipped).reduce((n,id)=>n+(items.find(i=>i.id===id)?.[key]||0),0);
+function bonus(key,replacement){
+ const removed=replacement&&save.equipped[replacement.slot];
+ const tool=replacement?.slot==='tool'?replacement.id:save.equipped.tool;
+ const trained=key==='power'?(save.toolLevels?.[tool]||0)*2+toolMasteryLevel(tool):0;
+ return Object.values(save.equipped).reduce((sum,id)=>{
+  return id===removed?sum:sum+(items.find(i=>i.id===id)?.[key]||0);
+ },trained+(replacement?.[key]||0));
+}
 let growthTab='equipment',equipmentSlot='tool',shopTab='tool',shopSlot='all',snackUntil=0,blast=false;
 let combo=0,comboLeft=0,feverLeft=0,hitStop=0,impactRings=[],lootFlights=[],lastHit={dx:0,dy:0,push:0,at:-10};
 const comboBoost=()=>feverLeft>0?1.35:1+Math.min(.2,Math.floor(combo/5)*.02);
@@ -252,10 +259,24 @@ let save=fresh(),saveFailed=false,storageIssue=null,backupFailed=false;function 
 try{const raw=localStorage.getItem(KEY);if(raw)save=validate(JSON.parse(raw));else if(localStorage.getItem(KEY+'_backup'))save=validate(JSON.parse(localStorage.getItem(KEY+'_backup')));else{const old=JSON.parse(localStorage.getItem('deepmine_demo_v1')||'null');if(old){save.coins=Math.max(0,Number(old.coins)||0);save.best=Math.max(1,Number(old.bestFloor)||1);save.unlocked=Math.max(1,Number(old.unlockedFloor)||1);save.total=Math.max(0,Number(old.totalMined)||0);save.trips=Math.max(0,Number(old.totalTrips)||0);for(const g of gear)save.up[g.key]=Math.max(1,Math.min(g.max,Number(old.up?.[g.key])||1))}}}catch{try{save=validate(JSON.parse(localStorage.getItem(KEY+'_backup')))}catch{save=fresh()}}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rnd=(a,b)=>Math.random()*(b-a)+a,ri=(a,b)=>Math.floor(rnd(a,b+1)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),num=n=>Math.round(n).toLocaleString('ko-KR');
 const saleMultiplier=()=>1+(save.up.refine-1)*.12+bonus('sale')+rankBonus('sale');
-const bagMax=()=>20+(save.up.bag-1)*10+save.stats.endurance+bonus('bag')+rankBonus('bag'),power=()=>2+save.up.power*2+Math.floor(level()/5)+save.stats.strength+bonus('power'),interval=()=>Math.max(.09,(.42-(save.up.speed-1)*.02)/Math.max(.2,(1+bonus('haste')+(snackUntil>elapsed?.5:0))*comboBoost())),duration=()=>300+(save.up.battery-1)*55+save.stats.endurance*18+bonus('time')+rankBonus('time'),level=()=>1+Math.floor(Math.sqrt(save.xp/24)),view=()=>210+save.up.light*27+bonus('light')+(lampActive()?80:0),price=g=>Math.round(g.base*Math.pow(g.rate,save.up[g.key]-1)),worth=()=>Math.round(bag.reduce((s,n,i)=>s+n*ores[i].value,0)*saleMultiplier());
-let area='meadow',selectedMine=mines.some(a=>a.id===save.lastMine)?save.lastMine:'meadow',skillCharge=0,skillRing=-10,runMilestone=0,lanternUntil=0;const areaInfo=()=>mines.find(a=>a.id===area)||mines[0],mineUnlocked=a=>level()>=a.level&&save.total>=a.total,depthFor=id=>id==='meadow'?Math.max(1,save.unlocked,save.mineDepth[id]||1):save.mineDepth[id]||1;const collectionPoints=()=>Object.values(save.collection).reduce((sum,n)=>sum+[10,30,100].filter(t=>n>=t).length,0),pointBudget=()=>3+(level()-1)*3+collectionPoints()+surveyPoints(save.claims),freePoints=()=>Math.max(0,pointBudget()-Object.values(save.stats).reduce((a,b)=>a+b,0)),critChance=()=>Math.min(.35,.05+save.stats.luck*.005+bonus('crit')+rankBonus('crit')),bonusChance=()=>Math.min(.3,save.stats.luck*.005+bonus('bonus')),moveSpeed=()=> (mode==='town'?178:155)*(1+bonus('move'))*(wading()?.65:1);
+const bagMax=()=>20+(save.up.bag-1)*10+save.stats.endurance+bonus('bag')+rankBonus('bag'),duration=()=>300+(save.up.battery-1)*55+save.stats.endurance*18+bonus('time')+rankBonus('time'),level=()=>1+Math.floor(Math.sqrt(save.xp/24)),view=()=>210+save.up.light*27+bonus('light')+(lampActive()?80:0),price=g=>Math.round(g.base*Math.pow(g.rate,save.up[g.key]-1)),worth=()=>Math.round(bag.reduce((s,n,i)=>s+n*ores[i].value,0)*saleMultiplier());
+let area='meadow',selectedMine=mines.some(a=>a.id===save.lastMine)?save.lastMine:'meadow',skillCharge=0,skillRing=-10,runMilestone=0,lanternUntil=0;const areaInfo=()=>mines.find(a=>a.id===area)||mines[0],mineUnlocked=a=>level()>=a.level&&save.total>=a.total,depthFor=id=>id==='meadow'?Math.max(1,save.unlocked,save.mineDepth[id]||1):save.mineDepth[id]||1;const collectionPoints=()=>Object.values(save.collection).reduce((sum,n)=>sum+[10,30,100].filter(t=>n>=t).length,0),pointBudget=()=>3+(level()-1)*3+collectionPoints()+surveyPoints(save.claims),freePoints=()=>Math.max(0,pointBudget()-Object.values(save.stats).reduce((a,b)=>a+b,0)),moveSpeed=()=> (mode==='town'?178:155)*(1+bonus('move'))*(wading()?.65:1);
 let mode='town',floor=1,grid=[],gw=0,gh=0,p={x:550,y:620,face:1,angle:0},cam={x:0,y:0},vw=390,vh=800,dpr=1,zoom=1,energy=100,bag=ores.map(()=>0),runMined=0,floorOreMined=0,elapsed=0,route=[],goal=null,near=null,attackClock=0,effects=[],particles=[],enemies=[],discovered=[],paused=false,manualPause=false,openPanel=null,input=null,keys=new Set(),clock=0,last=0,uiTime=0,saveTime=0,toastTime=0,walk=0,warning=0,shake=0,actionHeld=false,lastContext='',storageWarned=false,audio=null;
 const buildings=[{id:'mine',name:'광산 입구',x:780,y:210,w:190,h:150,door:{x:875,y:395},roof:'#536a61',action:'광산에 들어가기'},{id:'gear',name:'장비 상점',x:150,y:250,w:190,h:135,door:{x:245,y:425},roof:'#ab7052',action:'아이템 구매'},{id:'market',name:'광물 거래소',x:750,y:610,w:180,h:135,door:{x:840,y:785},roof:'#6c9293',action:'광물 판매'},{id:'quest',name:'광부 의뢰소',x:140,y:660,w:180,h:130,door:{x:230,y:830},roof:'#a39460',action:'의뢰 확인'},{id:'inn',name:'방치 작업소',x:450,y:110,w:170,h:130,door:{x:535,y:280},roof:'#8a779d',action:'방치 채굴'}];
+function power(replacement){
+ return 2+save.up.power*2+Math.floor(level()/5)+save.stats.strength+bonus('power',replacement);
+}
+function interval(replacement,includeTemporary=true){
+ const snack=includeTemporary&&snackUntil>elapsed?.5:0;
+ const comboSpeed=includeTemporary?comboBoost():1;
+ return Math.max(.09,(.42-(save.up.speed-1)*.02)/Math.max(.2,(1+bonus('haste',replacement)+snack)*comboSpeed));
+}
+const critChance=replacement=>Math.min(.35,.05+save.stats.luck*.005+bonus('crit',replacement)+rankBonus('crit'));
+const bonusChance=replacement=>Math.min(.3,save.stats.luck*.005+bonus('bonus',replacement));
+function rockMultiplier(replacement){
+ const tool=replacement??equipItem('tool');
+ return (1+bonus('rockDamage',replacement))*(tool.id==='laser'?1.5:1);
+}
 function freshRunReport(){
  return {firstFloor:floor,firstLevel:level(),loot:0,shipment:0,descent:0,vein:0,veinsCleared:0,veinXP:0,discoveries:[]};
 }
@@ -687,7 +708,7 @@ generateVeins();
   }
  }
  p={...center(17,3),face:1,angle:Math.PI/2};cam={x:p.x,y:p.y};route=[];goal=null;resetRigMotion();reveal()}
-function start(f=depthFor(selectedMine),id=selectedMine,replaceCheckpoint=false){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast('광부 레벨과 누적 채굴 조건을 먼저 달성하세요.');return false}area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;dashReadyAt=0;lanternUntil=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);if(replaceCheckpoint)delete save.checkpoints[area];record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
+function start(f=depthFor(selectedMine),id=selectedMine,replaceCheckpoint=false){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast(chosen?`${chosen.name} 입장까지 ${mineUnlockGap(chosen)} 필요`:'광산을 다시 선택해 주세요.');return false}area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;dashReadyAt=0;lanternUntil=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);if(replaceCheckpoint)delete save.checkpoints[area];record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
 function floorGoal(mine=area,f=floor){
  return Math.min(10,4+Math.floor((f-1)/2)+(mines.find(m=>m.id===mine)?.gate||0));
 }
@@ -796,10 +817,14 @@ function returnTown(safe=true){
  p={x:875,y:422,face:-1,angle:Math.PI};cam={x:p.x,y:p.y};
  resetRigMotion();resetInput();persist();updateUI();showReturnResult();
 }
+function miningOutput(tool){
+ const hit=power(tool),critical=Math.round(hit*1.8);
+ return (hit+(critical-hit)*critChance(tool))/interval(tool,false);
+}
 function recommendedTool(){
  const tools=items.filter(i=>i.slot==='tool');
- const highest=tools.reduce((price,i)=>save.owned.includes(i.id)?Math.max(price,i.cost):price,0);
- return tools.filter(i=>i.cost>highest).sort((a,b)=>a.cost-b.cost)[0];
+ const bestOwned=Math.max(...tools.filter(i=>save.owned.includes(i.id)).map(miningOutput));
+ return tools.filter(i=>!save.owned.includes(i.id)&&miningOutput(i)>bestOwned+.01).sort((a,b)=>a.cost-b.cost)[0];
 }
 function showRecommendedTool(){
  const item=recommendedTool();
@@ -816,6 +841,7 @@ function showReturnResult(){
  const location=mines.find(m=>m.id===mine);
  const name=location.name, survey=surveyStatus(location);
  const next=recommendedTool();
+ const destination=nextLockedMine();
  const quest=quests.find(q=>q.value()>=q.goal&&!save.claims.includes(q.id));
  const canBuy=next&&save.coins>=next.cost;
  openSheet('result',safe?'안전하게 돌아왔습니다':'구조대가 도착했습니다',`
@@ -831,7 +857,8 @@ function showReturnResult(){
   ${report.veinsCleared?`<p class="result-discoveries">광맥 <span>${num(report.veinsCleared)}곳 완전 채굴 / 추가 ${num(report.veinXP)} XP</span></p>`:''}
   ${report.vein>1||level()>report.firstLevel?`<p class="result-discoveries">${report.vein>1?'완전 채굴한 최대 광맥 '+report.vein+'칸':''}${report.vein>1&&level()>report.firstLevel?' / ':''}${level()>report.firstLevel?'레벨 '+report.firstLevel+'에서 '+level()+'로 상승':''}</p>`:''}
   <div class="card return-options"><h3>다음 탐험 준비</h3>
-   ${next?`<p>보유 ${num(save.coins)}G / ${next.name} ${num(next.cost)}G${canBuy?' 구매 가능':'까지 '+num(next.cost-save.coins)+'G 부족'}</p>`:''}
+   ${next?`<p>일반 광석 추천 도구 ${next.name} ${num(next.cost)}G${canBuy?' 구매 가능':'까지 '+num(next.cost-save.coins)+'G 부족'} / 보유 ${num(save.coins)}G</p>${itemComparison(next)}`:''}
+   ${destination?`<p>${destination.name} 입장까지 ${mineUnlockGap(destination)} 필요</p>`:''}
    ${canBuy?`<button class="primary" data-act="toolOffer">${next.name} 상점에서 보기</button>`:''}
    ${quest?`<button class="primary ${canBuy?'secondary':''}" data-claim="${quest.id}">${quest.name} 보상 ${num(quest.reward)}G 받기</button>`:''}
    ${survey.ready&&!survey.claimed?`<button class="primary secondary" data-survey="${mine}">${name} 조사 보급품 받기</button>`:''}
@@ -847,8 +874,8 @@ function affordableHint(){
   return next?`${next.name} 승급: Lv.${level()}/${next.level} / 누적 채굴 ${num(save.total)}/${num(next.total)}개 / ${next.desc}`:`최고 등급 ${currentRank().name} 달성 / 최고 깊이와 광물 도감을 완성해 보세요`;
  }
  if(save.goalFocus==='explore'){
-  const next=mineDisplayOrder.find(m=>!mineUnlocked(m));
-  return next?`${next.name} 해금: Lv.${level()}/${next.level} / 누적 채굴 ${num(save.total)}/${num(next.total)}개`:`${areaInfo().name} 탐험: 최고 ${depthFor(area)}층 / 다음 층 사다리를 찾아보세요`;
+  const next=nextLockedMine();
+  return next?`${next.name} 해금까지 ${mineUnlockGap(next)} 필요`:`${areaInfo().name} 탐험: 최고 ${depthFor(area)}층 / 다음 층 사다리를 찾아보세요`;
  }
  if(save.goalFocus==='quest'){
   const q=quests.find(q=>!save.claims.includes(q.id));
@@ -910,7 +937,7 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1){
  p.angle=Math.atan2(point.y-p.y,point.x-p.x);
  if(Math.abs(Math.cos(p.angle))>.1)p.face=Math.sign(Math.cos(p.angle));
  const critical=Math.random()<critChance(),rock=target.k==='rock'||target.core;
- const armorBonus=rock?(1+bonus('rockDamage'))*(equipItem('tool').id==='laser'?1.5:1):1;
+ const armorBonus=rock?rockMultiplier():1;
  const damage=Math.round(power()*impactMultiplier*(critical?1.8:1)*(blast?4:1)*armorBonus);
  target.hp-=damage;
  const broken=target.hp<=0,dashHit=impactMultiplier>1;
@@ -1129,6 +1156,11 @@ function updateFloorPreview(){
  $('floorPreview').textContent='지하 '+plannedDepth+'층 / '+floorPreview(m,plannedDepth);
  $('startMine').textContent='지하 '+plannedDepth+'층에서 새 탐험 시작';
 }
+function nextLockedMine(){return mineDisplayOrder.find(m=>!mineUnlocked(m))}
+function mineUnlockGap(m){
+ const levels=m.level-level(),minerals=Math.ceil(m.total-save.total);
+ return [levels>0?`레벨 ${levels}단계`:'',minerals>0?`광물 ${num(minerals)}개 채굴`:''].filter(Boolean).join(' / ');
+}
 function showMine(){
  const m=mines.find(m=>m.id===selectedMine)||mines[0];
  const allowed=mineUnlocked(m),maxDepth=depthFor(m.id),depth=plannedDepth??maxDepth;
@@ -1141,7 +1173,7 @@ function showMine(){
   <section class="mine-prep" style="--mine-color:${m.theme[1]}" aria-labelledby="minePrepHeading">
    <div class="mine-title">${mineIcon(m)}<div><h2 id="minePrepHeading" tabindex="-1">${m.name}</h2><p>${m.special}</p></div></div>
    ${allowed?`<p class="mine-unlock">최고 도달 ${maxDepth}층${rewardDepth?' / 다음 첫 돌파 보상 '+rewardDepth+'층 '+num(depthRewardAt(m.id,rewardDepth))+'G':''}</p>`:
-   `<p class="mine-unlock">입장 조건 ${lockedHint}</p>`}
+   `<p class="mine-unlock">입장 조건 ${lockedHint}</p><p class="floor-preview">입장까지 ${mineUnlockGap(m)} 필요</p>`}
    ${allowed&&mode==='town'?`
     ${checkpoint?`<button class="primary" data-act="resumeCheckpoint">${checkpoint.recovery==='rescue'?'구조된':'저장된'} ${checkpoint.floor}층에서 이어가기</button>
      ${checkpoint.recovery==='rescue'?`<p class="floor-preview">이어가기 배터리 ${checkpoint.energy}%</p>`:''}`:''}
@@ -1150,7 +1182,7 @@ function showMine(){
     </div>
     <p class="floor-preview" id="floorPreview" aria-live="polite">지하 ${depth}층 / ${floorPreview(m,depth)}</p>
     <button class="primary ${checkpoint?'secondary':''}" id="startMine" data-act="start">지하 ${depth}층에서 새 탐험 시작</button>`:
-    `<p class="floor-preview">${allowed?'마을로 귀환하면 이 광산에 출발할 수 있습니다.':'조건을 달성하면 입장할 수 있습니다.'}</p>`}
+    allowed?'<p class="floor-preview">마을로 귀환하면 이 광산에 출발할 수 있습니다.</p>':''}
   </section>
   <section class="mine-switch" aria-labelledby="mineListHeading">
    <h3 id="mineListHeading">광산 ${allowedCount} / ${mines.length}곳 개방</h3>
@@ -1161,7 +1193,7 @@ function showMine(){
    </div>
    <div class="mine-grid">${mineDisplayOrder.filter(a=>mineListFilter==='all'||mineUnlocked(a)).map(a=>{
     const unlocked=mineUnlocked(a),status=surveyStatus(a);
-    const detail=!unlocked?'잠김 / Lv.'+a.level:status.ready&&!status.claimed?'보급품 수령 가능':'도달 '+depthFor(a.id)+'층';
+    const detail=!unlocked?mineUnlockGap(a)+' 필요':status.ready&&!status.claimed?'보급품 수령 가능':'도달 '+depthFor(a.id)+'층';
     return `<button class="secondary mine-option" data-mine="${a.id}" aria-pressed="${a.id===m.id}" style="--mine-color:${a.theme[1]}">
      ${mineIcon(a)}<span><b>${a.name}</b><small>${detail}</small></span>
     </button>`;
@@ -2007,8 +2039,20 @@ function pixelPlayerDraw(){
 window.addEventListener('deepmine-pixel-ready',()=>{townCache=null});
 
 
+function toolComparison(i){
+ const hit=power(),newHit=power(i),rock=rockMultiplier(),newRock=rockMultiplier(i);
+ const rates=(tool)=>(1/interval(tool,false)).toFixed(2);
+ const percent=chance=>+(chance*100).toFixed(1);
+ const values=[['채굴 피해',hit,newHit,''],['초당 타격',rates(),rates(i),'회'],
+  ['치명타',percent(critChance()),percent(critChance(i)),'%'],
+  ['추가 광물',percent(bonusChance()),percent(bonusChance(i)),'%']];
+ if(rock!==1||newRock!==1)values.splice(1,0,['암반 피해',Math.round(hit*rock),Math.round(newHit*newRock),'']);
+ const changes=values.filter(([,before,after])=>before!==after).map(([name,before,after,unit])=>`${name} ${before}${unit} → ${after}${unit}`);
+ return changes.length?`<p class="comparison">장착 시 ${changes.join(' / ')}</p>`:'';
+}
 function itemComparison(i){
  if(i.slot==='supply'||i.id===save.equipped[i.slot])return '';
+ if(i.slot==='tool')return toolComparison(i);
  const old=equipItem(i.slot)||{};
  const changes=[['power','피해'],['haste','채굴 속도'],['move','이동 속도'],['bag','가방'],['light','시야'],['time','탐험 시간'],['crit','치명타'],['bonus','추가 광물'],['rockDamage','암반 피해'],['idle','방치 수익'],['sale','판매액']].filter(([k])=>(i[k]||0)!==(old[k]||0)).map(([k,n])=>{const d=(i[k]||0)-(old[k]||0),v=['crit','bonus'].includes(k)?Math.round(d*1000)/10+'%p':['haste','move','rockDamage','idle','sale'].includes(k)?Math.round(d*1000)/10+'%':d;return `${n} ${d>0?'+':''}${v}`});
  return changes.length?`<p class="comparison">현재 장비 대비: ${changes.join(' / ')}</p>`:'';
