@@ -146,6 +146,34 @@ events.keydown({key:' ',target:{tagName:'CANVAS'},preventDefault(){prevented=tru
 assert(prevented,'Space remains the canvas interaction shortcut');
 console.log('PASS touch target through camera motion and shake, pointer release, and focused keyboard controls');
 
+motion("floor=3;floorOreMined=floorGoal();energy=70;p={...center(5,5),face:1,angle:0};grid=grid.map(row=>row.map(()=>({k:'bedrock'})));discovered=grid.map(row=>row.map(()=>false));grid[5][5]={k:'air'};grid[5][6]={k:'air'};grid[5][7]={k:'air',relay:'off'};grid[5][8]={k:'stairs'};descentRelay=tile(7,5);discovered[5][5]=true");
+el('objectiveButton').onclick();
+assert.match(el('sheetBody').innerHTML,/승강기 전원 미연결/);
+assert(!el('sheetBody').innerHTML.includes('id="fieldObjective"'),'the field panel cannot route through unexplored tiles');
+motion('discovered[5].fill(true);showFieldStatus()');
+assert(el('sheetBody').innerHTML.includes('승강기 제어기까지 이동'));
+el('fieldObjective').onclick();
+assert.equal(g.state().goal.guide,'승강기 제어기');
+assert.match(el('objectiveText').textContent,/승강기 제어기까지 이동 중/);
+run(1.1);
+assert.equal(g.state().near,'relay');
+assert(g.state().relayPending,'travel never enables the relay by itself');
+el('objectiveButton').onclick();
+el('fieldObjective').onclick();
+assert(!g.state().relayPending);
+el('objectiveButton').onclick();
+assert.match(el('sheetBody').innerHTML,/승강기 전원 연결 완료/);
+assert.match(el('sheetBody').innerHTML,/사다리까지 이동/);
+el('fieldObjective').onclick();
+run(.75);
+assert.equal(g.state().near,'stairs');
+assert.equal(g.state().floor,3,'the path does not descend automatically');
+motion('floor=10000');
+el('objectiveButton').onclick();
+assert.match(el('sheetBody').innerHTML,/최대 탐험 깊이/);
+assert(!el('sheetBody').innerHTML.includes('id="fieldObjective"'));
+console.log('PASS next objective shortcuts, revealed routes, manual actions, and depth cap');
+
 console.log('PASS manual route avoids incidental digging, and charger is used only on request');
 console.log('PASS straight and diagonal wall contact, and stronger generated first-floor ores');
 console.log('PASS adjacent mining while walking, auto toggle, and shared workwear mining pose');
