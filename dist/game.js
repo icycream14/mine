@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.11.1',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.11.2',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -318,12 +318,14 @@ function tone(type='hit'){
  }catch{}
 }
 function resetInput(){input=null;route=[];goal=null;keys.clear();actionHeld=false;$('joy').style.display='none'}
-function resize(){const r=cv.getBoundingClientRect();vw=r.width;vh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);zoom=vw>650?1.18:vw<360?.88:1;c.setTransform(dpr,0,0,dpr,0,0)}new ResizeObserver(resize).observe(cv);
+let renderedCamera=null;
+function resize(){const r=cv.getBoundingClientRect();vw=r.width;vh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);zoom=vw>650?1.18:vw<360?.88:1;renderedCamera=null;c.setTransform(dpr,0,0,dpr,0,0)}new ResizeObserver(resize).observe(cv);
 function tile(x,y){return grid[y]?.[x]}
 function walkableTile(t){return ['air','stairs','chest','charger'].includes(t?.k)}
 function center(x,y){return{x:(x+.5)*T,y:(y+.5)*T}}function solid(x,y){if(mode==='town'){if(x<38||x>1062||y<50||y>1010)return true;return buildings.some(b=>x>b.x-9&&x<b.x+b.w+9&&y>b.y+18&&y<b.y+b.h+9)}const tx=Math.floor(x/T),ty=Math.floor(y/T),t=tile(tx,ty);return !walkableTile(t)}
 function canStand(x,y){const r=10;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)}
-const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualAngle:0,rear:false};let miningPose=null,recentMiningHit=null;
+const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualPitch:0,rear:false};let miningPose=null,recentMiningHit=null;
+function motionPitch(angle){return Math.asin(Math.sin(angle||0))}
 function trackMovement(oldX,oldY){
  const movedX=p.x-oldX,movedY=p.y-oldY,travelled=Math.hypot(movedX,movedY);
  if(!travelled)return false;
@@ -376,7 +378,7 @@ function beginDash(){
  const angle=pressed?Math.atan2(dy,dx):waypoint?Math.atan2(waypoint.y-p.y,waypoint.x-p.x):p.angle;
  dash={dx:Math.cos(angle),dy:Math.sin(angle),remaining:T*3,mark:0};
  p.angle=angle;
- locomotion.visualAngle=angle;
+ locomotion.visualPitch=motionPitch(angle);
  if(Math.abs(dash.dx)>.15)p.face=Math.sign(dash.dx);
  dashReadyAt=elapsed+DASH_COOLDOWN;
  route=[];goal=null;attackClock=0;miningPose=null;
@@ -1460,12 +1462,26 @@ $('sheetBody').addEventListener('change',e=>{
 $('dash').onclick=beginDash;$('supplies').onclick=showSupplies;$('idlebutton').onclick=showIdle;$('skill').onclick=useSkill;
 $('home').onclick=()=>mode==='mine'?showTown():showMap();$('mapbutton').onclick=showMap;$('objectiveButton').onclick=showFieldStatus;$('auto').onclick=()=>{save.settings.auto=!save.settings.auto;persist();updateUI();toast(save.settings.auto?'가까운 광석을 자동으로 채굴합니다.':'자동 채굴을 껐습니다. 광석을 직접 선택해 채굴하세요.')};$('pause').onclick=()=>{if(openPanel)return;manualPause=true;openSheet('pause','잠시 쉬어 가세요','<p class="intro">이동과 배터리 소모가 멈췄습니다.</p><button class="primary" id="resumeButton">계속 탐험하기</button>');$('resumeButton').onclick=()=>{manualPause=false;closeSheet()}};
 $('interact').onclick=interact;$('interact').addEventListener('pointerdown',e=>{if(mode==='mine'&&!paused&&!nearest()){route=[];goal=null;actionHeld=true;e.currentTarget.setPointerCapture?.(e.pointerId)}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('interact').addEventListener(ev,()=>actionHeld=false);
-function point(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-vw/2)/zoom+cam.x,y:(e.clientY-r.top-vh/2)/zoom+cam.y}}
-function down(e){if(paused||input||e.button>0||e.target.closest('button,nav,#shade,input,select,a'))return;e.preventDefault();route=[];goal=null;recentMiningHit=null;const r=cv.getBoundingClientRect();input={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX-r.left,cy:e.clientY-r.top,dx:0,dy:0,drag:false,born:clock};try{cv.setPointerCapture(e.pointerId)}catch{}}
+function down(e){
+ if(paused||input||e.button>0||e.target!==cv)return;
+ e.preventDefault();route=[];goal=null;recentMiningHit=null;
+ const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
+ const camera=renderedCamera??{...cam,zoom,screenX:vw/2,screenY:vh/2};
+ const tap={x:camera.x+(cx-camera.screenX)/camera.zoom,y:camera.y+(cy-camera.screenY)/camera.zoom};
+ input={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,dx:0,dy:0,drag:false,tap};
+ try{cv.setPointerCapture(e.pointerId)}catch{}
+}
 function pointerMove(e){if(!input||input.id!==e.pointerId)return;const dx=e.clientX-input.x,dy=e.clientY-input.y;if(input.drag||Math.hypot(dx,dy)>8){input.drag=true;input.dx=dx;input.dy=dy;$('joy').style.display='block';$('joy').style.left=input.cx-48+'px';$('joy').style.top=input.cy-48+'px';const len=Math.hypot(dx,dy),s=Math.min(30,len)/(len||1);$('joy').firstElementChild.style.transform=`translate(${dx*s}px,${dy*s}px)`}}
-function up(e){if(!input||e.pointerId!==input.id)return;const prev=input;input=null;$('joy').style.display='none';if(!prev.drag&&!paused){const q=point(e);if(mode==='town')townPath(q.x,q.y);else pathTo(Math.floor(q.x/T),Math.floor(q.y/T))}}
+function up(e){
+ if(!input||e.pointerId!==input.id)return;
+ const {x,y,drag,tap}=input;
+ input=null;$('joy').style.display='none';
+ if(drag||paused||Math.hypot(e.clientX-x,e.clientY-y)>8)return;
+ if(mode==='town')townPath(tap.x,tap.y);
+ else pathTo(Math.floor(tap.x/T),Math.floor(tap.y/T));
+}
 document.addEventListener('pointerdown',down,{passive:false});document.addEventListener('pointermove',pointerMove,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('lostpointercapture',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='Escape'){if(openPanel){manualPause=false;closeSheet()}else $('pause').click();return}if(paused)return;const k=e.key.toLowerCase();if(k==='shift'&&mode==='mine'&&equipItem('feet')?.dash){e.preventDefault();if(!e.repeat)beginDash();return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','e'].includes(k)){e.preventDefault();if(k===' '||k==='e'){if(!e.repeat)interact()}else{keys.add(k);route=[];goal=null}}});document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='Escape'){if(openPanel){manualPause=false;closeSheet()}else $('pause').click();return}if(paused)return;const k=e.key.toLowerCase();if(k===' '&&['BUTTON','A','SUMMARY'].includes(e.target.tagName))return;if(k==='shift'&&mode==='mine'&&equipItem('feet')?.dash){e.preventDefault();if(!e.repeat)beginDash();return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','e'].includes(k)){e.preventDefault();if(k===' '||k==='e'){if(!e.repeat)interact()}else{keys.add(k);route=[];goal=null}}});document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function suspend(){persist();resetInput();if(!paused){manualPause=true;openSheet('pause','탐험 일시정지','<p class="intro">자리를 비운 동안 배터리는 소모되지 않습니다.</p><button class="primary" id="resumeButton">이어서 플레이</button>');$('resumeButton').onclick=()=>{manualPause=false;closeSheet()}}}document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});window.addEventListener('blur',suspend);window.addEventListener('pagehide',persist);
 function updateNavCount(panel,count){
  const badge=$(panel+'Count');
@@ -1893,9 +1909,8 @@ function conceptPlayerDraw(){
   const working=attackClock>0&&!dash;
   const attackPhase=1-Math.min(1,attackClock/(miningPose?.cycle||interval()));
   const target=miningPose;
-  const visualX=Math.cos(locomotion.visualAngle);
-  const face=working&&!locomotion.moving&&target&&Math.abs(target.x-p.x)>7?Math.sign(target.x-p.x):Math.abs(visualX)>.16?Math.sign(visualX):p.face;
-  const angle=working&&!locomotion.moving&&target?Math.atan2(target.y-p.y,target.x-p.x):locomotion.visualAngle;
+  const face=working&&!locomotion.moving&&target&&Math.abs(target.x-p.x)>7?Math.sign(target.x-p.x):p.face;
+  const angle=working&&!locomotion.moving&&target?Math.atan2(target.y-p.y,target.x-p.x):locomotion.visualPitch;
   const aim=target?Math.atan2(target.y-p.y+14,(target.x-p.x)*face-8):conceptToolAim();
   if(!rig.supportsEquippedArt)ellipse(p.x,p.y+9,13,4,'#0a10284d');
   const drawn=rig.draw(c,{x:p.x,y:p.y,face,angle,aim,rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,distance:locomotion.distance,blend:working&&!locomotion.moving?0:locomotion.blend,moving:locomotion.moving,working,attackPhase,dashing:!!dash,tool:equipItem('tool'),skin:skin.id,gear:save.equipped,underground:mode==='mine'});
@@ -2099,7 +2114,10 @@ function drawMiningTarget(){
 }
 function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillStyle=mode==='town'?'#58794d':'#142333';c.fillRect(0,0,vw,vh);c.save();const shakeAmount=save.settings.shake?shake:0;
  const kick=save.settings.shake?Math.max(0,1-(clock-lastHit.at)/.19)**2*lastHit.push:0;
- c.translate(vw/2+Math.sin(clock*97)*shakeAmount*5+lastHit.dx*kick,vh/2+Math.cos(clock*83)*shakeAmount*4+lastHit.dy*kick);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,a.size,a.size)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
+ const screenX=vw/2+Math.sin(clock*97)*shakeAmount*5+lastHit.dx*kick;
+ const screenY=vh/2+Math.cos(clock*83)*shakeAmount*4+lastHit.dy*kick;
+ renderedCamera={...cam,zoom,screenX,screenY};
+ c.translate(screenX,screenY);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,a.size,a.size)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
  c.save();
  c.globalAlpha=Math.min(1,(.8-age)*5);
  c.textAlign='center';c.font=`700 ${e.emphasis?(age<.14?16:14):11}px system-ui`;
@@ -2137,11 +2155,14 @@ function townCameraAxis(position,size,halfView){
 }
 function resetRigMotion(){
  locomotion.lastMove=-10;locomotion.distance=0;locomotion.blend=0;locomotion.moving=false;
- locomotion.visualAngle=p.angle||0;locomotion.rear=Math.sin(locomotion.visualAngle)<-.62;miningPose=null;recentMiningHit=null;attackClock=0;
+ locomotion.visualPitch=motionPitch(p.angle);locomotion.rear=Math.sin(locomotion.visualPitch)<-.62;miningPose=null;recentMiningHit=null;attackClock=0;
  dash=null;dashTrail=[];effects=[];particles=[];impactRings=[];lootFlights=[];hitStop=0;lastHit.at=-10;shake=0;
 }
-function syncRigMotion(dt,moved){locomotion.moving=moved;locomotion.blend+=((moved?1:0)-locomotion.blend)*(1-Math.exp(-dt*20));if(moved){const turn=Math.atan2(Math.sin(p.angle-locomotion.visualAngle),Math.cos(p.angle-locomotion.visualAngle));locomotion.visualAngle+=turn*(1-Math.exp(-dt*14))}else if(attackClock>0)locomotion.visualAngle=p.angle;
- const pitch=Math.sin(locomotion.visualAngle);
+function syncRigMotion(dt,moved){
+ locomotion.moving=moved;
+ locomotion.blend+=((moved?1:0)-locomotion.blend)*(1-Math.exp(-dt*20));
+ locomotion.visualPitch+=(motionPitch(p.angle)-locomotion.visualPitch)*(1-Math.exp(-dt*14));
+ const pitch=Math.sin(locomotion.visualPitch);
  locomotion.rear=pitch<(locomotion.rear?-.45:-.7);
  if(attackClock<=0)miningPose=null;
 }

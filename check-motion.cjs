@@ -127,6 +127,25 @@ motion("goal.guide='지도 안내';updateMiningReadout()");
 assert(el('miningReadout').hidden);
 console.log('PASS explicit mine routing, live durability, vein progress, and fog-safe targeting');
 
+motion("route=[];goal=null;save.settings.auto=false;save.settings.shake=true;p={...center(5,5),face:1,angle:0};cam={x:p.x,y:p.y};grid[5][6]={k:'ore',ore:0,hp:90,max:90};lastHit={dx:1,dy:0,push:5,at:clock};shake=0;draw()");
+const tap=(x,y,target=el('world'))=>({pointerId:1,button:0,clientX:x,clientY:y,target,preventDefault(){}});
+events.pointerdown(tap(261,422));
+motion('cam.x+=T;draw()');
+events.pointerup(tap(264,422));
+assert.equal(g.state().goal.tx,6,'a tap is anchored to the visible tile at press time, including mining shake');
+assert.equal(g.state().goal.ty,5);
+events.pointerdown(tap(225,422,el('app')));
+assert.equal(g.state().goal.tx,6,'pressing outside the canvas does not cancel the selected path');
+events.pointerdown(tap(225,422));
+events.pointerup(tap(248,422));
+assert.equal(g.state().goal,null,'a displaced pointer release without a move event does not become a tap');
+let prevented=false;
+events.keydown({key:' ',target:{tagName:'BUTTON'},preventDefault(){prevented=true}});
+assert(!prevented,'Space activates a focused button using its native action');
+events.keydown({key:' ',target:{tagName:'CANVAS'},preventDefault(){prevented=true}});
+assert(prevented,'Space remains the canvas interaction shortcut');
+console.log('PASS touch target through camera motion and shake, pointer release, and focused keyboard controls');
+
 console.log('PASS manual route avoids incidental digging, and charger is used only on request');
 console.log('PASS straight and diagonal wall contact, and stronger generated first-floor ores');
 console.log('PASS adjacent mining while walking, auto toggle, and shared workwear mining pose');
