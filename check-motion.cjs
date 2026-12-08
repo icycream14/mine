@@ -111,6 +111,22 @@ assert.equal(g.useSkill(),false);
 assert.equal(g.state().skillCharge,100);
 console.log('PASS map taps, reachable route detour, incidental mining guard, and skill charge on empty ground');
 
+const motion=box.window.__motionEval;
+motion("grid=grid.map(row=>row.map(()=>({k:'air'})));p={...center(5,5),face:1,angle:0};discovered=grid.map(row=>row.map(()=>true));route=[];goal=null;save.settings.auto=true;bag=ores.map(()=>0);attackClock=0;grid[4][5]={k:'ore',ore:0,hp:90,max:90};grid[5][8]={k:'ore',ore:1,hp:90,max:90,vein:'test',veinTotal:3};grid[5][9]={k:'ore',ore:1,hp:90,max:90,vein:'test',veinTotal:3,hidden:true};rebuildVeins()");
+g.moveTo(8,5);
+run(.3);
+assert.equal(motion('grid[4][5].hp'),90,'a tap route prioritizes its destination over adjacent ore');
+assert.equal(el('miningReadoutText').textContent,'철 / 내구도 90/90 / 광맥 1/3칸');
+run(.6);
+assert(motion('grid[5][8].hp')<90,'the selected ore is mined on arrival');
+assert.match(el('miningReadoutText').textContent,/철 \\/ 내구도 \\d+\\/90 \\/ 광맥 1\\/3칸/);
+motion("tile(8,5).hidden=true;updateMiningReadout()");
+assert.equal(el('miningReadoutText').textContent.split(' / ')[0],'암반');
+assert(!el('miningReadoutText').textContent.includes('광맥'),'hidden minerals keep their name and vein progress concealed');
+motion("goal.guide='지도 안내';updateMiningReadout()");
+assert(el('miningReadout').hidden);
+console.log('PASS explicit mine routing, live durability, vein progress, and fog-safe targeting');
+
 console.log('PASS manual route avoids incidental digging, and charger is used only on request');
 console.log('PASS straight and diagonal wall contact, and stronger generated first-floor ores');
 console.log('PASS adjacent mining while walking, auto toggle, and shared workwear mining pose');

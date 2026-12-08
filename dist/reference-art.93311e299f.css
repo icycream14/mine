@@ -33,6 +33,33 @@ nav button .badge[hidden] { display: none; }
 }
 .objective .dot { flex: none; }
 #objectiveText { overflow-wrap: anywhere; }
+#miningReadout {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 192px);
+  padding: 5px 9px;
+  border: 1px solid #6b7e99;
+  border-radius: 7px;
+  background: #17243af7;
+  color: #ffe3a1;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+#miningReadout[hidden] { display: none; }
+.mining-meter {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #3a4a60;
+}
+#miningReadoutBar { display: block; height: 100%; background: #f4c86a; }
 #sheet { touch-action: pan-y; }
 #sheet .mapcanvas {
   width: min(100%, 390px);
@@ -58,8 +85,8 @@ nav button .badge[hidden] { display: none; }
   #app[data-mode=town] .xp-strip { width: min(240px, calc(100% - 112px)); }
   .mapbutton, #app[data-mode=town] .mapbutton { top: calc(62px + env(safe-area-inset-top)); }
   #app[data-mode=town] .idlebutton { top: calc(110px + env(safe-area-inset-top)); }
-  .suppliesbutton { bottom: calc(106px + env(safe-area-inset-bottom)); }
-  .skillbutton { bottom: calc(154px + env(safe-area-inset-bottom)); }
+  .suppliesbutton { bottom: calc(120px + env(safe-area-inset-bottom)); }
+  .skillbutton { bottom: calc(172px + env(safe-area-inset-bottom)); }
   #sheet { max-height: calc(100% - env(safe-area-inset-top)); margin-bottom: 0; }
   #sheet .mapcanvas { width: min(100%, 52dvh); }
   #app[data-mode=mine] .brand small { display: block; }
@@ -202,7 +229,7 @@ nav button .badge[hidden] { display: none; }
 }
 .dashbutton[hidden] { display: none; }
 @media (max-height: 540px) {
-  .dashbutton { bottom: calc(106px + env(safe-area-inset-bottom)); }
+  .dashbutton { bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 
 .mastery-card progress {
