@@ -13,11 +13,12 @@ b=boot(seed({mineDepth:depths}));b.g.start(3,'grove');b.g.save();let save=b.save
 q.el('interact').onclick();
 assert.equal(q.g.state().floor,3,'finding the ladder alone does not clear the floor');
 assert.equal(q.g.state().coins,4321);
-assert.match(q.el('toast').textContent,/광석 5곳/);
+assert.match(q.el('sheetBody').innerHTML,/광석 0\/5곳 채굴/);
+assert.match(q.el('sheetBody').innerHTML,/지하 4층 진입 조건/);
 run.floorOreMined=5;
 q=boot(save);q.g.closeSheet();q.el('interact').onclick();
 assert.equal(q.g.state().floor,3,'ore alone cannot power the stairs');
-assert.match(q.el('toast').textContent,/승강기 제어기/);
+assert.match(q.el('sheetBody').innerHTML,/승강기 전원 미연결/);
 const relayY=run.grid.findIndex(row=>row.some(t=>t.relay==='off'));
 const relayX=run.grid[relayY].findIndex(t=>t.relay==='off');
 assert(relayY>=18&&relayY<=28);
