@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.20.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.21.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -371,7 +371,34 @@ const fresh=()=>({...inventoryDefaults(),version:4,coins:0,best:1,unlocked:1,tot
 let save=fresh(),saveFailed=false,storageIssue=null,backupFailed=false;function validate(s){if(!s||s.version!==4||!s.up||!Number.isFinite(s.coins)||s.coins<0)throw Error('invalid');const collection=s.collection;if(collection!==undefined&&(!collection||typeof collection!=='object'||Array.isArray(collection)||Object.values(collection).some(n=>!Number.isSafeInteger(n)||n<0)))throw Error('invalid');const d=fresh();for(const k of ['best','unlocked','total','trips','earned','xp'])if(!Number.isFinite(s[k])||s[k]<0)throw Error('invalid');for(const g of gear)if(!Number.isInteger(s.up[g.key])||s.up[g.key]<1||s.up[g.key]>g.max)throw Error('invalid');const stats={...d.stats,...s.stats};if(s.revision!==6)stats.dexterity=0;for(const k of Object.keys(d.stats))if(!Number.isInteger(stats[k])||stats[k]<0||stats[k]>10000)throw Error('invalid');if(Object.values(stats).reduce((a,b)=>a+b,0)>3+3*Math.floor(Math.sqrt(s.xp/24))+Object.values(s.collection||{}).reduce((a,n)=>a+[10,30,100].filter(t=>n>=t).length,0)+surveyPoints(s.claims))throw Error('invalid');const depths={meadow:Math.max(1,Math.floor(s.unlocked)),...s.mineDepth};for(const a of mines)depths[a.id]=Number.isInteger(depths[a.id])&&depths[a.id]>=1?Math.min(10000,depths[a.id]):1;return normalizeInventory({...d,...s,bestCombo:Number.isSafeInteger(s.bestCombo)&&s.bestCombo>0?s.bestCombo:0,largestClearedVein:Number.isSafeInteger(s.largestClearedVein)&&s.largestClearedVein>0?s.largestClearedVein:0,goalFocus:['tool','explore','quest','rank'].includes(s.goalFocus)?s.goalFocus:'tool',warehouse:Number.isInteger(s.warehouse)?Math.max(0,Math.min(6,s.warehouse)):0,protectedOres:Array.isArray(s.protectedOres)?[...new Set(s.protectedOres.filter(i=>Number.isInteger(i)&&i>=0&&i<ores.length))]:[],checkpoints:s.checkpoints&&typeof s.checkpoints==='object'&&!Array.isArray(s.checkpoints)?Object.fromEntries(Object.entries(s.checkpoints).filter(([id,r])=>mines.some(m=>m.id===id)&&r?.area===id&&validRun(r))):{},toolMastery:Object.fromEntries(items.filter(i=>i.slot==='tool').map(i=>[i.id,Number.isSafeInteger(s.toolMastery?.[i.id])?Math.max(0,Math.min(masteryThresholds.at(-1),s.toolMastery[i.id])):0])),toolLevels:Object.fromEntries(items.filter(i=>i.slot==='tool').map(i=>[i.id,Number.isInteger(s.toolLevels?.[i.id])?Math.max(0,Math.min(10,s.toolLevels[i.id])):0])),facility:Number.isInteger(s.facility)?Math.min(10,Math.max(0,s.facility)):0,repeatClaims:Number.isInteger(s.repeatClaims)?Math.max(0,Math.min(s.repeatClaims,Math.floor(s.total/100))):0,stats,mineDepth:depths,mineClears:{...s.mineClears},surveyCounts:normalizeSurveyCounts(s.surveyCounts),settings:{...d.settings,...s.settings,eco:s.settings?.eco===true},collection:s.collection||{},claims:Array.isArray(s.claims)?s.claims:[],records:Array.isArray(s.records)?s.records:[]})}
 try{const raw=localStorage.getItem(KEY);if(raw)save=validate(JSON.parse(raw));else if(localStorage.getItem(KEY+'_backup'))save=validate(JSON.parse(localStorage.getItem(KEY+'_backup')));else{const old=JSON.parse(localStorage.getItem('deepmine_demo_v1')||'null');if(old){save.coins=Math.max(0,Number(old.coins)||0);save.best=Math.max(1,Number(old.bestFloor)||1);save.unlocked=Math.max(1,Number(old.unlockedFloor)||1);save.total=Math.max(0,Number(old.totalMined)||0);save.trips=Math.max(0,Number(old.totalTrips)||0);for(const g of gear)save.up[g.key]=Math.max(1,Math.min(g.max,Number(old.up?.[g.key])||1))}}}catch{try{save=validate(JSON.parse(localStorage.getItem(KEY+'_backup')))}catch{save=fresh()}}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rnd=(a,b)=>Math.random()*(b-a)+a,ri=(a,b)=>Math.floor(rnd(a,b+1)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),num=n=>Math.round(n).toLocaleString('ko-KR');
-const saleMultiplier=()=>1+(save.up.refine-1)*.12+bonus('sale')+rankBonus('sale');
+const unlockOrder=[...mines].sort((a,b)=>a.level-b.level||a.total-b.total);
+const mineTier=new Map(unlockOrder.map((mine,index)=>[mine.id,index]));
+function mineRates(id){
+ const tier=mineTier.get(id)??0;
+ return {tier,base:8+6*tier+Math.round(tier*tier*.32),gold:12*tier,xp:8*tier};
+}
+function oreHardness(t,id,f){
+ const {base}=mineRates(id);
+ const depth=Math.min(36,(f-1)*2)+Math.floor((f-1)/2);
+ const material=Math.max(0,Math.ceil(ores[t.ore].hp*1.45)-8);
+ return Math.round((base+depth+material)*(t.core?2.6:t.rich?1.65:1));
+}
+function temperOre(t,id,f){
+ const hp=oreHardness(t,id,f);
+ t.hp=Math.max(1,Math.ceil(hp*Math.min(1,t.hp/t.max)));
+ t.max=hp;
+ t.graded=true;
+}
+function mineralRoll(ids,tier,roll){
+ ids.sort((a,b)=>ores[a].value-ores[b].value);
+ const exponent=1.9/(1+tier*.17);
+ return ids[Math.min(ids.length-1,Math.floor(roll**exponent*ids.length))];
+}
+function gearAdvantage(tool,id){
+ const gap=Math.floor((tool.power||0)/2)-(mineTier.get(id)||0);
+ return 1+clamp(gap,0,10)*.1;
+}
+const saleMultiplier=()=>(1+(save.up.refine-1)*.12+bonus('sale')+rankBonus('sale'))*(1+mineRates(area).gold/100);
 const bagMax=()=>20+(save.up.bag-1)*10+save.stats.endurance+bonus('bag')+rankBonus('bag'),duration=()=>300+(save.up.battery-1)*55+save.stats.endurance*18+bonus('time')+rankBonus('time'),level=()=>1+Math.floor(Math.sqrt(save.xp/24)),view=()=>210+save.up.light*27+bonus('light')+(lampActive()?80:0),price=g=>Math.round(g.base*Math.pow(g.rate,save.up[g.key]-1)),worth=()=>Math.round(bag.reduce((s,n,i)=>s+n*ores[i].value,0)*saleMultiplier());
 let area='meadow',selectedMine=mines.some(a=>a.id===save.lastMine)?save.lastMine:'meadow',skillCharge=0,skillRing=-10,runMilestone=0,lanternUntil=0;const areaInfo=()=>mines.find(a=>a.id===area)||mines[0],mineUnlocked=a=>level()>=a.level&&save.total>=a.total,depthFor=id=>id==='meadow'?Math.max(1,save.unlocked,save.mineDepth[id]||1):save.mineDepth[id]||1;const collectionPoints=()=>Object.values(save.collection).reduce((sum,n)=>sum+[10,30,100].filter(t=>n>=t).length,0),pointBudget=()=>3+(level()-1)*3+collectionPoints()+surveyPoints(save.claims),freePoints=()=>Math.max(0,pointBudget()-Object.values(save.stats).reduce((a,b)=>a+b,0)),moveSpeed=()=> (mode==='town'?178:155)*(1+bonus('move'))*(wading()?.65:1);
 let mode='town',floor=1,grid=[],gw=0,gh=0,p={x:550,y:620,face:1,angle:0},cam={x:0,y:0},vw=390,vh=800,dpr=1,zoom=1,energy=100,bag=ores.map(()=>0),runMined=0,floorOreMined=0,elapsed=0,route=[],goal=null,near=null,attackClock=0,effects=[],particles=[],enemies=[],discovered=[],paused=false,manualPause=false,openPanel=null,input=null,keys=new Set(),clock=0,last=0,uiTime=0,saveTime=0,toastTime=0,walk=0,warning=0,shake=0,actionHeld=false,lastContext='',storageWarned=false,audio=null;
@@ -407,7 +434,7 @@ function normalizeRunReport(data){
 }
 let runReport=freshRunReport();
 let legacyGoal=false,fallingRock=null,weakSpot=null;
-function currentRun(){return {legacyGoal,fallingRock,floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,floorOreMined,elapsed,enemies,discovered,dashReadyAt,lanternUntil,combo,comboLeft,feverLeft,runReport}}
+function currentRun(){return {graded:true,legacyGoal,fallingRock,floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,floorOreMined,elapsed,enemies,discovered,dashReadyAt,lanternUntil,combo,comboLeft,feverLeft,runReport}}
 function restoreCombo(run){
  comboLeft=Number.isFinite(run.comboLeft)?clamp(run.comboLeft,0,MAX_COMBO_SECONDS):0;
  feverLeft=Number.isFinite(run.feverLeft)?clamp(run.feverLeft,0,feverDuration()):0;
@@ -1069,7 +1096,10 @@ for(let y=2;y<gh-3;y++){const old=x;
 carveMineFeatures(clear);
 descentRelay=null;
 if(f>=3)placeDescentRelay(clear,protectedPath,relayX,relayY);
-for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){let t=tile(x,y);if(t.k!=='dirt')continue;const r=Math.random();if(r<.24){const eligible=eligibleOresAt(f,x,y).map(i=>({o:ores[i],i}));if(!eligible.length){t.k='rock';t.hp=t.max=6+Math.floor(f/2);continue}const roll=Math.random(),a=eligible[Math.min(eligible.length-1,Math.floor(Math.pow(roll,1.9)*eligible.length))];t.k='ore';t.ore=a.i;t.hp=t.max=a.o.hp+Math.floor((f-1)*.22);if(Math.random()<areaInfo().rich){t.rich=true;t.hp=t.max=Math.round(t.max*1.8)}}else if(r<.32){t.k='rock';t.hp=t.max=6+Math.floor(f/2)}}
+for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){let t=tile(x,y);if(t.k!=='dirt')continue;const r=Math.random();if(r<.24){const eligible=eligibleOresAt(f,x,y);if(!eligible.length){t.k='rock';t.hp=t.max=6+Math.floor(f/2);continue}const tier=mineTier.get(area);
+ t.k='ore';t.ore=mineralRoll(eligible,tier,Math.random());
+ t.hp=t.max=ores[t.ore].hp;
+ if(Math.random()<areaInfo().rich+tier*.008){t.rich=true;t.hp=t.max=Math.round(t.max*1.8)}}else if(r<.32){t.k='rock';t.hp=t.max=6+Math.floor(f/2)}}
 // Only the introductory floor has a full seam in the entrance chamber.
 const tutorial=area==='meadow'&&f===1;
 const entry=tutorial?[[15,6,0],[16,6,0],[17,6,0],[18,6,1],[14,4,0],[20,4,1]]:[[17,6,0]];
@@ -1089,11 +1119,7 @@ seedChamber(f,protectedPath);generateVeins();
   const depth=Math.floor((f-1)/2);
   if(tile.k==='dirt')tile.hp=tile.max=Math.max(tile.max,(area==='clay'?4:6)+depth);
   if(tile.k==='rock')tile.hp=tile.max=Math.round((Math.round(tile.max*1.45)+depth)*(area==='crown'?1.3:1));
-  if(tile.k==='ore'){
-   const hardness=Math.min(36,(f-1)*2+(areaInfo().gate||0)*3);
-   const baseline=(tile.core?21:tile.rich?12:7)+hardness;
-   tile.hp=tile.max=Math.max(baseline,Math.ceil(tile.max*1.45))+depth;
-  }
+  if(tile.k==='ore')temperOre(tile,area,f);
  }
  decorateMine();placeFieldSites(protectedPath);enemies=[];
  if(f>=3){
@@ -1400,7 +1426,8 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1,strongHit=false){
  const critical=strongHit||Math.random()<critChance(),rock=target.k==='rock'||target.core;
  const armorBonus=rock?rockMultiplier():1;
  const feverPower=feverLeft>0?toolFeverBonus():0;
- const damage=Math.round((power()+feverPower)*impactMultiplier*(strongHit?3:critical?1.8:1)*(blast?4:1)*armorBonus);
+ const advantage=mineral&&target.graded?gearAdvantage(equipItem("tool"),area):1;
+ const damage=Math.round((power()+feverPower)*advantage*impactMultiplier*(strongHit?3:critical?1.8:1)*(blast?4:1)*armorBonus);
  if(target.geode&&target.limit===undefined)target.limit=elapsed+12;
  target.hp-=damage;
  const broken=target.hp<=0,dashHit=impactMultiplier>1;
@@ -1433,7 +1460,7 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1,strongHit=false){
  return true;
 }
 function oreXP(ore,amount,first){
- return Math.round((Math.ceil(ore.value/8)*amount+(first?10:0))*(area==='astral'?1.3:area==='opal'&&feverLeft>0?2:1)*(1+save.stats.dexterity*.02));
+ return Math.round((Math.ceil(ore.value/8)*amount+(first?10:0))*(1+mineRates(area).xp/100)*(area==='astral'?1.3:area==='opal'&&feverLeft>0?2:1)*(1+save.stats.dexterity*.02));
 }
 function creditOre(id,amount,xp){
  const ore=ores[id];
@@ -1649,7 +1676,9 @@ function replaceExpedition(){
 function floorPreview(m,depth){
  if(depth>=10000)return '최대 탐험 깊이';
  const reward=depthRewardAt(m.id,depth);
- const objective=`광석 ${floorGoal(m.id,depth)}곳 채굴${depth>=3?'과 승강기 전원 연결':''}`;
+ const rates=mineRates(m.id);
+ const hp=oreHardness({ore:0},m.id,depth);
+ const objective=`기본 내구도 ${hp} / 판매 +${rates.gold}% / 경험치 +${rates.xp}% / 광석 ${floorGoal(m.id,depth)}곳 채굴${depth>=3?'과 승강기 전원 연결':''}`;
  return objective+(depth>=2?' / 숨은 결정실':'')+(reward?' / 첫 돌파 '+num(reward)+'G':'');
 }
 function updateFloorPreview(){
@@ -1851,7 +1880,7 @@ function bagRow(o,i){
  const known=save.collection[o.name]||0;
  return `<div class="row ore-row">${oreIcon(i)}<div>
   <h3>${o.name}${!known?'<span class="tag">미발견</span>':''}</h3>
-  ${bagTab==='cargo'?'<p>개당 '+num(o.value)+'G</p>':`<p>${mines.filter(m=>m.pool.includes(i)).map(m=>m.name).join(' / ')}<br>지하 ${o.min}층부터 / 개당 ${num(o.value)}G<br>누적 ${num(known)}개 / 수집 등급 ${[10,30,100].filter(n=>known>=n).length}</p>`}
+  ${bagTab==='cargo'?'<p>개당 '+num(Math.round(o.value*saleMultiplier()))+'G</p>':`<p>${mines.filter(m=>m.pool.includes(i)).map(m=>m.name).join(' / ')}<br>지하 ${o.min}층부터 / 개당 ${num(o.value)}G<br>누적 ${num(known)}개 / 수집 등급 ${[10,30,100].filter(n=>known>=n).length}</p>`}
  </div>${bagTab==='cargo'?'<b class="value">'+num(bag[i])+'개</b>':''}</div>`;
 }
 function showBag(){
@@ -2144,7 +2173,10 @@ function showMap(){
 }
 function exportSave(){persist();const {activeRun:omittedRun,...exportedSave}=save;const payload={format:'deepmine-backup',save:exportedSave,run:mode==='mine'?currentRun():null};const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='깊은산_저장파일.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('저장 파일을 내보냈습니다.')}
 function validRun(r){if(!r||!Number.isInteger(r.floor)||r.floor<1||r.floor>10000||r.gw!==34||r.gh!==42||!Array.isArray(r.grid)||r.grid.length!==42||!r.grid.every(row=>Array.isArray(row)&&row.length===34&&row.every(t=>t&&['air','dirt','rock','ore','stairs','charger','chest','bedrock'].includes(t.k)&&((t.k!=='ore')||(Number.isInteger(t.ore)&&t.ore>=0&&t.ore<ores.length))&&(!['ore','dirt','rock'].includes(t.k)||(Number.isFinite(t.hp)&&t.hp>0)))))return false;if(r.grid.some(row=>row.some(t=>(t.geode!==undefined&&(![1,2,3].includes(t.geode)||t.k!=='rock'||!Number.isFinite(t.max)||t.max<=0||(t.limit!==undefined&&!Number.isFinite(t.limit))))||(t.seamRoom!==undefined&&(!Number.isInteger(t.seamRoom)||t.k!=='rock'||t.seamRoom<0||t.seamRoom>=34*42)))))return false;if(!r.p||!Number.isFinite(r.p.x)||!Number.isFinite(r.p.y)||r.p.x<42||r.p.x>33*42||r.p.y<42||r.p.y>41*42||!Number.isFinite(r.energy)||r.energy<=0||r.energy>100||!Array.isArray(r.bag)||(![7,17,20,21,24,27,ores.length].includes(r.bag.length))||!r.bag.every(n=>Number.isInteger(n)&&n>=0)||!Number.isFinite(r.runMined)||r.runMined<0||!Number.isFinite(r.elapsed)||r.elapsed<0)return false;return Array.isArray(r.discovered)&&r.discovered.length===42&&r.discovered.every(row=>Array.isArray(row)&&row.length===34)&&Array.isArray(r.enemies)&&r.enemies.every(e=>Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(e.hp)&&e.hp>0)}
-function restoreRun(r){if(!validRun(r))return false;({floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,elapsed,enemies,discovered}=r);descentRelay=grid.flat().find(t=>t.k==='air'&&['off','on'].includes(t.relay))||null;area=mines.some(a=>a.id===r.area)?r.area:'meadow';floorOreMined=Number.isSafeInteger(r.floorOreMined)?clamp(r.floorOreMined,0,gw*gh):grid.flat().filter(t=>t.k==='air'&&Number.isInteger(t.ore)).length;dashReadyAt=Number.isFinite(r.dashReadyAt)?clamp(r.dashReadyAt,0,elapsed+DASH_COOLDOWN):0;resetRigMotion();legacyGoal=r.legacyGoal!==false;
+function restoreRun(r){if(!validRun(r))return false;({floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,elapsed,enemies,discovered}=r);descentRelay=grid.flat().find(t=>t.k==='air'&&['off','on'].includes(t.relay))||null;area=mines.some(a=>a.id===r.area)?r.area:'meadow';floorOreMined=Number.isSafeInteger(r.floorOreMined)?clamp(r.floorOreMined,0,gw*gh):grid.flat().filter(t=>t.k==='air'&&Number.isInteger(t.ore)).length;dashReadyAt=Number.isFinite(r.dashReadyAt)?clamp(r.dashReadyAt,0,elapsed+DASH_COOLDOWN):0;if(!r.graded)for(const row of grid)for(const t of row){
+ if(t.k==='ore'&&!t.graded&&t.max>0&&t.hp>0)temperOre(t,area,floor);
+}
+resetRigMotion();legacyGoal=r.legacyGoal!==false;
  const rock=r.fallingRock;
  if(rock&&Number.isFinite(rock.x)&&Number.isFinite(rock.y)&&rock.until>elapsed&&rock.until<=elapsed+2)fallingRock=rock;
  restoreCombo(r);runReport=normalizeRunReport(r.runReport);lanternUntil=Number.isFinite(r.lanternUntil)?clamp(r.lanternUntil,0,elapsed+45):0;snackUntil=Number.isFinite(r.snackUntil)?Math.min(r.elapsed+60,r.snackUntil):0;skillCharge=Number.isFinite(r.skillCharge)?clamp(r.skillCharge,0,100):0;bag=ores.map((_,i)=>bag[i]||0);runMilestone=level();warning=0;mode='mine';rebuildVeins();cam={x:p.x,y:p.y};return true}
