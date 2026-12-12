@@ -567,3 +567,40 @@ nav button .badge[hidden] { display: none; }
   #sheet .mine-prep .prep-row {grid-template-columns:repeat(3,minmax(0,1fr))}
   #sheet .prep-row label {grid-column:1/-1}
 }
+
+/* Regional skylines use the same portal as the entrance in town. */
+.landscape[data-region] .outcrop {
+  inset:auto 100px 0 auto;
+  width:60px;height:45px;
+  background:linear-gradient(113deg,var(--shade) 30%,var(--ridge) 31% 56%,var(--sky) 57% 72%,var(--shade) 73%);
+  clip-path:polygon(0 100%,12% 57%,24% 65%,31% 15%,49% 0,60% 56%,85% 33%,100% 99%);
+}
+.landscape:is([data-region=grove],[data-region=meadow],[data-region=lantern]) .outcrop {
+  background:url(art/pixel-atlas.webp) -536px 0 / 885px auto no-repeat;
+  height:47px;width:59px;
+}
+.landscape:is([data-region=storm],[data-region=astral],[data-region=lantern]) {
+  background:radial-gradient(circle at 62% 23%,#ffedb9 0 7px,transparent 8px),
+    radial-gradient(circle at 53% 20%,#fff 0 1px,transparent 1.5px),
+    radial-gradient(circle at 73% 12%,#f8e9d8 0 1px,transparent 1.5px),
+    linear-gradient(155deg,#121833,var(--ridge));
+}
+.landscape[data-region=storm] .outcrop {
+  height:95%;width:44px;right:35%;
+  background:linear-gradient(#d8f6ff,#67c1fa66);
+  clip-path:polygon(54% 0,15% 50%,45% 46%,10% 95%,75% 37%,41% 41%,69% 0);
+}
+.landscape:is([data-region=opal],[data-region=ember],[data-region=crown]) .summit {
+  clip-path:polygon(0 60%,19% 9%,28% 36%,48% 5%,52% 6%,60% 58%,73% 37%,100% 52%,100% 100%,0 100%);
+}
+.landscape:is([data-region=salt],[data-region=canal],[data-region=tide]) .timberline {
+  clip-path:polygon(0 30%,27% 42%,27% 60%,43% 60%,43% 71%,64% 71%,64% 85%,100% 85%,100% 100%,0 100%);
+  background:repeating-linear-gradient(to bottom,var(--ridge) 0 10px,var(--sky) 11px 12px);
+}
+.landscape:is([data-region=rail],[data-region=vault]) .outcrop {
+  background:url(art/pixel-atlas.webp) -416px -65px / 922px auto no-repeat;
+  width:59px;height:51px;
+}
+.landscape[data-region=frost] .summit {
+  background:linear-gradient(#effcff 0 28%,#567b91 29%);opacity:.92;
+}

@@ -69,7 +69,12 @@
     polygon(ctx,[[x,y+3],[x+3,y],[x+w-2,y],[x+w,y+3],[x+w,y+h],[x+1,y+h]],large?'#465e69':pouch?'#87674e':survey?'#625973':'#64715d');
     box(ctx,x+1,y+3,w-2,3,large?'#748b94':'#9a896a');
     box(ctx,x+w/2-1,y+6,2,3,'#c8b179');
-    if(large){
+    if(id==='fieldpack'){
+      box(ctx,x,y-2,w,5,'#ce9259');
+      box(ctx,x+3,y-2,2,6,'#633f36');
+      box(ctx,x+w-4,y-2,2,6,'#633f36');
+      box(ctx,x+2,y+8,w-4,5,'#438271');
+    }else if(large){
       box(ctx,x+2,y+8,2,8,'#a4b4b4');
       box(ctx,x+w-4,y+8,2,8,'#a4b4b4');
     }else if(!pouch){
@@ -108,7 +113,11 @@
   function boots(ctx,id) {
     polygon(ctx,[[-3,-4],[2,-4],[4,-1],[5,2],[-4,2],[-4,0]],id==='dashboots'?'#477577':id==='wingboots'?'#6f829f':id==='trailboots'?'#997853':'#525667');
     box(ctx,-3,1,7,1,'#b0b6a6');
-    if(id==='dashboots'){box(ctx,-5,-3,3,4,'#a5e7d8');box(ctx,-5,1,7,1,'#75b9b8')}
+    if(id==='springboots'){
+      box(ctx,-6,-4,5,4,'#4679ae');
+      box(ctx,-6,-3,4,1,'#c1ebff');
+      box(ctx,-4,1,8,1,'#74cfff');
+    }else if(id==='dashboots'){box(ctx,-5,-3,3,4,'#a5e7d8');box(ctx,-5,1,7,1,'#75b9b8')}
     else if(id==='wingboots')polygon(ctx,[[-3,-3],[-7,-5],[-6,-1],[-3,0]],'#c1c8d4');
     else box(ctx,-2,-2,3,1,'#d3c6a9');
   }
@@ -129,7 +138,7 @@
       spot(ctx,-3,0,1.7,1.2,'#b79262');
       spot(ctx,3,0,1.7,1.2,'#b79262');
     }
-    const gems={earthseal:'#b89668',moonlens:'#b6afdf',ancientgear:'#79aeb0'};
+    const gems={earthseal:'#b89668',moonlens:'#b6afdf',ancientgear:'#79aeb0',faultcore:'#8fe6ef',saltcharm:'#f8c8ac',opalheart:'#ff925b'};
     if(gems[gear.relic])polygon(ctx,[[7,-3],[10,0],[7,4],[4,0]],gems[gear.relic]);
   }
 
@@ -154,8 +163,9 @@
       polygon(ctx,[[11,-7],[22,-7],[23,-5],[22,7],[11,7]],id==='tunnelhammer'?'#697d72':metal);
       box(ctx,14,-5,7,2,trim);
     }else{
-      const material=id==='diamondpick'?'#77aeb7':id==='ironpick'?'#919fa8':id==='prospectpick'?'#b99b6f':'#7f8b96';
+      const material=id==='firepick'?'#db775b':id==='diamondpick'?'#77aeb7':id==='ironpick'?'#919fa8':id==='prospectpick'?'#b99b6f':'#7f8b96';
       polygon(ctx,[[9,-8],[16,-7],[21,-2],[21,7],[17,3],[15,-2],[12,-4]],material);
+      if(id==='firepick')polygon(ctx,[[12,-4],[16,-7],[19,-3],[16,0]],'#ffdf8d');
       box(ctx,15,-5,4,1,id==='diamondpick'?'#c1e3de':trim);
     }
   }
@@ -177,18 +187,26 @@
     const beat=Math.max(0,Math.min(1,state.attackPhase||0));
     const drill=state.tool?.icon==='drill',heavy=state.tool?.icon==='hammer';
     // Hold contact, draw the tool back, then accelerate into the following strike.
-    const wind=state.working?Math.sin(Math.PI*Math.max(0,(beat-.10)/.90))**.85:0;
+    // Pick and hammer pull back slowly, then fall into the next contact.
+    const peak=heavy?.72:.63;
+    const pull=Math.max(0,Math.min(1,(beat-.09)/(peak-.09)));
+    const fall=Math.max(0,(beat-peak)/(1-peak));
+    const wind=state.working?pull*pull*(3-2*pull)*(1-fall*fall):0;
+    const vibration=drill&&state.working?Math.sin(beat*Math.PI*8):0;
     const contact=state.working?Math.max(0,1-beat/.23):0;
     const arc=drill?.06:heavy?1.12:.96;
     const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-wind*arc:1.04+Math.sin(phase)*weight*.13;
-    const reach=state.working?12+contact*(heavy?4:2)-wind*(drill?1:4):dash?5:5+Math.sin(phase)*weight*.5;
-    const shoulder={x:8,y:-22};
+    const reach=state.working?12+vibration*1.45+contact*(heavy?4:2)-wind*(drill?1:4):dash?5:5+Math.sin(phase)*weight*.5;
+    const shoulder={x:8-wind*1.8,y:-22-wind*2.1+contact*1.2};
     const grip={
       x:shoulder.x+Math.cos(angleToTool)*reach,
       y:shoulder.y+Math.sin(angleToTool)*reach
     };
     return {
-      feet,shoulder,grip,angleToTool,
+      feet,shoulder,grip,angleToTool,fall,drill,vibration,
+      packBob:Math.sin(phase*2-.7)*weight*.85,
+      brace:contact*(heavy?2.5:1.3)-wind,
+
       bob:dash?1.3:-Math.abs(Math.sin(phase))*.85*weight,
       lean:dash?.14:Math.sin(phase)*weight*.024+contact*(heavy?.09:.055)-wind*(drill?.015:.075)
     };
@@ -204,9 +222,11 @@
       polygon(ctx,[[foot.hip-3,-11],[foot.hip+3,-11],[foot.x+2.8,foot.y-3.3],[foot.x-2.6,foot.y-3]],jacket);
       at(foot.x,foot.y,()=>boots(ctx,gear.feet));
     }
-    if(!rear)at(-10,-17,()=>pack(ctx,gear.pack,false));
+    // Anchor the boots while the miner absorbs the impact through the knees.
+    ctx.translate(0,motion.brace);
+    if(!rear)at(-10,-17+motion.packBob,()=>pack(ctx,gear.pack,false));
     body();
-    if(rear)at(0,-17,()=>pack(ctx,gear.pack,true));
+    if(rear)at(0,-17+motion.packBob,()=>pack(ctx,gear.pack,true));
     at(-6,-22,()=>{
       if(state.skin==='mole'||state.skin==='granite'){
         polygon(ctx,[[-3,-3],[3,-2],[4,2],[-3,2]],'#687785');
@@ -232,13 +252,24 @@
         polygon(ctx,[[length*.53,-2.2],[length+.5,-1.6],[length+.5,1.5],[length*.56,2.1]],'#b38963');
       });
     }
+    if(state.effects&&state.working&&!motion.drill&&motion.fall>.38){
+      ctx.save();ctx.translate(shoulder.x,shoulder.y);
+      ctx.strokeStyle=state.tool?.id==='firepick'?'#ffd188b0':'#f5e8c681';
+      ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.arc(0,0,length+19,aim-.48*motion.fall,aim);ctx.stroke();
+      ctx.restore();
+    }
     at(grip.x,grip.y,()=>{
       ctx.save();
       ctx.rotate(angleToTool);
       if(!state.working)ctx.scale(.64,.64);
       tool(ctx,state.tool?.id);
+      if(state.effects&&state.working&&motion.drill&&state.tool?.id!=='laser'){
+        for(let i=0;i<3;i++)box(ctx,13+i*2.6+motion.vibration,-2+i*.4,1,4-i*.8,'#e2e9db');
+      }
       ctx.restore();
       spot(ctx,0,0,gear.hands?3.2:2.1,gear.hands?2.8:1.8,gear.hands==='riggloves'?'#937f64':gear.hands==='gripgloves'?'#756989':gear.hands?'#778b8e':'#ab7e56',ink);
+      if(gear.hands==='pulsegloves')box(ctx,-3,-2,5,4,'#4ebfc6');
       if(gear.hands)box(ctx,-2,-2,3,1,'#acbcbb');
     });
   }

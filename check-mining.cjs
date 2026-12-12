@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm');
 let harness=fs.readFileSync('check-game.cjs','utf8').split('g.closeSheet();assert.equal')[0];
 harness=harness.replace("fs.readFileSync('dist/game.js','utf8')","fs.readFileSync('dist/game.js','utf8').replace('window.__deepmine=', 'window.__testEval=code=>eval(code);window.__deepmine=')");
 harness+=`
-for(const [tool,max] of [['pick',1],['ironpick',2],['hammer',3],['drill',3],['excavator',5],['laser',3]]){
+for(const [tool,max] of [['pick',1],['ironpick',2],['firepick',2],['hammer',3],['drill',3],['excavator',5],['laser',3]]){
  box.window.__testEval(\`mode='mine';paused=false;gw=12;gh=12;grid=Array.from({length:12},()=>Array.from({length:12},()=>({k:'rock',hp:100000,max:100000})));discovered=grid.map(r=>r.map(()=>true));p={x:5.5*T,y:5.5*T,face:1,angle:0};save.equipped.tool='\`+tool+\`';attackClock=0;\`);
  assert.equal(g.dig(6,5),true);
  const changed=box.window.__testEval('grid.flatMap((r,y)=>r.map((t,x)=>({x,y,hp:t.hp}))).filter(t=>t.hp<100000)');
@@ -20,14 +20,14 @@ box.window.__testEval("grid[4][5].k='air'");assert.equal(box.window.__testEval('
 box.window.__testEval("grid[5][6].k='air'");assert.equal(box.window.__testEval('wallMask(5,5)'),12);
 box.window.__testEval('connectedWallDraw(5,5,grid[5][5])');
 const shapes=box.window.__testEval('oreArt.map(art=>art.facets[0])');
-assert.equal(shapes.length,27,'all current minerals have a sprite');
+assert.equal(shapes.length,30,'all current minerals have a sprite');
 assert.equal(new Set(shapes).size,shapes.length,'each mineral has a distinct outline');
-assert.equal(box.window.__testEval('new Set(ores.map((_,i)=>oreIcon(i))).size'),shapes.length,'all 27 mineral icons are unique');
+assert.equal(box.window.__testEval('new Set(ores.map((_,i)=>oreIcon(i))).size'),shapes.length,'all 30 mineral icons are unique');
 box.window.__testEval("mode='mine';bag=ores.map((_,i)=>i===0?3:0);bagTab='cargo';showBag()");
 assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,1,'the bag lists only carried minerals');
 box.window.__testEval("bagTab='collection';showBag()");
-assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,27,'the catalog lists all minerals');
-assert.equal(box.window.__testEval("new Set(items.filter(item=>item.slot==='tool').map(itemIcon)).size"),11,'every mining tool has a distinguishable shop icon');
+assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,30,'the catalog lists all minerals');
+assert.equal(box.window.__testEval("new Set(items.filter(item=>item.slot==='tool').map(itemIcon)).size"),12,'every mining tool has a distinguishable shop icon');
 const oreBefore=box.window.__testEval('JSON.stringify(grid[5][5])');for(let i=0;i<shapes.length;i++)box.window.__testEval('oreFormationDraw(5,5,{ore:'+i+',rich:'+(i%2===0)+',core:'+(i%5===0)+'})');assert.equal(box.window.__testEval('JSON.stringify(grid[5][5])'),oreBefore,'visual formation drawing cannot mutate collision tiles');
 box.window.__testEval("grid[5][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[4][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[5][6]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[6][5]={k:'ore',ore:5,hp:100,max:100,vein:'a'}");assert.equal(box.window.__testEval('oreVeinMask(5,5,grid[5][5])'),3,'only matching mineral members connect visually');
 assert.deepEqual(box.window.__testEval('[100,75,50,25].map(hp=>oreFracture({hp,max:100}))'),[0,1,2,3]);box.window.__testEval('oreVeinDraw(5,5,grid[5][5]);grid[5][5].hp=25;oreFractureDraw(5,5,grid[5][5])');assert.equal(box.window.__testEval('grid[5][5].hp'),25,'vein and fracture overlays are visual only');
@@ -381,5 +381,46 @@ assert.equal(parkedFever.combo,0);
 assert.equal(parkedFever.feverLeft,0);
 console.log('PASS locked-cache guidance, resumed combo and fever, and clean return checkpoints');
 console.log('PASS carnelian fractures, saved cache unlock and collection, and jade fever');
+
+assert.deepEqual(ev('oreArt.slice(26).map(v=>v.name)'),['jade','salt','storm','opal']);
+setupRegion('salt');
+ev("save.equipped.hands='pulsegloves';skillCharge=0;Math.random=()=>.99");
+const saltLine=tilesFor('salt-survey:13');
+landVeinPart(...saltLine[0]);
+assert.equal(g.state().skillCharge,18);
+landVeinPart(...saltLine[1]);
+ev('bag[0]=bagMax()-3');
+landVeinPart(...saltLine[2]);
+assert.equal(g.state().bag[27],3);
+assert.equal(ev('grid.flat().reduce((sum,t)=>sum+looseOreCount(t),0)'),2,'overflow bonus remains on ground');
+setupRegion('storm');
+const stormLine=tilesFor('storm-survey:14');
+stormLine.slice(0,-1).forEach(xy=>landVeinPart(...xy));
+const [sx,sy]=stormLine.at(-1);
+ev("p=center("+sx+","+(sy-1)+");tile("+sx+","+sy+").hp=1;dashReadyAt=elapsed+4;skillCharge=100;paused=false;dash=null");
+assert(ev('useSkill()'));
+assert.equal(g.state().skillCharge,100,'completing the vein using the skill recharges it');
+assert.equal(ev('dashCooldown()'),0);
+assert.equal(ev('save.surveyCounts.storm'),1);
+setupRegion('opal');
+ev("save.equipped.relic='opalheart'");
+const opalXP=ev('oreXP(ores[29],1,false)');
+tilesFor('opal-survey:16').forEach(xy=>landVeinPart(...xy));
+assert.equal(g.state().feverLeft,10);
+assert(Math.abs(ev('oreXP(ores[29],1,false)')-opalXP*2)<=1);
+landVeinPart(...tilesFor('opal-survey:31')[0]);
+assert.equal(ev('save.surveyCounts.opal'),1);
+ev("mode='town';save.mineDepth.salt=3;save.mineDepth.opal=5;save.collection[ores[27].name]=11;save.collection[ores[29].name]=19;save.equipped.relic=null");
+for(const [id,index] of [['saltcharm',27],['opalheart',29]]){
+ assert.equal(ev("claimRelic('"+id+"')"),false);
+ ev("save.collection[ores["+index+"].name]++");
+ assert(ev("claimRelic('"+id+"')"));
+ assert.equal(ev("claimRelic('"+id+"')"),false);
+}
+ev("save.equipped.feet='springboots'");
+assert(ev("itemComparison(items.find(i=>i.id==='dashboots'))").includes('4초 → 6초'));
+assert(ev("itemComparison(items.find(i=>i.id==='wingboots'))").includes('4초 → 사용 불가'));
+console.log('PASS relic eligibility, duplicate rewards and dash comparison');
+console.log('PASS salt overflow, storm recharge, opal XP, bonus fever time and ore art alignment');
 `;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});

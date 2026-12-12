@@ -51,3 +51,26 @@ assert(g.buyItem('hammer'));
 assert.equal(g.state().effective.power,16);
 assert.equal((1/g.state().effective.interval).toFixed(2),'1.90');
 console.log('PASS mining tool preview matches the equipped result and recommendations respect trained equipment');
+
+b=boot(seed({coins:60000}));
+g=b.g;
+const startingGear=g.state().effective;
+for(const [slot,id] of Object.entries({hands:'pulsegloves',feet:'springboots',pack:'fieldpack',tool:'firepick'})){
+ assert(g.buyItem(id));
+ assert.equal(g.state().equipped[slot],id);
+ assert.equal(g.buyItem(id),false);
+}
+assert.equal(g.state().coins,60000-1250-4800-5400-28000);
+const expedition=g.state().effective;
+assert.equal(expedition.bag,startingGear.bag+60);
+assert.equal(expedition.duration,startingGear.duration+90);
+assert.equal(expedition.power,startingGear.power+26);
+assert(Math.abs(expedition.interval*1.25-startingGear.interval)<1e-6);
+assert(expedition.speed>startingGear.speed);
+g.save();reload=boot(b.saved());
+assert.deepEqual(reload.g.state().equipped,g.state().equipped);
+assert(reload.g.start(1,'meadow'));
+reload.g.closeSheet();
+assert(reload.g.beginDash());
+assert.equal(reload.g.state().dashCooldown,4);
+console.log('PASS new expedition equipment costs, capacity, damage, speed, reloading and four-second dash');
