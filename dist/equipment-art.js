@@ -174,9 +174,14 @@
         y:dash?(side<0?-1:-5):side*.8+step*depth*3-lift*2.6
       };
     });
-    const recovery=state.working?Math.sin(Math.PI*Math.min(1,(state.attackPhase||0)*1.26)):0;
-    const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-recovery*.67:1.04+Math.sin(phase)*weight*.13;
-    const reach=state.working?9+3*(1-recovery):dash?5:5+Math.sin(phase)*weight*.5;
+    const beat=Math.max(0,Math.min(1,state.attackPhase||0));
+    const drill=state.tool?.icon==='drill',heavy=state.tool?.icon==='hammer';
+    // Hold contact, draw the tool back, then accelerate into the following strike.
+    const wind=state.working?Math.sin(Math.PI*Math.max(0,(beat-.10)/.90))**.85:0;
+    const contact=state.working?Math.max(0,1-beat/.23):0;
+    const arc=drill?.06:heavy?1.12:.96;
+    const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-wind*arc:1.04+Math.sin(phase)*weight*.13;
+    const reach=state.working?12+contact*(heavy?4:2)-wind*(drill?1:4):dash?5:5+Math.sin(phase)*weight*.5;
     const shoulder={x:8,y:-22};
     const grip={
       x:shoulder.x+Math.cos(angleToTool)*reach,
@@ -185,7 +190,7 @@
     return {
       feet,shoulder,grip,angleToTool,
       bob:dash?1.3:-Math.abs(Math.sin(phase))*.85*weight,
-      lean:dash?.14:Math.sin(phase)*weight*.024-recovery*.035
+      lean:dash?.14:Math.sin(phase)*weight*.024+contact*(heavy?.09:.055)-wind*(drill?.015:.075)
     };
   }
 

@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.13.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.14.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -1570,6 +1570,7 @@ function showFieldStatus(){
    ${lampActive()?`<p>등불 시야 +80 / ${Math.ceil(lanternUntil-elapsed)}초 남음</p>`:''}
    ${action?`<button id="fieldObjective" class="primary">${action}</button>`:stop?`<p>${place}로 이어지는 통로를 더 탐색하세요.</p>`:''}
   </section>
+  ${surveyStatus(areaInfo()).claimed?'':surveyHTML(areaInfo())}
   <div class="field-actions">
    <button class="${action?'secondary':'primary'}" data-act="map">지도 열기</button>
    <button class="secondary" data-act="cargo">가방 정리</button>
@@ -1919,10 +1920,28 @@ const oreArt=[
 ].map(([name,...facets])=>({
  name,facets,points:facets.map(path=>path.split(' ').map(point=>point.split(',').map(Number)))
 }));
+// Cut faces are shared by the underground specimen and inventory illustration.
+const specimenFaces={
+ carnelian:[
+  ['-14,2 -9,-4 -1,-7 8,-5 13,-1 4,-3 -3,-4 -10,0','#ffd29e'],
+  ['-12,6 -4,1 3,0 11,2 6,3 0,2 -8,6','#f1ad79'],
+  ['-6,9 2,5 11,4 8,7 0,9','#853f37']],
+ pyrite:[
+  ['-15,-3 -8,-7 -2,-4 -9,0','#fff2aa'],['-9,0 -2,-4 -2,3 -9,7','#986f35'],
+  ['1,-10 8,-14 15,-10 8,-6','#ffe999'],['8,-6 15,-10 15,0 8,4','#967139'],
+  ['-2,4 5,1 11,5 4,8','#e9c16b'],['4,8 11,5 10,9 4,12','#856538']],
+ jade:[
+  ['-13,2 -7,-5 -2,-7 -6,-1 -11,5','#8ecbb2'],
+  ['-7,7 -2,1 3,-1 8,-8 6,-1 1,4','#d2ebca'],
+  ['1,8 7,3 13,1 10,5 5,7','#497e71']]
+};
+for(const faces of Object.values(specimenFaces))for(const face of faces){
+ face.push(face[0].split(' ').map(pair=>pair.split(',').map(Number)));
+}
 function oreIcon(i){
  const art=oreArt[i],color=ores[i].color;
  const colors=[color,'#16213755','#fff4d078'];
- return `<svg class="ore-icon" viewBox="-19 -19 38 38" aria-hidden="true">${art.facets.map((points,j)=>`<polygon points="${points}" fill="${colors[j]}" ${j===0?'stroke="#152131" stroke-width="2.3" stroke-linejoin="round"':''}/>`).join('')}</svg>`;
+ return `<svg class="ore-icon" viewBox="-19 -19 38 38" aria-hidden="true">${art.facets.map((points,j)=>`<polygon points="${points}" fill="${colors[j]}" ${j===0?'stroke="#152131" stroke-width="2.3" stroke-linejoin="round"':''}/>`).join('')}${(specimenFaces[art.name]||[]).map(([points,fill])=>`<polygon points="${points}" fill="${fill}"/>`).join('')}</svg>`;
 }
 function oreVeinMask(x,y,t){if(!t.vein)return 0;let mask=0;for(const [dx,dy,bit]of[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]){const n=tile(x+dx,y+dy);if(n?.k==='ore'&&n.vein===t.vein&&n.ore===t.ore)mask|=bit}return mask}
 function oreVeinTier(t){const size=Number.isInteger(t.veinTotal)?t.veinTotal:veins.get(t.vein)?.total||1;return size>=7?3:size>=5?2:size>=3?1:0}
@@ -1951,6 +1970,7 @@ function oreFormationDraw(x,y,t){
  poly(art.points[0],color,'#152131');
  poly(art.points[1],'#16213755');
  poly(art.points[2],'#fff4d078');
+ for(const face of specimenFaces[art.name]||[])poly(face[2],face[1]);
  c.restore();
  return art.name;
 }
