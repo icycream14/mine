@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.12.1',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.13.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -222,7 +222,14 @@ function relicReady(id){
 }
 function claimRelic(id){const i=items.find(i=>i.id===id&&i.slot==='relic');if(!i||save.owned.includes(id)||!relicReady(id))return false;save.owned.push(id);if(!save.equipped.relic)save.equipped.relic=id;persist();showGear();updateUI();return true}
 function enhanceTool(){if(mode!=='town')return false;const id=save.equipped.tool,n=save.toolLevels?.[id]||0,cost=200*(n+1)**2;if(n>=10||save.coins<cost)return false;save.coins-=cost;save.toolLevels={...save.toolLevels,[id]:n+1};persist();showGear();updateUI();return true}
-function advancementHTML(){const n=save.toolLevels?.[save.equipped.tool]||0;return `<section class="card"><h3>도구 강화 +${n}</h3><p>단계마다 현재 도구의 채굴 피해 +2 / 최대 10단계</p><button class="secondary" data-act="enhanceTool" ${mode!=='town'||n>=10||save.coins<200*(n+1)**2?'disabled':''}>${n>=10?'최대 강화':num(200*(n+1)**2)+'G 강화'}</button></section><section class="card"><h3>탐험 유물</h3>${items.filter(i=>i.slot==='relic').map(i=>`<div class="row"><div><h3>${i.name}</h3><p>${i.desc}</p></div><button class="secondary" data-relic="${i.id}" ${save.owned.includes(i.id)||!relicReady(i.id)?'disabled':''}>${save.owned.includes(i.id)?'획득 완료':relicReady(i.id)?'유물 받기':'미발견'}</button></div>`).join('')}</section>`}
+function upgradePreview(){
+ const m=mines.find(m=>m.id===selectedMine),depth=depthFor(m.id);
+ const ore=ores[m.pool.find(id=>ores[id].mine===m.id&&ores[id].min<=depth)??m.pool.find(id=>ores[id].min<=depth)??m.pool[0]];
+ const hp=Math.max(7,Math.ceil((ore.hp+Math.floor((depth-1)*.22))*1.45))+Math.floor((depth-1)/2);
+ const before=Math.ceil(hp/Math.round(power())),after=Math.ceil(hp/Math.round(power()+2));
+ return m.name+' '+depth+'층 일반 '+ore.name+' / 치명타 제외 '+(before===after?'강화 전후 모두 '+before+'회':before+'회에서 '+after+'회로 감소');
+}
+function advancementHTML(){const n=save.toolLevels?.[save.equipped.tool]||0;return `<section class="card"><h3>도구 강화 +${n}</h3><p>단계마다 현재 도구의 채굴 피해 +2 / 최대 10단계</p>${n<10?`<p>${upgradePreview()}</p>`:''}<button class="secondary" data-act="enhanceTool" ${mode!=='town'||n>=10||save.coins<200*(n+1)**2?'disabled':''}>${n>=10?'최대 강화':num(200*(n+1)**2)+'G 강화'}</button></section><section class="card"><h3>탐험 유물</h3>${items.filter(i=>i.slot==='relic').map(i=>`<div class="row"><div><h3>${i.name}</h3><p>${i.desc}</p></div><button class="secondary" data-relic="${i.id}" ${save.owned.includes(i.id)||!relicReady(i.id)?'disabled':''}>${save.owned.includes(i.id)?'획득 완료':relicReady(i.id)?'유물 받기':'미발견'}</button></div>`).join('')}</section>`}
 function showGear(){growthTab='equipment';showStats()}
 function equipmentOverview(){
  const equipped=Object.entries(slots).map(([slot,name])=>{
@@ -422,7 +429,9 @@ function beginDash(){
  tone('dash');updateDashButton();persist();
  return true;
 }
-function dashContact(x,y){
+function dashContact(x,y,dashDirection){
+ const frontX=Math.floor((x+dashDirection.x*10)/T),frontY=Math.floor((y+dashDirection.y*10)/T);
+ if(!walkableTile(tile(frontX,frontY)))return {tx:frontX,ty:frontY};
  const candidates=[];
  for(const ox of [-10,10])for(const oy of [-10,10]){
   if(!solid(x+ox,y+oy))continue;
@@ -439,7 +448,7 @@ function advanceDash(dt){
   const stride=Math.min(4,distance),x=p.x+step.dx*stride,y=p.y+step.dy*stride;
   if(!canStand(x,y)){
    dash=null;
-   const contact=dashContact(x,y);
+   const contact=dashContact(x,y,{x:step.dx,y:step.dy});
    if(contact)digOne(contact.tx,contact.ty,false,DASH_DAMAGE);
    break;
   }
@@ -450,7 +459,9 @@ function advanceDash(dt){
   p.x=x;p.y=y;step.mark-=stride;step.remaining-=stride;distance-=stride;
  }
  if(step.remaining<=0.001)dash=null;
- return trackMovement(startX,startY);
+ const moved=trackMovement(startX,startY);
+ if(!dash){locomotion.blend=0;locomotion.moving=false;locomotion.lastMove=-10}
+ return moved;
 }
 function updateDashButton(){
  const button=$('dash'),available=mode==='mine'&&!!equipItem('feet')?.dash;
@@ -495,7 +506,10 @@ function breakVeinPart(tx,ty,t){
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const next=tile(tx+dx,ty+dy);
   if(next?.k!=='ore'||next.vein!==t.vein)continue;
-  if(area==='clay'&&next.ore===24&&!next.exposed)next.hp=Math.max(1,next.hp-Math.ceil(next.max/3));
+  if(area==='clay'&&next.ore===24&&!next.exposed){
+   next.hp=Math.max(1,next.hp-Math.ceil(next.max/3));
+   if(save.settings.effects)impactRings.push({...center(tx,ty),dx,dy,crack:true,at:clock,color:'#ffd39b'});
+  }
   next.exposed=true;next.hidden=false;
  }
  if(vein.parts.size)return;
@@ -795,17 +809,28 @@ function recoverBattery(amount){
 function remainingFloorLoot(){
  return grid.reduce((sum,row)=>sum+row.reduce((n,t)=>n+looseOreCount(t),0),0);
 }
-function showDescentWarning(count){
+function discoveredCache(){
+ if(area!=='vault')return null;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+  const id=tile(x,y)?.sealedBy;
+  if(id&&discovered[y]?.[x]&&veins.get(id)?.parts.size)return id;
+ }
+ return null;
+}
+function showDescentWarning(count,cache){
  const reward=depthRewardAt(area,floor);
  openSheet('confirmDescent',`지하 ${floor+1}층으로 내려갈까요?`,`
-  <section class="card"><h3>바닥에 남은 광물 ${num(count)}개</h3>
-   <p>지금 내려가면 이 층에 남은 광물은 두고 갑니다. 지도에서 위치를 확인할 수 있습니다.</p>
+  <section class="card"><h3>${count?'바닥에 남은 광물 '+num(count)+'개':'발견한 보급 상자'}</h3>
+   ${count?'<p>지금 내려가면 이 층에 남은 광물은 두고 갑니다.</p>':''}
+   ${cache?`<p>황철석 ${veins.get(cache).parts.size}칸을 더 캐면 보급 상자가 열립니다.</p>`:''}
    <p>${descentBatteryText()}${reward?' / 첫 돌파 '+num(reward)+'G':''}</p>
   </section>
-  <button class="primary" data-act="map">남은 광물 지도 보기</button>
+  ${cache?'<button class="primary" id="descentCache">황철석 광맥 확인</button>':''}
+  ${count?'<button class="primary" data-act="map">남은 광물 지도 보기</button>':''}
   ${bag.reduce((sum,n)=>sum+n,0)>=bagMax()?'<button class="primary secondary" data-act="cargo">가방 정리</button>':''}
   <button class="primary secondary" data-act="close">이 층 계속 탐험</button>
-  <button class="primary secondary" data-act="leaveLoot">광물을 두고 내려가기</button>`);
+  <button class="primary secondary" data-act="leaveLoot">${count?'광물을 두고 내려가기':'지금 내려가기'}</button>`);
+ if(cache)$('descentCache').onclick=()=>showLockedCache(cache);
 }
 function nextFloor(leaveLoot=false){
  if(mode!=='mine'||(leaveLoot&&openPanel!=='confirmDescent'))return false;
@@ -822,7 +847,8 @@ function nextFloor(leaveLoot=false){
   return false;
  }
  const loose=remainingFloorLoot();
- if(loose&&!leaveLoot){showDescentWarning(loose);return false}
+ const cache=discoveredCache();
+ if((loose||cache)&&!leaveLoot){showDescentWarning(loose,cache);return false}
  if(leaveLoot)closeSheet();
  const reward=depthRewardAt(area,floor);
  if(floor===3)save.mineClears[area]=true;
@@ -880,6 +906,22 @@ function showRecommendedTool(){
  button?.closest('.item-row')?.scrollIntoView({block:'center'});
  if(button&&!button.disabled)button.focus({preventScroll:true});
 }
+function nextSurveyGoal(){
+ const options=mines.filter(mineUnlocked).map(m=>{
+  const q=surveys[m.id],status=surveyStatus(m);
+  return {m,q,status,left:q.target-status.progress};
+ }).filter(v=>!v.status.claimed&&!v.q.event&&v.left>0&&v.status.depth>=v.q.depth);
+ options.sort((a,b)=>a.left-b.left);
+ const goal=options[0];
+ if(!goal){
+  const n=save.toolLevels?.[save.equipped.tool]||0;
+  if(n>=10)return '';
+  const left=200*(n+1)**2-save.coins;
+  return left>0?`<p>장착 도구 +${n+1} 강화까지 ${num(left)}G 남았습니다.</p><button class="secondary" data-mine="${selectedMine}">${mines.find(m=>m.id===selectedMine).name} 출발 준비</button>`:`<p>장착 도구를 +${n+1}로 강화할 수 있습니다.</p><button class="secondary" data-act="gear">강화 효과 확인</button>`;
+ }
+ const {m,q,left}=goal;
+ return `<p>${ores[q.ore].name} ${num(left)}개를 더 캐면 조사 보상으로 ${surveyReward(q)} 획득</p><button class="secondary" data-mine="${m.id}">${m.name} 출발 준비</button>`;
+}
 function showReturnResult(){
  if(mode!=='town'||!returnSummary)return;
  const {safe,mine,floor:depth,count,gain,estimate,report}=returnSummary;
@@ -902,6 +944,7 @@ function showReturnResult(){
   ${report.veinsCleared?`<p class="result-discoveries">광맥 <span>${num(report.veinsCleared)}곳 완전 채굴 / 추가 ${num(report.veinXP)} XP</span></p>`:''}
   ${report.vein>1||level()>report.firstLevel?`<p class="result-discoveries">${report.vein>1?'완전 채굴한 최대 광맥 '+report.vein+'칸':''}${report.vein>1&&level()>report.firstLevel?' / ':''}${level()>report.firstLevel?'레벨 '+report.firstLevel+'에서 '+level()+'로 상승':''}</p>`:''}
   <div class="card return-options"><h3>다음 탐험 준비</h3>
+   ${nextSurveyGoal()}
    ${next?`<p>일반 광석 추천 도구 ${next.name} ${num(next.cost)}G${canBuy?' 구매 가능':'까지 '+num(next.cost-save.coins)+'G 부족'} / 보유 ${num(save.coins)}G</p>${itemComparison(next)}`:''}
    ${destination?`<p>${destination.name} 입장까지 ${mineUnlockGap(destination)} 필요</p>`:''}
    ${canBuy?`<button class="primary" data-act="toolOffer">${next.name} 상점에서 보기</button>`:''}
@@ -1885,7 +1928,20 @@ function oreVeinMask(x,y,t){if(!t.vein)return 0;let mask=0;for(const [dx,dy,bit]
 function oreVeinTier(t){const size=Number.isInteger(t.veinTotal)?t.veinTotal:veins.get(t.vein)?.total||1;return size>=7?3:size>=5?2:size>=3?1:0}
 function oreFracture(t){if(!Number.isFinite(t.hp)||!Number.isFinite(t.max)||t.max<=0||t.hp>=t.max)return 0;const ratio=Math.max(0,t.hp/t.max);return ratio<=.25?3:ratio<=.5?2:1}
 function oreVeinDraw(x,y,t){const mask=oreVeinMask(x,y,t);if(!mask)return 0;const xx=x*T,yy=y*T,o=ores[t.ore],cx=xx+T/2,cy=yy+T/2+2,tier=oreVeinTier(t);c.save();c.strokeStyle=o.color+'aa';c.lineWidth=(t.core?10:t.rich?8:6)+tier*1.2;c.lineCap='round';for(const [bit,dx,dy]of[[1,0,-T*.58],[2,T*.58,0],[4,0,T*.58],[8,-T*.58,0]])if(mask&bit){c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+dx,cy+dy);c.stroke()}c.restore();return mask}
-function oreFractureDraw(x,y,t){const stage=oreFracture(t);if(!stage)return 0;const xx=x*T,yy=y*T,cx=xx+T/2,cy=yy+T/2+2;c.save();c.strokeStyle='#f4e3c9dd';c.lineWidth=1.3;c.lineCap='round';for(let n=0;n<stage+1;n++){const a=-2.2+n*1.35+t.ore*.17,len=6+stage*2;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);if(stage>1)c.lineTo(cx+Math.cos(a+.45)*(len+4),cy+Math.sin(a+.45)*(len+4));c.stroke()}c.restore();return stage}
+function oreFractureDraw(x,y,t){
+ if(area==='clay'&&t.ore===24&&!t.hidden&&t.vein){
+  const point=center(x,y);
+  c.save();c.strokeStyle='#fdc69b';c.lineWidth=2;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const adjacent=tile(x+dx,y+dy);
+   if(adjacent?.k!=='ore'||adjacent.vein!==t.vein||adjacent.exposed)continue;
+   c.beginPath();c.moveTo(point.x+dx*9,point.y+dy*9);
+   c.lineTo(point.x+dx*14-dy*2,point.y+dy*14+dx*2);
+   c.lineTo(point.x+dx*19,point.y+dy*19);c.stroke();
+  }
+  c.restore();
+ }
+ const stage=oreFracture(t);if(!stage)return 0;const xx=x*T,yy=y*T,cx=xx+T/2,cy=yy+T/2+2;c.save();c.strokeStyle='#f4e3c9dd';c.lineWidth=1.3;c.lineCap='round';for(let n=0;n<stage+1;n++){const a=-2.2+n*1.35+t.ore*.17,len=6+stage*2;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);if(stage>1)c.lineTo(cx+Math.cos(a+.45)*(len+4),cy+Math.sin(a+.45)*(len+4));c.stroke()}c.restore();return stage}
 function oreFormationDraw(x,y,t){
  const art=oreArt[t.ore],color=ores[t.ore].color,tier=oreVeinTier(t);
  const scale=(t.core?1.13:t.rich?1.03:.86)*(1+tier*.022);
@@ -2216,6 +2272,12 @@ function drawMiningEffects(){
   const age=(clock-r.at)/.35;
   if(age<0||age>=1)continue;
   c.globalAlpha=(1-age)*.85;c.strokeStyle=r.color;c.lineWidth=r.big?2.5:1.5;
+  if(r.crack){
+   const reach=T*Math.min(1,age*3);
+   c.beginPath();c.moveTo(r.x,r.y);
+   c.lineTo(r.x+r.dx*reach*.5-r.dy*3,r.y+r.dy*reach*.5+r.dx*3);
+   c.lineTo(r.x+r.dx*reach,r.y+r.dy*reach);c.stroke();continue;
+  }
   const radius=4+age*(r.jackpot?41:r.big?29:11);
   c.beginPath();c.ellipse(r.x,r.y,radius,radius*.74,0,0,Math.PI*2);c.stroke();
   if(r.jackpot&&age<.42){
