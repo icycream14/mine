@@ -640,3 +640,6 @@ nav button .badge[hidden] { display: none; }
 #sheet .next-step {color:#f1d49d;text-align:center;font-size:14px;margin:0 0 6px}
 #sheet .forge-stock {margin:0}
 #sheet .forge-info p {margin:5px 0}
+
+#sheet .quick-return button[data-starter] {background:#345945;color:#fff6de;border:1px solid #86bc94;line-height:1.5;padding:10px}
+#sheet .quick-return button[data-starter] small {display:block;font-size:13px;color:#b7f3ce}

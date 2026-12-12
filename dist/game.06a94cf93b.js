@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.17.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.18.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -353,7 +353,7 @@ function shopFilters(){
  return `<div class="shop-filters">${choices.map(([slot,name])=>`<button class="secondary" data-shop-slot="${slot}" aria-pressed="${shopSlot===slot}">${name}</button>`).join('')}</div>`;
 }
 function showShop(){openSheet('shop','도윤의 아이템 상점',`<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
-function buyItem(id){const i=items.find(i=>i.id===id);if(!i||i.craft||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
+function buyItem(id,fromReport=false){const i=items.find(i=>i.id===id);if(!i||i.craft||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();if(!fromReport)showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
 function equip(id){const i=items.find(i=>i.id===id);if(!i||i.slot==='supply'||mode!=='town'||!save.owned.includes(id))return false;save.equipped[i.slot]=id;equipmentSlot=i.slot;persist();showGear();updateUI();return true}
 function showSupplies(){openSheet('supplies','탐험 소모품',`<p class="intro">탐험 중에 사용할 수 있습니다. 메뉴를 여는 동안 탐험 시간은 멈춥니다.</p>${items.filter(i=>i.slot==='supply').map(i=>`<div class="item-row">${itemIcon(i)}<div><h3>${i.name} ${save.supplies[i.id]}개</h3><p>${i.desc}</p></div><button class="secondary" data-use="${i.id}" ${mode!=='mine'||!save.supplies[i.id]?'disabled':''}>사용</button></div>`).join('')}<button class="primary secondary" data-act="shop">상점으로</button>`)}
 function useSupply(id){if(mode!=='mine'||!save.supplies[id])return false;if(id==='juice'&&energy>=100){toast('배터리가 가득 차 있습니다.');return false}if(id==='snack'&&snackUntil>elapsed){toast('집중 쿠키 효과가 아직 남아 있습니다.');return false}if(id==='bomb'&&bag.reduce((a,b)=>a+b,0)>=bagMax()){toast('먼저 가방을 비워 주세요.');return false}if(!['juice','bomb','snack'].includes(id))return false;save.supplies[id]--;closeSheet();if(id==='juice')recoverBattery(35);if(id==='snack')snackUntil=elapsed+60;if(id==='bomb'){blast=true;const x=Math.floor(p.x/T),y=Math.floor(p.y/T);for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){attackClock=0;dig(xx,yy)}blast=false;skillRing=clock}persist();updateUI();toast(items.find(i=>i.id===id).name+' 사용 완료');return true}
@@ -391,12 +391,12 @@ function rockMultiplier(replacement){
  return (1+bonus('rockDamage',replacement))*(tool.id==='laser'?1.5:1);
 }
 function freshRunReport(){
- return {firstFloor:floor,firstLevel:level(),loot:0,shipment:0,descent:0,vein:0,veinsCleared:0,veinXP:0,shards:0,hearts:0,discoveries:[]};
+ return {firstFloor:floor,firstLevel:level(),loot:0,shipment:0,descent:0,vein:0,veinsCleared:0,veinXP:0,glintGold:0,shards:0,hearts:0,discoveries:[]};
 }
 function normalizeRunReport(data){
  const report=freshRunReport();
  if(!data||typeof data!=='object')return report;
- for(const key of ['firstFloor','firstLevel','loot','shipment','descent','vein','veinsCleared','veinXP','shards','hearts']){
+ for(const key of ['firstFloor','firstLevel','loot','shipment','descent','vein','veinsCleared','veinXP','glintGold','shards','hearts']){
   const value=data[key],minimum=key==='firstFloor'||key==='firstLevel'?1:0;
   if(Number.isSafeInteger(value)&&value>=minimum)report[key]=value;
  }
@@ -602,6 +602,65 @@ function updateDashButton(){
  if(button.textContent!==text)button.textContent=text;
 }
 let veins=new Map();
+let glint=null,glintQueued=false;
+function glintActive(){
+ return glint&&mode==='mine'&&glint.until>elapsed&&tile(glint.tx,glint.ty)===glint.target&&
+  glint.target.k==='ore'&&bag.reduce((sum,n)=>sum+n,0)<bagMax();
+}
+function lightNextOre(){
+ glintQueued=false;
+ if(glintActive()||bag.reduce((a,b)=>a+b,0)>=bagMax())return;
+ const {queue}=knownMineRoutes();
+ const reach=view()*.94;
+ let best=Infinity,choice=null;
+ // Prefer a reachable seam outside idle mining range. No route change until a tap.
+ for(const id of queue){
+  const x=id%gw,y=Math.floor(id/gw);
+  for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+   const tx=x+dx,ty=y+dy,t=tile(tx,ty);
+   if(t?.k!=='ore'||t.hidden||t.tagged||!discovered[ty]?.[tx])continue;
+   const q=center(tx,ty),d=dist(p,q);
+   if(d<T*1.85||d>reach)continue;
+   if(Math.abs(q.x-cam.x)*zoom>vw/2-26||Math.abs(q.x-p.x)*zoom>vw/2-26)continue;
+   const sy=vh/2+(q.y-cam.y)*zoom;
+   if(sy<Math.min(vh*.34,205)||sy>vh-Math.min(vh*.3,160))continue;
+   const score=d+(t.veinTotal>=3?0:T*1.4)+Math.abs(q.y-p.y)*.25;
+   if(score>=best)continue;
+   best=score;choice={tx,ty,target:t};
+  }
+ }
+ if(!choice)return;
+ const span=floor<3?3:floor<8?2.5:2;
+ glint={...choice,span,until:elapsed+span};
+}
+function glintReward(t){return clamp(Math.round(ores[t.ore].value*.4),10,240)}
+function selectOre(tx,ty,pressed,at){
+ // Resolve a short tap using the visible ore at touch-down, even on a slow frame.
+ const onTime=pressed&&pressed===glint&&elapsed-at<=.35&&tile(tx,ty)===pressed.target&&pressed.target.k==='ore';
+ const hit=(onTime||glintActive())&&tx===glint.tx&&ty===glint.ty;
+ pathTo(tx,ty);
+ if(!hit||goal?.tx!==tx||goal?.ty!==ty||!route.length)return;
+ glint.target.tagged=true;
+ glint=null;
+ const q=center(tx,ty);
+ floatingText(q.x,q.y-8,'#ffe5a0','포착!',true);
+ tone('gem');
+}
+function drawGlint(){
+ if(!glintActive())return;
+ const {tx,ty,span,until}=glint;
+ const q=center(tx,ty),left=clamp((until-elapsed)/span,0,1);
+ c.save();c.translate(q.x,q.y);
+ c.lineCap='round';c.lineWidth=5;c.strokeStyle='#2b210fee';
+ c.beginPath();c.arc(0,0,20,0,Math.PI*2);c.stroke();
+ c.lineWidth=3;c.strokeStyle='#ffd169';
+ c.beginPath();c.arc(0,0,20,-Math.PI/2,Math.PI*2*left-Math.PI/2);c.stroke();
+ const s=save.settings.effects?1+Math.sin(elapsed*8)*.13:1;
+ c.translate(14,-15);c.scale(s,s);
+ poly([[0,-11],[3,-3],[9,0],[3,3],[0,11],[-3,3],[-9,0],[-3,-3]],'#fff9bd','#db8633');
+ c.restore();
+}
+
 function rebuildVeins(){veins=new Map();for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const t=tile(x,y);if(t?.k!=='ore'||!t.vein)continue;if(!veins.has(t.vein))veins.set(t.vein,{id:t.vein,ore:t.ore,parts:new Set(),total:0});const v=veins.get(t.vein);v.parts.add(x+','+y);if(Number.isInteger(t.veinTotal))v.total=Math.max(v.total,t.veinTotal)}for(const v of veins.values())v.total=Math.max(v.total,v.parts.size)}
 function veinTopology(ore){if([0,1,2,17,20,23,24,26,28].includes(ore))return 'seam';if([5,6,9,10,14,15,16,18,21,22,25,27,29].includes(ore))return 'cluster';return 'irregular'}
 function shapedVeinChoices(ore,n,sx,sy,cx,cy,lastDx,lastDy,choices){
@@ -679,15 +738,15 @@ function crackGeode(t,x,y){
  if(goal?.tx===x&&goal?.ty===y)goal=null;
 }
 function generateVeins(){
- let serial=0;const regions=new Map();
+ let serial=0;const regions=new Map(),limit=area==='meadow'&&floor===1?17:18;
  for(let y=7;y<gh-2;y++)for(let x=2;x<gw-2;x++){
-  const seed=tile(x,y);if(seed.k!=='ore'||seed.vein||seed.core||serial>=18)continue;
+  const seed=tile(x,y);if(seed.k!=='ore'||seed.vein||seed.core||serial>=limit)continue;
   const region=Math.floor(x/11)+','+Math.floor(y/14);if((regions.get(region)||0)>=2)continue;regions.set(region,(regions.get(region)||0)+1);
   const index=serial,id=area+':'+floor+':'+serial++,topology=veinTopology(seed.ore);seed.vein=id;seed.veinShape=topology;seed.veinIndex=0;
   let cx=x,cy=y,lastDx=0,lastDy=0;
   const target=Math.min(8,2+((x+y)%3)+(floor>=5&&index%5===0?2:0)+(floor>=12&&index%7===0?2:0));
   for(let n=1;n<target;n++){
-   const choices=[[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]].filter(([a,b])=>a>1&&a<gw-2&&b>6&&b<gh-2&&['dirt','rock'].includes(tile(a,b)?.k)&&!tile(a,b).seamRoom);
+   const choices=[[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]].filter(([a,b])=>a>1&&a<gw-2&&b>6&&b<gh-2&&!(b===7&&a>=14&&a<=18)&&['dirt','rock'].includes(tile(a,b)?.k)&&!tile(a,b).seamRoom);
    if(!choices.length)break;const oldX=cx,oldY=cy,picks=shapedVeinChoices(seed.ore,n,x,y,cx,cy,lastDx,lastDy,choices);[cx,cy]=picks[ri(0,picks.length-1)];lastDx=cx-oldX;lastDy=cy-oldY;
    grid[cy][cx]={k:'ore',ore:seed.ore,hp:seed.max,max:seed.max,vein:id,veinShape:topology,veinIndex:n,rich:!!seed.rich,v:ri(0,8),hidden:floor>=3&&n>=(seed.ore<=1?3:2)};
   }
@@ -733,6 +792,7 @@ function breakVeinPart(tx,ty,t){
  save.largestClearedVein=Math.max(save.largestClearedVein,vein.total);
  runReport.vein=Math.max(runReport.vein,vein.total);
  if(vein.total<3)return;
+ glintQueued=true;
  const shards=vein.total>=5?2:1;
  earnMaterial(shards,0);
  const oldRank=localRank(area);
@@ -974,7 +1034,17 @@ carveMineFeatures(clear);
 descentRelay=null;
 if(f>=3)placeDescentRelay(clear,protectedPath,relayX,relayY);
 for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){let t=tile(x,y);if(t.k!=='dirt')continue;const r=Math.random();if(r<.24){const eligible=eligibleOresAt(f,x,y).map(i=>({o:ores[i],i}));if(!eligible.length){t.k='rock';t.hp=t.max=6+Math.floor(f/2);continue}const roll=Math.random(),a=eligible[Math.min(eligible.length-1,Math.floor(Math.pow(roll,1.9)*eligible.length))];t.k='ore';t.ore=a.i;t.hp=t.max=a.o.hp+Math.floor((f-1)*.22);if(Math.random()<areaInfo().rich){t.rich=true;t.hp=t.max=Math.round(t.max*1.8)}}else if(r<.32){t.k='rock';t.hp=t.max=6+Math.floor(f/2)}}
-for(const [xx,yy,i] of [[16,6,0],[17,6,0],[18,6,1],[14,4,0],[20,4,1],[16,8,1]]){const allowed=eligibleOresAt(f,xx,yy),pool=allowed.length?allowed:area==='meadow'?[0,1]:[areaInfo().pool[0]],oi=pool[i%pool.length];grid[yy][xx]={k:'ore',ore:oi,hp:ores[oi].hp,max:ores[oi].hp,v:0,starter:!allowed.length}};grid[gh-3][x]={k:'stairs',v:0};
+// Only the introductory floor has a full seam in the entrance chamber.
+const tutorial=area==='meadow'&&f===1;
+const entry=tutorial?[[15,6,0],[16,6,0],[17,6,0],[18,6,1],[14,4,0],[20,4,1]]:[[17,6,0]];
+for(const [xx,yy,i] of entry){const allowed=eligibleOresAt(f,xx,yy),pool=allowed.length?allowed:area==='meadow'?[0,1]:[areaInfo().pool[0]],oi=pool[i%pool.length];grid[yy][xx]={k:'ore',ore:oi,hp:ores[oi].hp,max:ores[oi].hp,v:0,starter:!allowed.length}};
+if(tutorial){
+ for(let i=0;i<3;i++)Object.assign(grid[6][15+i],{vein:'entry:copper',veinTotal:3,veinIndex:i,veinShape:'seam',hidden:false});
+}
+// Leave a walkable sightline past the first deposit. Don't feed an idle miner
+// extra ore by chance at the end of the approach.
+for(let i=tutorial?14:16;i<=18;i++)if(grid[7][i].k==='ore')clear(i,7);
+grid[gh-3][x]={k:'stairs',v:0};
 placeResonantVeins(protectedPath);placeShowcaseVeins(protectedPath);
 let air=[];for(let y=8;y<gh-4;y++)for(let x=2;x<gw-2;x++)if(tile(x,y).k==='air'&&!tile(x,y).relay&&!tile(x,y).sealedBy)air.push({x,y});for(let i=0;i<7&&air.length;i++){const n=air.splice(ri(0,air.length-1),1)[0];grid[n.y][n.x].k=i%2?'charger':'chest'}
 const core=air.find(q=>q.y>=18&&q.y<=25&&!protectedPath.has(q.y*gw+q.x));if(core){const ids=eligibleOresAt(f,core.x,core.y);if(ids.length){const oi=ids[ids.length-1];grid[core.y][core.x]={k:'ore',ore:oi,hp:ores[oi].hp*3,max:ores[oi].hp*3,rich:true,core:true,v:0}}}
@@ -1115,7 +1185,7 @@ function returnTown(safe=true){
  const estimate=worth(),gain=Math.round(estimate*(safe?1:.8)),count=runMined;
  save.coins+=gain;save.earned+=gain;save.trips++;
  save.best=Math.max(save.best,floor);
- const income=gain+runReport.loot+runReport.shipment+runReport.descent;
+ const income=gain+runReport.glintGold+runReport.loot+runReport.shipment+runReport.descent;
  record(`${areaInfo().name} ${floor}층 귀환: ${num(count)}개 채굴, 탐험 수입 ${num(income)}G`);
  returnSummary={safe,mine,floor,count,gain,estimate,report:runReport};
  mode='town';energy=100;bag=ores.map(()=>0);
@@ -1167,13 +1237,14 @@ function showReturnResult(){
  const canBuy=next&&save.coins>=next.cost;
  const craft=nextCraft();
  const ready=canForge(craft);
- const suggestion=ready?`<button class="secondary" data-act="forge">${craft.name} ${craft.base?'진화':'제작'} 가능 / 공방 열기</button>`:
+ const starterDeal=canBuy&&power(next)>power()&&next.id==='ironpick'&&save.equipped.tool==='pick'&&quest?.id!=='first';
+ const suggestion=starterDeal?`<button class="secondary" data-starter="ironpick">강철 곡괭이 ${num(next.cost)}G 구매 후 장착<small>한 번에 최대 2칸 / 피해 ${power()}에서 ${power(next)}로 증가</small></button>`:ready?`<button class="secondary" data-act="forge">${craft.name} ${craft.base?'진화':'제작'} 가능 / 공방 열기</button>`:
   quest?`<button class="secondary" data-claim="${quest.id}">${quest.name} 보상 ${num(quest.reward)}G 받기</button>`:
   canBuy?`<button class="secondary" data-act="toolOffer">${next.name} 상점에서 보기</button>`:
   destination?`<p class="next-step">${destination.name} 입장까지 ${mineUnlockGap(destination)} 필요</p>`:'';
  openSheet('result',safe?'안전하게 돌아왔습니다':'구조대가 도착했습니다',`
   <p class="intro">${safe?name+' 탐험을 마쳤습니다.':'배터리 소진으로 구조됐습니다. 가방 판매액에서 '+num(estimate-gain)+'G가 차감됐습니다. 같은 층을 배터리 '+RESCUE_CHARGE+'%로 이어갈 수 있습니다.'}</p>
-  <div class="stats expedition-stats"><div><b>${depth}층</b><small>${report.firstFloor}층에서 출발</small></div><div><b>${num(count)}개</b><small>이번 채굴</small></div><div><b>${num(gain+report.loot+report.shipment+report.descent)}G</b><small>이번 탐험 수입</small></div></div>
+  <div class="stats expedition-stats"><div><b>${depth}층</b><small>${report.firstFloor}층에서 출발</small></div><div><b>${num(count)}개</b><small>이번 채굴</small></div><div><b>${num(gain+report.glintGold+report.loot+report.shipment+report.descent)}G</b><small>이번 탐험 수입</small></div></div>
   <div class="quick-return">
    ${suggestion}
    <button class="primary" data-act="resumeCheckpoint">지하 ${depth}층 이어가기</button>
@@ -1183,6 +1254,7 @@ function showReturnResult(){
   <dl class="expedition-payout">
    <div><dt>귀환 판매</dt><dd>${num(gain)}G</dd></div>
    ${report.shipment?`<div><dt>운송 판매</dt><dd>${num(report.shipment)}G</dd></div>`:''}
+   ${report.glintGold?`<div><dt>금빛 보너스</dt><dd>${num(report.glintGold)}G</dd></div>`:''}
    ${report.loot?`<div><dt>상자와 갱도 보상</dt><dd>${num(report.loot)}G</dd></div>`:''}
    ${report.descent?`<div><dt>층 첫 돌파</dt><dd>${num(report.descent)}G</dd></div>`:''}
   </dl>
@@ -1196,8 +1268,8 @@ function showReturnResult(){
    ${nextSurveyGoal()}
    ${next?`<p>일반 광석 추천 도구 ${next.name} ${num(next.cost)}G${canBuy?' 구매 가능':'까지 '+num(next.cost-save.coins)+'G 부족'} / 보유 ${num(save.coins)}G</p>${itemComparison(next)}`:''}
    ${destination&&(ready||quest||canBuy)?`<p>${destination.name} 입장까지 ${mineUnlockGap(destination)} 필요</p>`:''}
-   ${canBuy&&(ready||quest)?`<button class="primary" data-act="toolOffer">${next.name} 상점에서 보기</button>`:''}
-   ${quest&&ready?`<button class="primary ${canBuy?'secondary':''}" data-claim="${quest.id}">${quest.name} 보상 ${num(quest.reward)}G 받기</button>`:''}
+   ${canBuy&&(starterDeal||ready||quest)?`<button class="primary" data-act="toolOffer">${next.name} 상점에서 보기</button>`:''}
+   ${quest&&(starterDeal||ready)?`<button class="primary ${canBuy?'secondary':''}" data-claim="${quest.id}">${quest.name} 보상 ${num(quest.reward)}G 받기</button>`:''}
    ${survey.ready&&!survey.claimed?`<button class="primary secondary" data-survey="${mine}">${name} 조사 보급품 받기</button>`:''}
    ${freePoints()?`<button class="primary secondary" data-act="statPoints">스탯 포인트 ${num(freePoints())}개 배분하기</button>`:''}
   </div>
@@ -1324,6 +1396,15 @@ function collectLooseOre(tx,ty,t){
  toast(`바닥에 남은 ${ores[t.ore].name} ${amount}개를 주웠습니다.`);
 }
 function awardOre(tx,ty,target,space){
+ if(target.tagged===true){
+  delete target.tagged;
+  const gold=glintReward(target);
+  save.coins+=gold;save.earned+=gold;
+  runReport.glintGold+=gold;
+  const {x,y}=center(tx,ty);
+  floatingText(x,y-36,'#ffe490','금빛 보너스 +'+num(gold)+'G',true);
+  if(save.settings.effects)crystalBurst(tx,ty,'#ffc154');
+ }
  const ore=ores[target.ore],lucky=Math.random()<bonusChance();
  const vein=veins.get(target.vein);
  const saltBonus=area==='salt'&&target.ore===27&&vein?.total>=3&&vein.parts.size===1?2:0;
@@ -1784,7 +1865,7 @@ function collectQuests(ready){
 }
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function showSettings(){openSheet('settings','설정과 탐험 기록',`<p class="intro">같은 기기와 브라우저에서는 탐험과 성장이 자동 저장됩니다. 기기를 옮길 때에는 저장 파일을 내보낸 뒤 불러와 주세요.</p>${saveFailed?`<p class="intro">${storageIssue?.kind==='quota'?'저장 공간이 부족합니다.':'브라우저에서 저장을 완료하지 못했습니다.'} 저장 파일을 내보내 진행을 보관해 주세요.</p>`:backupFailed?'<p class="note">현재 진행은 저장됐지만 복구용 백업 갱신에 실패했습니다. 저장 파일을 내보내 보관해 주세요.</p>':''}<div class="row"><div><h3>절전 모드</h3><p>화면을 초당 최대 30번 그리고 광산 배경 효과와 파편 수를 줄입니다.</p></div><button class="secondary toggle" data-setting="eco" aria-pressed="${!!save.settings.eco}">${save.settings.eco?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>효과음</h3><p>채굴과 강화 소리</p></div><button class="secondary toggle" data-setting="sound">${save.settings.sound?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>진동</h3><p>지원하는 기기에서 짧게 진동</p></div><button class="secondary toggle" data-setting="vibrate">${save.settings.vibrate?'켜짐':'꺼짐'}</button></div>${['shake','effects'].map(k=>`<div class="row"><div><h3>${k==='shake'?'화면 흔들림':'풍부한 이펙트'}</h3><p>${k==='shake'?'타격 시 카메라 반응':'파편과 광물 흡수 효과'}</p></div><button class="secondary" data-setting="${k}">${save.settings[k]?'켜짐':'꺼짐'}</button></div>`).join('')}<div class="row"><div><h3>드래그 감도</h3><p>낮을수록 천천히 조작합니다</p></div><input id="sensitivity" aria-label="드래그 감도" type="range" min="0.6" max="1.6" step="0.1" value="${save.settings.sensitivity}"></div><div class="row"><div><h3>전체 화면</h3><p>브라우저 지원 시 적용</p></div><button class="secondary" data-act="fullscreen">화면 확대</button></div><div class="cards" style="margin-top:16px"><div class="card"><h3>저장 파일</h3><p>${saveFailed?'저장 실패: 파일로 보관해 주세요.':'자동 저장 활성화'}</p><button class="primary secondary" data-act="export">내보내기</button></div><div class="card"><h3>다른 기기에서 이어하기</h3><p>현재 진행을 저장 파일로 교체합니다.</p><button class="primary secondary" data-act="import">불러오기</button></div></div><button class="primary secondary" data-act="stats">내 스탯과 성장 확인</button><button class="primary secondary" data-act="help">조작 방법 보기</button><div class="stats"><div><b>${num(save.total)}</b><small>누적 채굴</small></div><div><b>${save.best}층</b><small>최고 도달</small></div><div><b>${save.trips}</b><small>귀환 횟수</small></div></div><h3 style="font-size:13px">최근 탐험 기록</h3>${save.records.slice(0,8).map(r=>`<div class="row"><div><p>${escapeText(r.text)}</p><span class="note">${escapeText(r.date)}</span></div></div>`).join('')||'<p class="note">첫 탐험 기록을 남겨보세요.</p>'}<p class="note">깊은산 채굴기 ${VERSION} / 모바일 웹<br>참고 자료: <a href="https://punkland.io/game/detail/17464" target="_blank" rel="noopener">뒷산에서 광물캐기</a>, <a href="https://play.google.com/store/apps/details?id=com.mpmaker.GoldMountain" target="_blank" rel="noopener">뒷산에서 보석캐기 공식 소개</a><br>이 게임의 그래픽과 코드는 독자 제작했습니다.</p>`)}
-function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>광산 입구에서 ${mines.length}개 광산의 해금 조건을 확인하세요. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>광맥을 모아 집중 굴착</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 집중 굴착이 ${skillGain()}%씩 충전됩니다. 100%에서 오른쪽 굴착 버튼을 누르면 주변 8칸을 한 번씩 타격합니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
+function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<div class="row"><div><h3>금빛 광석</h3><p>3칸 이상 광맥을 완성하면 주변에 금빛 원이 나타날 수 있습니다. 원이 사라지기 전에 그 광석을 누르고 채굴하면 골드를 더 받습니다. 놓쳐도 기본 보상은 그대로입니다.</p></div></div><p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>광산 입구에서 ${mines.length}개 광산의 해금 조건을 확인하세요. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>광맥을 모아 집중 굴착</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 집중 굴착이 ${skillGain()}%씩 충전됩니다. 100%에서 오른쪽 굴착 버튼을 누르면 주변 8칸을 한 번씩 타격합니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
 const mapStops=[
  ['stairs','사다리','#eac080'],
  ['relay','승강기 제어기','#7aa9fe'],
@@ -1997,7 +2078,11 @@ function exportSave(){persist();const {activeRun:omittedRun,...exportedSave}=sav
 function validRun(r){if(!r||!Number.isInteger(r.floor)||r.floor<1||r.floor>10000||r.gw!==34||r.gh!==42||!Array.isArray(r.grid)||r.grid.length!==42||!r.grid.every(row=>Array.isArray(row)&&row.length===34&&row.every(t=>t&&['air','dirt','rock','ore','stairs','charger','chest','bedrock'].includes(t.k)&&((t.k!=='ore')||(Number.isInteger(t.ore)&&t.ore>=0&&t.ore<ores.length))&&(!['ore','dirt','rock'].includes(t.k)||(Number.isFinite(t.hp)&&t.hp>0)))))return false;if(r.grid.some(row=>row.some(t=>(t.geode!==undefined&&(![1,2,3].includes(t.geode)||t.k!=='rock'||!Number.isFinite(t.max)||t.max<=0||(t.limit!==undefined&&!Number.isFinite(t.limit))))||(t.seamRoom!==undefined&&(!Number.isInteger(t.seamRoom)||t.k!=='rock'||t.seamRoom<0||t.seamRoom>=34*42)))))return false;if(!r.p||!Number.isFinite(r.p.x)||!Number.isFinite(r.p.y)||r.p.x<42||r.p.x>33*42||r.p.y<42||r.p.y>41*42||!Number.isFinite(r.energy)||r.energy<=0||r.energy>100||!Array.isArray(r.bag)||(![7,17,20,21,24,27,ores.length].includes(r.bag.length))||!r.bag.every(n=>Number.isInteger(n)&&n>=0)||!Number.isFinite(r.runMined)||r.runMined<0||!Number.isFinite(r.elapsed)||r.elapsed<0)return false;return Array.isArray(r.discovered)&&r.discovered.length===42&&r.discovered.every(row=>Array.isArray(row)&&row.length===34)&&Array.isArray(r.enemies)&&r.enemies.every(e=>Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(e.hp)&&e.hp>0)}
 function restoreRun(r){if(!validRun(r))return false;({floor,area,skillCharge,snackUntil,grid,gw,gh,p,energy,bag,runMined,elapsed,enemies,discovered}=r);descentRelay=grid.flat().find(t=>t.k==='air'&&['off','on'].includes(t.relay))||null;area=mines.some(a=>a.id===r.area)?r.area:'meadow';floorOreMined=Number.isSafeInteger(r.floorOreMined)?clamp(r.floorOreMined,0,gw*gh):grid.flat().filter(t=>t.k==='air'&&Number.isInteger(t.ore)).length;dashReadyAt=Number.isFinite(r.dashReadyAt)?clamp(r.dashReadyAt,0,elapsed+DASH_COOLDOWN):0;resetRigMotion();restoreCombo(r);runReport=normalizeRunReport(r.runReport);lanternUntil=Number.isFinite(r.lanternUntil)?clamp(r.lanternUntil,0,elapsed+45):0;snackUntil=Number.isFinite(r.snackUntil)?Math.min(r.elapsed+60,r.snackUntil):0;skillCharge=Number.isFinite(r.skillCharge)?clamp(r.skillCharge,0,100):0;bag=ores.map((_,i)=>bag[i]||0);runMilestone=level();warning=0;mode='mine';rebuildVeins();cam={x:p.x,y:p.y};return true}
 async function importSave(){const inputFile=document.createElement('input');inputFile.type='file';inputFile.accept='.json,application/json';inputFile.onchange=async()=>{try{const f=inputFile.files[0];if(!f||f.size>4000000)throw Error();const data=JSON.parse(await f.text());if(data.format!=='deepmine-backup')throw Error();const checked=validate(data.save);if(data.run!=null&&!validRun(data.run))throw Error();openSheet('importConfirm','저장 파일을 불러올까요?',`<p class="intro">현재 기기의 진행을 광부 레벨 ${1+Math.floor(Math.sqrt(checked.xp/24))}, 보유 ${num(checked.coins)}G의 저장 파일로 바꿉니다.</p><button class="primary" id="confirmImport">이 저장 파일로 이어하기</button><button class="primary secondary" data-act="settings">취소</button>`);$('confirmImport').onclick=()=>{save=checked;combo=0;comboLeft=0;feverLeft=0;effects=[];particles=[];attackClock=0;mode='town';p={x:550,y:620,face:1,angle:0};cam={x:p.x,y:p.y};bag=ores.map(()=>0);returnSummary=null;plannedDepth=null;selectedMine=mines.some(m=>m.id===save.lastMine)?save.lastMine:'meadow';if(data.run&&restoreRun(data.run))selectedMine=area;closeSheet();persist();updateUI();toast(saveFailed?'파일을 불러왔지만 기기에 저장하지 못했습니다. 원본 파일을 보관해 주세요.':'저장 파일을 불러왔습니다.')}}catch{toast('올바른 깊은산 저장 파일이 아닙니다. 현재 진행은 유지됩니다.')}};inputFile.click()}
-const panels={shop:showShop,idle:showIdle,town:showTown,stats:showStats,gear:showGear,bag:showBag,quest:showQuests,settings:showSettings};document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panels[b.dataset.panel]());$('close').onclick=dismissSheet;$('shade').addEventListener('click',e=>{if(e.target===$('shade'))closeSheet()});$('sheetBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.forge){forge(b.dataset.forge);return}
+const panels={shop:showShop,idle:showIdle,town:showTown,stats:showStats,gear:showGear,bag:showBag,quest:showQuests,settings:showSettings};document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panels[b.dataset.panel]());$('close').onclick=dismissSheet;$('shade').addEventListener('click',e=>{if(e.target===$('shade'))closeSheet()});$('sheetBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.starter==='ironpick'&&openPanel==='result'&&save.equipped.tool==='pick'&&recommendedTool()?.id==='ironpick'){
+  if(buyItem('ironpick',true)){tone('upgrade');showReturnResult()}
+  return;
+ }
+ if(b.dataset.forge){forge(b.dataset.forge);return}
 if(b.dataset.growth){growthTab=b.dataset.growth;showStats();$('sheet').scrollTop=0}if(b.dataset.gearSlot&&slots[b.dataset.gearSlot]){equipmentSlot=b.dataset.gearSlot;growthTab='equipment';showStats()}if(b.dataset.shop){shopTab=b.dataset.shop;shopSlot='all';showShop()}if(b.dataset.shopSlot){shopSlot=b.dataset.shopSlot;showShop()}if(b.dataset.stat)allocateStat(b.dataset.stat,Number(b.dataset.amount)||1);if(['all','open'].includes(b.dataset.mineFilter)){const position=$('sheet').scrollTop;mineListFilter=b.dataset.mineFilter;showMine();$('sheet').scrollTop=position;$('sheetBody').querySelector?.('[data-mine-filter="'+mineListFilter+'"]')?.focus({preventScroll:true})}if(b.dataset.mine&&mines.some(m=>m.id===b.dataset.mine)){selectedMine=b.dataset.mine;plannedDepth=null;showMine();$('minePrepHeading').focus({preventScroll:true})}if(b.dataset.depart){plannedDepth=b.dataset.depart==='entrance'?1:depthFor(selectedMine);$('floorSelect').value=plannedDepth;updateFloorPreview()}if(b.dataset.claim)claim(b.dataset.claim);if(b.dataset.survey)claimSurvey(b.dataset.survey);if(b.dataset.shipOre!==undefined)remoteSell(Number(b.dataset.shipOre));if(b.dataset.setting){save.settings[b.dataset.setting]=!save.settings[b.dataset.setting];if(b.dataset.setting==='eco')resize();persist();showSettings();tone('upgrade')}if(b.dataset.walk){const n=buildings.find(n=>n.id===b.dataset.walk);closeSheet();if(mode==='town')townPath(n.door.x,n.door.y)}const acts={forge:showForge,claimReady:()=>collectQuests(readyQuests()),cargo:showCargo,transport:showTransport,map:showMap,warehouse:upgradeWarehouse,resumeCheckpoint,enhanceTool,remoteSell,shipCart:shipMineCart,repeatClaim:claimRepeat,facility:upgradeFacility,shop:showShop,equipmentShop:showEquipmentShop,supplies:showSupplies,idle:showIdle,idleClaim:()=>claimIdle(),idleStop:()=>claimIdle(true),idleRefresh:showIdle,close:closeSheet,stats:showStats,resetStats:resetStats,gear:showGear,bag:showBag,town:showTown,quest:showQuests,settings:showSettings,help:showHelp,mine:showMine,toolOffer:showRecommendedTool,statPoints:()=>{growthTab='stats';showStats()},return:()=>{closeSheet();returnTown()},start:requestNewExpedition,replaceExpedition,leaveLoot:()=>nextFloor(true),export:exportSave,import:importSave,fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('app').requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}};if(acts[b.dataset.act])acts[b.dataset.act]()});$('sheetBody').addEventListener('input',e=>{if(e.target.id==='floorSelect')updateFloorPreview();if(e.target.id==='sensitivity'){save.settings.sensitivity=Number(e.target.value);persist()}});
 $('sheetBody').addEventListener('change',e=>{
  if(e.target.id!=='floorSelect')return;
@@ -2013,17 +2098,17 @@ function down(e){
  const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
  const camera=renderedCamera??{...cam,zoom,screenX:vw/2,screenY:vh/2};
  const tap={x:camera.x+(cx-camera.screenX)/camera.zoom,y:camera.y+(cy-camera.screenY)/camera.zoom};
- input={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,dx:0,dy:0,drag:false,tap};
+ input={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,dx:0,dy:0,drag:false,tap,pressed:glintActive()?glint:null,at:elapsed};
  try{cv.setPointerCapture(e.pointerId)}catch{}
 }
 function pointerMove(e){if(!input||input.id!==e.pointerId)return;const dx=e.clientX-input.x,dy=e.clientY-input.y;if(input.drag||Math.hypot(dx,dy)>8){input.drag=true;input.dx=dx;input.dy=dy;$('joy').style.display='block';$('joy').style.left=input.cx-48+'px';$('joy').style.top=input.cy-48+'px';const len=Math.hypot(dx,dy),s=Math.min(30,len)/(len||1);$('joy').firstElementChild.style.transform=`translate(${dx*s}px,${dy*s}px)`}}
 function up(e){
  if(!input||e.pointerId!==input.id)return;
- const {x,y,drag,tap}=input;
+ const {x,y,drag,tap,pressed,at}=input;
  input=null;$('joy').style.display='none';
  if(drag||paused||Math.hypot(e.clientX-x,e.clientY-y)>8)return;
  if(mode==='town')townPath(tap.x,tap.y);
- else pathTo(Math.floor(tap.x/T),Math.floor(tap.y/T));
+ else selectOre(Math.floor(tap.x/T),Math.floor(tap.y/T),pressed,at);
 }
 document.addEventListener('pointerdown',down,{passive:false});document.addEventListener('pointermove',pointerMove,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('lostpointercapture',e=>{if(input?.id===e.pointerId)resetInput()});cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='Escape'){if(openPanel)dismissSheet();else $('pause').click();return}if(paused)return;const k=e.key.toLowerCase();if(k===' '&&['BUTTON','A','SUMMARY'].includes(e.target.tagName))return;if(k==='shift'&&mode==='mine'&&equipItem('feet')?.dash){e.preventDefault();if(!e.repeat)beginDash();return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','e'].includes(k)){e.preventDefault();if(k===' '||k==='e'){if(!e.repeat)interact()}else{keys.add(k);route=[];goal=null}}});document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -2045,7 +2130,19 @@ function updateStreak(){
  $('streakBar').style.width=clamp(fill*100,0,100)+'%';
  $('streakLabel').textContent=fever?`피버 ${Math.ceil(feverLeft)}초${area==='opal'?' / XP 2배':''}`:`피버까지 ${next-combo}개`;
 }
-function updateUI(){updateStreak();updateDashButton();updateMiningReadout();near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?`지상 기지 / ${VERSION}`:`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=24*(lv-1)**2,xpNext=24*lv**2;$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 다음 레벨 ${num(xpNext-save.xp)} XP`;$('skill').textContent=skillCharge>=100?'집중 굴착!':`굴착 ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);updateNavCount('stats',freePoints());$('home').textContent=mode==='mine'?'마을 귀환':'마을 지도';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('autoState').textContent=save.settings.auto?'켜짐':'꺼짐';$('interact').textContent=near?.action||(mode==='town'?'광산 선택':count>=bagMax()?'가방 정리':'채굴');const ready=readyQuests().length+Number(save.total>=repeatGoal().target);updateNavCount('quest',ready);$('objectiveText').textContent=mode==='town'?(near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':!save.total?'첫 의뢰  /  광물 5개 모으기  100G':affordableHint()):`${goal?.guide?goal.guide+'까지 이동 중':floorObjective()} / ${count>=bagMax()?'가방 가득':energy<20?'배터리 부족':'가방 '+num(worth())+'G'}${feverLeft>0?' / 피버 '+Math.ceil(feverLeft)+'초':combo?' / '+(combo<10?combo+'/10':combo)+'콤보':''}`;$('contextHint').textContent=route.length?(goal?.guide?goal.guide+'까지 통로로 이동 중':'목적지로 이동 중 / 드래그하면 직접 조작'):mode==='town'?'건물을 누르면 입구까지 이동합니다.':near?.id==='stairs'?(floor>=10000?'최대 탐험 깊이입니다.':floorRemaining()?`광석 ${floorRemaining()}곳을 더 캐면 열립니다.`:relayPending()?'갱도 안쪽의 승강기 제어기를 찾으세요.':descentBatteryText()):near?.id==='relay'?'승강기 전원을 켜세요.':near?.id==='sealedCache'?'상자와 연결된 광맥을 확인하세요.':near?.id==='charger'?'필요할 때 충전석을 사용하세요.':near?.id==='cart'?'수수료 없이 일반 광물을 보낼 수 있습니다.':near?.id==='lamp'?'등불을 켜면 45초 동안 시야가 넓어집니다.':wading()?'침수 구간 / 마른 통로를 이용하면 빨라집니다.':'광석은 탭, 이동은 드래그';document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
+function fieldHint(){
+ if(mode!=='mine')return '';
+ if(glintActive())return '금빛 광석을 눌러 캐세요! +'+num(glintReward(glint.target))+'G';
+ if(near||route.length||save.owned.includes('ironpick')||save.equipped.tool!=='pick'||!runMined||energy<20||bag.reduce((a,b)=>a+b,0)>=bagMax())return '';
+ const first=quests.find(q=>q.id==='first'),tool=items.find(i=>i.id==='ironpick');
+ if(power(tool)<=power())return '';
+ if(save.total<first.goal)return '첫 의뢰 보상까지 광물 '+(first.goal-save.total)+'개';
+ const claimable=!save.claims.includes(first.id);
+ const gap=tool.cost-save.coins-worth()-(claimable?first.reward:0);
+ if(gap>0)return '강철 곡괭이까지 '+num(gap)+'G';
+ return claimable?'귀환 후 의뢰 보상으로 강철 곡괭이 구입 가능':'귀환하면 강철 곡괭이 구입 가능';
+}
+function updateUI(){updateStreak();updateDashButton();updateMiningReadout();near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?`지상 기지 / ${VERSION}`:`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=24*(lv-1)**2,xpNext=24*lv**2;$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 다음 레벨 ${num(xpNext-save.xp)} XP`;$('skill').textContent=skillCharge>=100?'집중 굴착!':`굴착 ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);updateNavCount('stats',freePoints());$('home').textContent=mode==='mine'?'마을 귀환':'마을 지도';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('autoState').textContent=save.settings.auto?'켜짐':'꺼짐';$('interact').textContent=near?.action||(mode==='town'?'광산 선택':count>=bagMax()?'가방 정리':'채굴');const ready=readyQuests().length+Number(save.total>=repeatGoal().target);updateNavCount('quest',ready);$('objectiveText').textContent=mode==='town'?(near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':!save.total?'첫 의뢰  /  광물 5개 모으기  100G':affordableHint()):`${goal?.guide?goal.guide+'까지 이동 중':floorObjective()} / ${count>=bagMax()?'가방 가득':energy<20?'배터리 부족':'가방 '+num(worth())+'G'}${feverLeft>0?' / 피버 '+Math.ceil(feverLeft)+'초':combo?' / '+(combo<10?combo+'/10':combo)+'콤보':''}`;$('contextHint').textContent=fieldHint()||(route.length?(goal?.guide?goal.guide+'까지 통로로 이동 중':'목적지로 이동 중 / 드래그하면 직접 조작'):mode==='town'?'건물을 누르면 입구까지 이동합니다.':near?.id==='stairs'?(floor>=10000?'최대 탐험 깊이입니다.':floorRemaining()?`광석 ${floorRemaining()}곳을 더 캐면 열립니다.`:relayPending()?'갱도 안쪽의 승강기 제어기를 찾으세요.':descentBatteryText()):near?.id==='relay'?'승강기 전원을 켜세요.':near?.id==='sealedCache'?'상자와 연결된 광맥을 확인하세요.':near?.id==='charger'?'필요할 때 충전석을 사용하세요.':near?.id==='cart'?'수수료 없이 일반 광물을 보낼 수 있습니다.':near?.id==='lamp'?'등불을 켜면 45초 동안 시야가 넓어집니다.':wading()?'침수 구간 / 마른 통로를 이용하면 빨라집니다.':'광석은 탭, 이동은 드래그');document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
 function rr(x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}}
 function ellipse(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
 function poly(points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -2654,6 +2751,7 @@ function pixelMineDraw(){
       oreFormationDraw(x,y,t);
       oreFractureDraw(x,y,t);
       if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
+      if(t.tagged===true)poly([[xx+32,yy+1],[xx+35,yy+8],[xx+41,yy+10],[xx+35,yy+13],[xx+32,yy+20],[xx+29,yy+13],[xx+23,yy+10],[xx+29,yy+8]],'#fff3ad','#ce8c32');
       if(t.rich)poly([[xx+32,yy+6],[xx+35,yy+10],[xx+32,yy+14],[xx+29,yy+10]],'#d7af6a');
       if(visible&&t.core&&!(goal?.tx===x&&goal?.ty===y)){rr(xx+1,yy+29,40,12,3,'#1b2934e6');label(ores[t.ore]?.name||'광석',xx+21,yy+38,'#fff2d0',9)}
      }
@@ -2921,7 +3019,7 @@ function updateMiningReadout(){
  readout.hidden=!target;
  if(!target)return;
  const {t}=target,visibleOre=t.k==='ore'&&!t.hidden;
- const name=t.geode?'거대 결정 '+t.geode+'단계':t.seamRoom?'빛나는 균열':visibleOre?ores[t.ore].name:t.k==='dirt'?'흙벽':'암반';
+ const name=visibleOre&&t.tagged?'금빛 '+ores[t.ore].name:t.geode?'거대 결정 '+t.geode+'단계':t.seamRoom?'빛나는 균열':visibleOre?ores[t.ore].name:t.k==='dirt'?'흙벽':'암반';
  const vein=visibleOre?veins.get(t.vein):null;
  const progress=t.geode&&t.limit>elapsed?' / 보너스 '+Math.ceil(t.limit-elapsed)+'초':vein?.total>1?` / 광맥 ${vein.total-vein.parts.size}/${vein.total}칸`:'';
  const max=Number.isFinite(t.max)?Math.max(t.max,t.hp):t.hp;
@@ -2956,7 +3054,7 @@ function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillSty
  const lamp=c.createRadialGradient(p.x,p.y-22,4,p.x,p.y-22,T*2.8);
  lamp.addColorStop(0,'#ffd89524');lamp.addColorStop(1,'#ffd89500');
  c.fillStyle=lamp;c.fillRect(p.x-T*3,p.y-22-T*3,T*6,T*6);
- const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.72,'#101c244d');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2);if(!paused)drawMiningTarget()}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
+ const light=c.createRadialGradient(p.x,p.y,view()*.46,p.x,p.y,view()*1.03);light.addColorStop(0,'#101c2400');light.addColorStop(.72,'#101c244d');light.addColorStop(1,'#101c24');c.fillStyle=light;c.fillRect(cam.x-vw/zoom,cam.y-vh/zoom,vw/zoom*2,vh/zoom*2);if(!paused){drawMiningTarget();drawGlint()}}c.restore();if(shake>0&&save.settings.effects){c.fillStyle=`rgba(210,110,99,${shake*.12})`;c.fillRect(0,0,vw,vh)}}
 // A tap follows only the connected seam. A drag or another tap replaces the route.
 function continueSeam(n){
  if(mode!=='mine'||!n.chain||!save.settings.auto||bag.reduce((a,b)=>a+b,0)>=bagMax())return;
@@ -3002,6 +3100,7 @@ if(mode==='mine'){comboLeft=Math.max(0,comboLeft-dt);feverLeft=Math.max(0,feverL
   }
  }
 }for(const e of enemies){e.cool=Math.max(0,e.cool-dt);const d=dist(e,p);if(d<36){if(attackClock<=0&&!dashing){attackClock=interval();miningPose={x:e.x,y:e.y,cycle:attackClock};e.hp-=power();spawnFx(e.x,e.y,'#e5b6cf',`−${power()}`);tone()}if(e.cool<=0){energy=Math.max(0,energy-.7);e.cool=1.6;shake=.6;spawnFx(p.x,p.y,'#e8b5a5','배터리 −0.7%')}}else if(d<180){const step=dt*23,dx=(p.x-e.x)/d*step,dy=(p.y-e.y)/d*step;if(!solid(e.x+dx,e.y+dy)){e.x+=dx;e.y+=dy}}}enemies=enemies.filter(e=>{if(e.hp>0)return true;const gain=20+floor*5;save.coins+=gain;save.earned+=gain;runReport.loot+=gain;save.xp+=10;spawnFx(e.x,e.y,'#f2d69b',`+${gain}G`);return false});if(energy<=0){returnTown(false);return}const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),t=tile(tx,ty);collectLooseOre(tx,ty,t);if(t?.k==='chest')collectChest(t)}
+if(mode==='mine'&&glintQueued)lightNextOre();
 syncRigMotion(dt,moved);const halfW=vw/zoom/2,halfH=vh/zoom/2;
  const targetX=mode==='town'?townCameraAxis(p.x,1100,halfW):p.x;
  const targetY=mode==='town'?townCameraAxis(p.y,1050,halfH):p.y+Math.min(T*2,halfH*.2);const ease=1-Math.exp(-dt*13);cam.x+=(targetX-cam.x)*ease;cam.y+=(targetY-cam.y)*ease;}
@@ -3010,6 +3109,7 @@ function townCameraAxis(position,size,halfView){
  return clamp(position,margin,size-margin);
 }
 function resetRigMotion(){
+ glintQueued=false;glint=null;
  locomotion.lastMove=-10;locomotion.distance=0;locomotion.blend=0;locomotion.moving=false;
  locomotion.visualPitch=motionPitch(p.angle);locomotion.rear=Math.sin(locomotion.visualPitch)<-.62;miningPose=null;recentMiningHit=null;attackClock=0;
  dash=null;dashTrail=[];effects=[];particles=[];impactRings=[];lootFlights=[];hitStop=0;lastHit.at=-10;shake=0;
