@@ -113,7 +113,13 @@
   function boots(ctx,id) {
     polygon(ctx,[[-3,-4],[2,-4],[4,-1],[5,2],[-4,2],[-4,0]],id==='dashboots'?'#477577':id==='wingboots'?'#6f829f':id==='trailboots'?'#997853':'#525667');
     box(ctx,-3,1,7,1,'#b0b6a6');
-    if(id==='springboots'){
+    if(id==='riftstep'||id==='sunstep'){
+      const trim=id==='sunstep'?'#ffd578':'#60ebdb';
+      box(ctx,-4,-4,6,5,'#2a4865');
+      box(ctx,-4,1,9,1,trim);
+      polygon(ctx,[[-3,-5],[0,-3],[-2,0],[-5,-3]],trim);
+      if(id==='sunstep')box(ctx,2,-1,3,2,'#f6ab53');
+    }else if(id==='springboots'){
       box(ctx,-6,-4,5,4,'#4679ae');
       box(ctx,-6,-3,4,1,'#c1ebff');
       box(ctx,-4,1,8,1,'#74cfff');
@@ -174,14 +180,16 @@
     const angle=state.angle||0,phase=(state.distance||0)*Math.PI*2/49;
     const weight=Math.max(0,Math.min(1,state.blend||0));
     const axis=Math.abs(Math.cos(angle)),depth=Math.sin(angle);
+    const planted=state.working?1-weight:0;
+    const vertical=Math.abs(depth);
     const dash=!!state.dashing;
     const feet=[-1,1].map(side=>{
       const step=Math.sin(phase)*side*weight;
       const lift=Math.max(0,Math.cos(phase)*side)*weight;
       return {
-        hip:side*4.8,
-        x:dash?(side<0?-13:2):side*5.1+step*(2+axis*4),
-        y:dash?(side<0?-1:-5):side*.8+step*depth*3-lift*2.6
+        hip:side*4.8,tilt:dash?-.15:lift*(.16+.17*axis),
+        x:dash?(side<0?-13:2):side*(5.1+planted*1.75)+step*(.5+axis*5.5),
+        y:dash?(side<0?-1:-5):side*(.8+depth*planted*1.8)+step*depth*3.6-lift*(2.6+vertical*.9)
       };
     });
     const beat=Math.max(0,Math.min(1,state.attackPhase||0));
@@ -197,13 +205,15 @@
     const arc=drill?.06:heavy?1.12:.96;
     const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-wind*arc:1.04+Math.sin(phase)*weight*.13;
     const reach=state.working?12+vibration*1.45+contact*(heavy?4:2)-wind*(drill?1:4):dash?5:5+Math.sin(phase)*weight*.5;
-    const shoulder={x:8-wind*1.8,y:-22-wind*2.1+contact*1.2};
+    const swing=Math.sin(phase)*weight;
+    const shoulder={x:8-wind*1.8-vertical*2.3,y:-22-wind*2.1+contact*1.2+depth*1.5};
+    const elbow={x:shoulder.x-3.4-swing*2.2,y:shoulder.y+4.6+weight};
     const grip={
       x:shoulder.x+Math.cos(angleToTool)*reach,
       y:shoulder.y+Math.sin(angleToTool)*reach
     };
     return {
-      feet,shoulder,grip,angleToTool,fall,drill,vibration,
+      feet,shoulder,elbow,grip,angleToTool,fall,drill,vibration,
       packBob:Math.sin(phase*2-.7)*weight*.85,
       brace:contact*(heavy?2.5:1.3)-wind,
 
@@ -220,7 +230,7 @@
     ctx.lineWidth=1.1;ctx.lineJoin='round';
     for(const foot of motion.feet.slice().sort((a,b)=>a.y-b.y)){
       polygon(ctx,[[foot.hip-3,-11],[foot.hip+3,-11],[foot.x+2.8,foot.y-3.3],[foot.x-2.6,foot.y-3]],jacket);
-      at(foot.x,foot.y,()=>boots(ctx,gear.feet));
+      at(foot.x,foot.y,()=>{ctx.rotate(foot.tilt);boots(ctx,gear.feet)});
     }
     // Anchor the boots while the miner absorbs the impact through the knees.
     ctx.translate(0,motion.brace);
@@ -245,6 +255,11 @@
     const {shoulder,grip,angleToTool}=motion;
     const armDx=grip.x-shoulder.x,armDy=grip.y-shoulder.y;
     const aim=Math.atan2(armDy,armDx),length=Math.hypot(armDx,armDy);
+    if(!state.working&&!state.dashing){
+      const {elbow}=motion;
+      polygon(ctx,[[shoulder.x-2,shoulder.y],[shoulder.x+2,shoulder.y],[elbow.x+2,elbow.y+1],[elbow.x-2,elbow.y]],jacket);
+      polygon(ctx,[[elbow.x-2,elbow.y],[elbow.x+1,elbow.y-2],[grip.x+1,grip.y-1],[grip.x,grip.y+2]],'#b38963');
+    }
     if(state.working||state.dashing){
       at(shoulder.x,shoulder.y,()=>{
         ctx.rotate(aim);
@@ -269,6 +284,10 @@
       }
       ctx.restore();
       spot(ctx,0,0,gear.hands?3.2:2.1,gear.hands?2.8:1.8,gear.hands==='riggloves'?'#937f64':gear.hands==='gripgloves'?'#756989':gear.hands?'#778b8e':'#ab7e56',ink);
+      if(gear.hands==='riftgrip'||gear.hands==='sungrip'){
+        polygon(ctx,[[0,-4],[4,0],[0,4],[-4,0]],gear.hands==='sungrip'?'#ffbb65':'#55dcca');
+        box(ctx,-1,-2,2,4,'#fff4c4');
+      }
       if(gear.hands==='pulsegloves')box(ctx,-3,-2,5,4,'#4ebfc6');
       if(gear.hands)box(ctx,-2,-2,3,1,'#acbcbb');
     });

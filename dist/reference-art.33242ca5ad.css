@@ -604,3 +604,39 @@ nav button .badge[hidden] { display: none; }
 .landscape[data-region=frost] .summit {
   background:linear-gradient(#effcff 0 28%,#567b91 29%);opacity:.92;
 }
+
+/* Crystal workshop */
+#sheet .forge-info,#sheet .forge-piece,#sheet .forge-loot {
+  margin:8px 0 12px; padding:14px; border:1px solid #44615f; border-radius:12px;
+  background:linear-gradient(140deg,#203c3a,#182c32); color:#fff3d6;
+}
+#sheet .forge-info h3,#sheet .forge-piece h3 {margin:0;font-size:17px;color:#fff4d5}
+#sheet .forge-stock {display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:10px;color:#99efda;font-size:14px}
+#sheet .forge-info p,#sheet .forge-piece p,#sheet .local-rank,#sheet .chamber-tip {
+  color:#d2e4de;font-size:13px;line-height:1.55;word-break:keep-all;margin:8px 0;
+}
+#sheet .forge-info strong,#sheet .local-rank,#sheet .chamber-tip {font-size:13px;color:#9eefd7}
+#sheet .forge-piece {background:#203139;border-color:#3b5157}
+#sheet .forge-piece.worn {border-color:#82d4bf}
+#sheet .forge-piece header,#sheet .forge-loot {display:flex;gap:12px;align-items:center}
+#sheet .forge-piece header {position:static;background:none;padding:0;border:0;justify-content:flex-start}
+#sheet .forge-piece header small {color:#91dccc;font-size:12px}
+#sheet .forge-piece .item-icon {height:48px;width:48px}
+#sheet .forge-piece .comparison {color:#96dfca}
+#sheet .forge-loot {justify-content:space-between;font-size:13px;flex-wrap:wrap}
+#sheet .forge-price {font-size:14px;font-weight:bold;color:#ffd88e;margin:10px 0}
+#sheet .forge-piece button {width:100%;min-height:46px}
+#sheet .forge-piece button:not(:disabled) {color:#15362e;background:#99e0c8}
+#sheet .forge-loot button {min-height:44px}
+#sheet .tabs button[data-growth] {min-width:0;white-space:nowrap;padding-inline:3px}
+
+#sheet .forge-piece .forge-gap {color:#ffc3a2;margin:4px 0 10px}
+
+#sheet .less {border-top:1px solid #425954;margin-top:8px;color:#cee2dc;font-size:14px;line-height:1.55}
+#sheet .less summary {cursor:pointer;padding:14px 2px;min-height:48px;font-weight:700;color:#e6eddc}
+#sheet .less summary::marker {color:#95d9bd}
+#sheet .quick-return {display:grid;gap:8px;margin:12px 0}
+#sheet .quick-return button {width:100%;min-height:48px;margin:0}
+#sheet .next-step {color:#f1d49d;text-align:center;font-size:14px;margin:0 0 6px}
+#sheet .forge-stock {margin:0}
+#sheet .forge-info p {margin:5px 0}

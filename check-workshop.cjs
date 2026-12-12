@@ -1,0 +1,115 @@
+const fs=require('fs'),vm=require('vm');
+let harness=fs.readFileSync('check-game.cjs','utf8').split('g.closeSheet();assert.equal')[0];
+harness=harness.replace("fs.readFileSync('dist/game.js','utf8')","fs.readFileSync('dist/game.js','utf8').replace('window.__deepmine=', 'window.__testEval=code=>eval(code);window.__deepmine=')");
+harness+=';('+testWorkshop.toString()+')({box,g,el,run,store,assert});';
+vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});
+function testWorkshop({box,g,el,run,store,assert}){
+ const ev=box.window.__testEval;
+ g.closeSheet();
+ assert(g.start(1));g.closeSheet();
+ const fork=`p={...center(17,3),angle:1.5,face:1};route=[];goal=null;attackClock=0;bag=ores.map(()=>0);
+   for(let y=1;y<=8;y++)for(let x=13;x<=21;x++){grid[y][x]={k:'air',v:0};discovered[y][x]=1}
+   for(const [x,y] of [[17,5],[17,6],[16,6],[18,6]])grid[y][x]={k:'ore',ore:0,hp:1,max:1,vein:'branch',veinTotal:4,hidden:y===6,v:0};
+   rebuildVeins();`;
+ ev(fork+"save.settings.auto=true;pathTo(17,5)");
+ run(4);
+ assert.equal(ev("veins.has('branch')"),false,'one tap follows the exposed fork');
+ assert.equal(ev("runReport.veinsCleared"),1);
+ ev(fork+"save.settings.auto=false;pathTo(17,5)");
+ run(3);
+ assert.equal(ev("veins.get('branch').parts.size"),3,'manual mode stops at tapped tile');
+ ev(fork+"save.settings.auto=true;bag[0]=bagMax()-1;pathTo(17,5)");
+ run(2.5);
+ assert.equal(ev("veins.get('branch').parts.size"),3,'no chain after filling bag');
+ g.returnTown();
+ assert(el('sheetBody').innerHTML.indexOf('이어가기')<el('sheetBody').innerHTML.indexOf('이번 탐험에서 얻은 것'));
+ g.closeSheet();
+ console.log('PASS single tap on a forked seam, manual stop, full bag stop and concise report');
+ const maps=ev(`(()=>{
+   let count=0;
+   for(const mine of mines)for(const depth of [1,2,3,5,10,25]){
+    area=mine.id;floor=depth;generate(depth);
+    const cells=grid.flat();
+    const walls=cells.filter(t=>t.seamRoom);
+    if(walls.length!==(depth===1?0:15)||walls.some(t=>t.k!=='rock'||t.vein||t.relay)
+      ||cells.filter(t=>t.k==='stairs').length!==1||
+      cells.filter(t=>t.relay).length!==(depth>=3?1:0))throw Error(area+' '+depth+' '+walls.length);
+    count++;
+   }
+   return count;
+ })()`);
+ assert.equal(maps,114);
+ console.log('PASS 114 floors, hidden rooms do not replace fixed obstacles or descents');
+ ev("mode='town';area='meadow';save.coins=20000;save.shards=38;save.hearts=8;showForge()");
+ assert(el('sheetBody').innerHTML.includes('여명 결정 장화'));
+ assert(!g.buyItem('riftgrip'));
+ assert(!ev("forge('sungrip')"),'requires original equipment');
+ assert(ev("forge('riftgrip')"));
+ assert(!ev("forge('riftgrip')"));
+ assert(ev("forge('riftstep')"));
+ assert.equal(ev("crystalSet()"),1);
+ assert.equal(ev("save.shards"),28);
+ assert.equal(ev("skillGain()"),16);
+ assert.equal(ev("save.coins"),19060);
+ ev("mode='mine';attackClock=0;p=center(17,3);grid[4][17]={k:'rock',hp:100,max:100};skillCharge=0;digOne(17,4,false,2)");
+ assert.equal(g.state().skillCharge,20);
+ assert(!ev("forge('sungrip')"));
+ ev("mode='town'");
+ assert(ev("forge('sungrip')"));
+ assert.equal(ev("crystalSet()"),1);
+ assert(ev("forge('sunstep')"));
+ assert.equal(ev("save.shards+save.hearts"),0);
+ assert.equal(ev("save.coins"),7960);
+ assert.equal(ev("crystalSet()"),2);
+ assert(ev("save.owned.includes('riftgrip')"));
+ ev("save=validate(JSON.parse(JSON.stringify(save)))");
+ assert.equal(ev("crystalSet()"),2);
+ ev("mode='mine';attackClock=0;digOne(17,4,false,2)");
+ assert.equal(g.state().skillCharge,55);
+ console.log('PASS crafting, evolution, set impact, resource costs, reload and inventory guards');
+ ev("area='meadow';selectedMine=area;floor=5;save.unlocked=5;save.best=5;save.mineDepth.meadow=5;elapsed=75;generate(5);runReport=freshRunReport();energy=100;bag=ores.map(()=>0);save.settings.auto=false;enemies=[];paused=false");
+ const key=ev("grid.flat().find(t=>t.seamRoom).seamRoom");
+ const x=key%34,y=Math.floor(key/34);
+ ev("p=center("+(x-3)+","+y+");reveal();attackClock=0;tile("+(x-2)+","+y+").hp=1;digOne("+(x-2)+","+y+")");
+ assert.equal(ev('grid.flat().filter(t=>t.seamRoom).length'),0);
+ const t='tile('+x+','+y+')';
+ const strike=()=>ev("p=center("+(x-1)+","+y+");attackClock=0;"+t+".hp=1;digOne("+x+","+y+")");
+ assert.equal(ev(t+".geode"),1);
+ ev("drawCrystalRoom("+x+","+y+","+t+")");
+ strike();
+ assert.equal(ev(t+".geode"),2);
+ ev("elapsed+=3;persist()");
+ assert(ev("restoreRun(JSON.parse(localStorage.getItem(KEY)).activeRun)"));
+ assert.equal(ev(t+".limit-elapsed"),9);
+ g.returnTown();
+ assert(ev("resumeCheckpoint()"));g.closeSheet();
+ assert.equal(ev(t+".limit-elapsed"),9);
+ strike();assert.equal(ev(t+".geode"),3);
+ const slow=ev('JSON.stringify(currentRun())');
+ strike();assert.equal(ev(t+".k"),'air');
+ assert.equal(ev("save.hearts"),3);
+ assert.equal(ev("save.shards"),2);
+ ev("persist();restoreRun(JSON.parse(localStorage.getItem(KEY)).activeRun)");
+ assert(g.state().feverLeft>0,'crystal fever survives a reload before any ore is collected');
+ assert(!ev("digOne("+x+","+y+")"));
+ assert.equal(ev("save.hearts"),3);
+ assert(ev("restoreRun("+slow+")"));
+ ev("elapsed+=13");strike();
+ assert.equal(ev("save.hearts"),5);
+ console.log('PASS three-stage crystal, genuine time remaining after reload and return, timeout, exact rewards');
+ ev("area='salt';floor=1;runReport=freshRunReport();bag=ores.map(()=>0);save.veinSkills={};save.shards=0");
+ for(let pass=1;pass<=3;pass++){
+  ev("generate(1);const line=veins.get('salt-survey:13');for(const key of Array.from(line.parts)){const [x,y]=key.split(',').map(Number);breakVeinPart(x,y,tile(x,y));breakVeinPart(x,y,tile(x,y))}");
+ }
+ assert.equal(ev("save.shards"),3);
+ assert.equal(ev("localRank('salt')"),1);
+ assert.equal(ev("localRank('meadow')"),0);
+ assert(Math.abs(ev("const inSalt=bonusChance();area='meadow';inSalt-bonusChance()")-.02)<1e-6);
+ ev("save.veinSkills.salt=25;area='salt'");
+ assert.equal(ev("localRank('salt')"),3);
+ ev("mode='town';save=validate(JSON.parse(JSON.stringify(save)));save.settings.eco=true;resize();closeSheet()");
+ assert.equal(ev("save.veinSkills.salt"),25);
+ assert.equal(ev("dpr"),1.25);
+ run(.35);
+ console.log('PASS per-region mastery, single payout and reduced canvas resolution');
+}
