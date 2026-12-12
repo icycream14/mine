@@ -101,12 +101,21 @@
     const bodyWidth=width*bodyHeight/visibleHeight;
     equipment.backdrop(ctx,state);
     ctx.save();
-    ctx.translate(state.x,state.y+7+motion.bob);
+    ctx.translate(state.x,state.y+7);
     ctx.scale(state.face<0?-1:1,1);
-    ctx.rotate(motion.lean);
+
     ctx.imageSmoothingEnabled=true;
     equipment.layer(ctx,rear,motion,state,()=>{
+      // Follow the painted jawline so the original static sleeves and hands
+      // never overlap the articulated body. Both views use the same scale.
+      const jaw=rear?[[1,.30],[.89,.39],[.70,.475],[.28,.493],[0,.445]]:
+                     [[1,.375],[.88,.447],[.73,.505],[.52,.532],[.29,.493],[0,.42]];
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(-bodyWidth/2,-45);ctx.lineTo(bodyWidth/2,-45);
+      for(const [x,y] of jaw)ctx.lineTo((x-.5)*bodyWidth,-45+y*height*bodyHeight/visibleHeight);
+      ctx.closePath();ctx.clip();
       ctx.drawImage(sprite.image,left,top,width,visibleHeight,-bodyWidth/2,-bodyHeight-8,bodyWidth,bodyHeight);
+      ctx.restore();
     });
     ctx.restore();
     return true;

@@ -29,10 +29,21 @@ for(const img of fittedImages){assert(fs.existsSync('dist/'+img.src));if(img.onl
 assert(!fittedImages.some(img=>/\/(walk|mine)\.png$/.test(img.src)),'walk and impact keep the body asset stable');
 const motion=fittedWindow.DeepmineEquipmentArt;
 const still=motion.gait({blend:0,distance:0,angle:0});
-const step=motion.gait({blend:1,distance:12.25,angle:0});
+const step=motion.gait({blend:1,distance:7,angle:0});
 assert(Math.abs(step.feet[0].x-still.feet[0].x)>4);
 assert(Math.abs(step.feet[1].x-still.feet[1].x)>4);
-assert(Math.abs(step.feet[0].x+step.feet[1].x)<.0001,'stride offsets oppose each other');
+assert(step.feet[0].x<still.feet[0].x&&step.feet[1].x>still.feet[1].x,'stride offsets oppose each other');
+for(const angle of [0,Math.PI/2,-Math.PI/2,.7]){
+ const sample=d=>motion.gait({angle,blend:1,distance:d}).feet[0];
+ const a=sample(1),b=sample(2);
+ assert(a.stance&&b.stance);
+ assert(Math.abs(b.x-a.x+Math.abs(Math.cos(angle)))<1e-9);
+ assert(Math.abs(b.y-a.y+Math.sin(angle))<1e-9);
+}
+for(const aim of [-2.9,-1,.6,2.9])for(const attackPhase of [0,.2,.6,.9]){
+ const {shoulder,elbow,grip}=motion.gait({working:true,aim,attackPhase,tool:{icon:'hammer'}});
+ for(const [a,b] of [[shoulder,elbow],[elbow,grip]])assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-8.1)<1e-8);
+}
 assert(motion.gait({dashing:true}).lean>step.lean);
 const frontFrames=[];
 const fittedCtx=new Proxy({drawImage(...args){frontFrames.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});

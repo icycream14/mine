@@ -177,19 +177,21 @@
   }
 
   function gait(state) {
-    const angle=state.angle||0,phase=(state.distance||0)*Math.PI*2/49;
-    const weight=Math.max(0,Math.min(1,state.blend||0));
-    const axis=Math.abs(Math.cos(angle)),depth=Math.sin(angle);
-    const planted=state.working?1-weight:0;
-    const vertical=Math.abs(depth);
-    const dash=!!state.dashing;
+    const angle=state.angle||0,cycle=(state.distance||0)/54;
+    const phase=cycle*2*Math.PI,weight=Math.max(0,Math.min(1,state.blend||0));
+    const axis=Math.abs(Math.cos(angle)),depth=Math.sin(angle),vertical=Math.abs(depth);
+    const planted=state.working?1-weight:0,dash=!!state.dashing;
     const feet=[-1,1].map(side=>{
-      const step=Math.sin(phase)*side*weight;
-      const lift=Math.max(0,Math.cos(phase)*side)*weight;
+      const support=.34,t=(cycle+support/2+(side<0?0:.5))%1,stance=t<support;
+      const u=stance?t/support:(t-support)/(1-support);
+      // During support the ankle moves back one world unit per unit travelled.
+      const span=54*support;
+      const travel=(stance?span*(.5-u):span*(u-.5)-54*Math.sin(u*2*Math.PI)/(2*Math.PI))*weight;
+      const lift=stance?0:Math.sin(u*Math.PI)**2*4*weight;
       return {
-        hip:side*4.8,tilt:dash?-.15:lift*(.16+.17*axis),
-        x:dash?(side<0?-13:2):side*(5.1+planted*1.75)+step*(.5+axis*5.5),
-        y:dash?(side<0?-1:-5):side*(.8+depth*planted*1.8)+step*depth*3.6-lift*(2.6+vertical*.9)
+        hip:side*4.8,tilt:dash?-.15:lift*.045,stance,lift,
+        x:dash?(side<0?-13:2):side*(5.1+planted*1.45)+travel*axis,
+        y:dash?(side<0?-1:-5):side*.75+travel*depth-lift
       };
     });
     const beat=Math.max(0,Math.min(1,state.attackPhase||0));
@@ -203,17 +205,23 @@
     const vibration=drill&&state.working?Math.sin(beat*Math.PI*8):0;
     const contact=state.working?Math.max(0,1-beat/.23):0;
     const arc=drill?.06:heavy?1.12:.96;
-    const angleToTool=state.working?(Number.isFinite(state.aim)?state.aim:0)-wind*arc:1.04+Math.sin(phase)*weight*.13;
-    const reach=state.working?12+vibration*1.45+contact*(heavy?4:2)-wind*(drill?1:4):dash?5:5+Math.sin(phase)*weight*.5;
-    const swing=Math.sin(phase)*weight;
-    const shoulder={x:8-wind*1.8-vertical*2.3,y:-22-wind*2.1+contact*1.2+depth*1.5};
-    const elbow={x:shoulder.x-3.4-swing*2.2,y:shoulder.y+4.6+weight};
+    const carry=.98+Math.sin(phase)*weight*.14;
+    const targetAim=Number.isFinite(state.aim)?state.aim:0;
+    const release=state.working?1:(state.release||0);
+    const delta=targetAim-wind*arc-carry;
+    const angleToTool=carry+Math.atan2(Math.sin(delta),Math.cos(delta))*release;
+    const reach=6+(6+vibration*1.15+contact*(heavy?3:1.8)-wind*(drill?1:3))*release;
+    const shoulder={x:5.8-wind-vertical*1.6,y:-21-wind*1.7+depth*.9};
     const grip={
       x:shoulder.x+Math.cos(angleToTool)*reach,
       y:shoulder.y+Math.sin(angleToTool)*reach
     };
+    // Equal-length links meet at the elbow; the palm remains on the handle.
+    const bend=Math.sqrt(Math.max(0,8.1**2-(reach/2)**2));
+    const elbow={x:(shoulder.x+grip.x)/2-Math.sin(angleToTool)*bend,
+                 y:(shoulder.y+grip.y)/2+Math.cos(angleToTool)*bend};
     return {
-      feet,shoulder,elbow,grip,angleToTool,fall,drill,vibration,
+      feet,shoulder,elbow,grip,angleToTool,fall,drill,vibration,armSwing:Math.sin(phase)*weight,
       packBob:Math.sin(phase*2-.7)*weight*.85,
       brace:contact*(heavy?2.5:1.3)-wind,
 
@@ -223,20 +231,40 @@
   }
 
   function layer(ctx, rear, motion, state, body) {
-    const gear=state.gear||{},jacket=state.skin==='robot'?'#537e82':'#8b693f';
-    const at=(x,y,draw)=>{
-      ctx.save();ctx.translate(x,y);draw();ctx.restore();
-    };
+    const gear=state.gear||{},cloth=(textiles[state.skin]||textiles.basic).jacket;
+    const dye=(factor)=>'rgb('+cloth.map((v,i)=>Math.round(v*factor*(state.underground?[.88,.94,.96][i]:1))).join(',')+')';
+    const jacket=dye(.92),shade=dye(.66),light=dye(1.17);
+    const at=(x,y,draw)=>{ctx.save();ctx.translate(x,y);draw();ctx.restore()};
+    function limb(a,b,width,fill){
+      ctx.lineCap='round';
+      for(const [w,color] of [[width+1.7,ink],[width,fill]]){
+        ctx.lineWidth=w;ctx.strokeStyle=color;ctx.beginPath();
+        ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      }
+      ctx.lineWidth=1.1;
+    }
     ctx.lineWidth=1.1;ctx.lineJoin='round';
     for(const foot of motion.feet.slice().sort((a,b)=>a.y-b.y)){
-      polygon(ctx,[[foot.hip-3,-11],[foot.hip+3,-11],[foot.x+2.8,foot.y-3.3],[foot.x-2.6,foot.y-3]],jacket);
+      const knee={x:(foot.hip+foot.x)/2+foot.lift*.55,y:foot.y*.45-6};
+      limb({x:foot.hip,y:-10+motion.brace+motion.bob},knee,4.7,'#54535a');
+      limb(knee,{x:foot.x,y:foot.y-2},4.3,'#49454c');
       at(foot.x,foot.y,()=>{ctx.rotate(foot.tilt);boots(ctx,gear.feet)});
     }
-    // Anchor the boots while the miner absorbs the impact through the knees.
-    ctx.translate(0,motion.brace);
-    if(!rear)at(-10,-17+motion.packBob,()=>pack(ctx,gear.pack,false));
+    ctx.translate(0,motion.brace+motion.bob-10);
+    ctx.rotate(motion.lean);ctx.translate(0,10);
+    const sway=motion.armSwing;
+    const farHand={x:-7-sway*2+(state.working?3:0),y:-12+Math.abs(sway)*.8};
+    limb({x:-5.8,y:-21},farHand,4.1,shade);
+    spot(ctx,farHand.x,farHand.y,2.5,2.7,'#b1825e',ink);
+    if(!rear)at(-8,-16+motion.packBob,()=>pack(ctx,gear.pack,false));
+    polygon(ctx,[[-6,-24],[3,-25],[7,-22],[8,-13],[6,-9],[-5,-9],[-8,-12]],jacket);
+    polygon(ctx,[[-6,-22],[-3,-23],[-3,-13],[-6,-12]],shade,null);
+    polygon(ctx,[[-3,-23],[1,-24],[5,-22],[2,-19]],light,null);
+    polygon(ctx,[[-7,-13],[7,-14],[7,-11],[-6,-10]],'#574b43');
+    if(!rear){box(ctx,2,-14,3,3,'#b9a485');box(ctx,-4,-20,1.5,6,light)}
+    else polygon(ctx,[[-5,-24],[-2,-24],[5,-13],[3,-12]],'#72583e');
     body();
-    if(rear)at(0,-17+motion.packBob,()=>pack(ctx,gear.pack,true));
+    if(rear)at(-2,-17+motion.packBob,()=>pack(ctx,gear.pack,true));
     at(-6,-22,()=>{
       if(state.skin==='mole'||state.skin==='granite'){
         polygon(ctx,[[-3,-3],[3,-2],[4,2],[-3,2]],'#687785');
@@ -249,24 +277,12 @@
       }
     });
     at(rear?3:6,-34,()=>skinDetail(ctx,state.skin,rear));
-    at(13,-38,()=>lamp(ctx,gear.head,rear));
+    at(rear?11:8,-38,()=>lamp(ctx,gear.head,rear));
     at(3,-13,()=>attachments(ctx,gear));
-    if(rear&&!state.working&&!state.dashing)return;
-    const {shoulder,grip,angleToTool}=motion;
-    const armDx=grip.x-shoulder.x,armDy=grip.y-shoulder.y;
-    const aim=Math.atan2(armDy,armDx),length=Math.hypot(armDx,armDy);
-    if(!state.working&&!state.dashing){
-      const {elbow}=motion;
-      polygon(ctx,[[shoulder.x-2,shoulder.y],[shoulder.x+2,shoulder.y],[elbow.x+2,elbow.y+1],[elbow.x-2,elbow.y]],jacket);
-      polygon(ctx,[[elbow.x-2,elbow.y],[elbow.x+1,elbow.y-2],[grip.x+1,grip.y-1],[grip.x,grip.y+2]],'#b38963');
-    }
-    if(state.working||state.dashing){
-      at(shoulder.x,shoulder.y,()=>{
-        ctx.rotate(aim);
-        polygon(ctx,[[-2,-2.7],[length*.55,-2.5],[length*.65,2.2],[-2,2.7]],jacket);
-        polygon(ctx,[[length*.53,-2.2],[length+.5,-1.6],[length+.5,1.5],[length*.56,2.1]],'#b38963');
-      });
-    }
+    const {shoulder,elbow,grip,angleToTool}=motion;
+    const aim=angleToTool,length=Math.hypot(grip.x-shoulder.x,grip.y-shoulder.y);
+    limb(shoulder,elbow,4.9,jacket);
+    limb(elbow,grip,3.5,state.skin==='robot'?'#80959a':'#bf9069');
     if(state.effects&&state.working&&!motion.drill&&motion.fall>.38){
       ctx.save();ctx.translate(shoulder.x,shoulder.y);
       ctx.strokeStyle=state.tool?.id==='firepick'?'#ffd188b0':'#f5e8c681';
@@ -277,7 +293,7 @@
     at(grip.x,grip.y,()=>{
       ctx.save();
       ctx.rotate(angleToTool);
-      if(!state.working)ctx.scale(.64,.64);
+      ctx.scale(.82,.82);
       tool(ctx,state.tool?.id);
       if(state.effects&&state.working&&motion.drill&&state.tool?.id!=='laser'){
         for(let i=0;i<3;i++)box(ctx,13+i*2.6+motion.vibration,-2+i*.4,1,4-i*.8,'#e2e9db');

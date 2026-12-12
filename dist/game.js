@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.18.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.19.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -498,7 +498,7 @@ function tile(x,y){return grid[y]?.[x]}
 function walkableTile(t){return ['air','stairs','chest','charger'].includes(t?.k)}
 function center(x,y){return{x:(x+.5)*T,y:(y+.5)*T}}function solid(x,y){if(mode==='town'){if(x<38||x>1062||y<50||y>1010)return true;return buildings.some(b=>x>b.x-9&&x<b.x+b.w+9&&y>b.y+18&&y<b.y+b.h+9)}const tx=Math.floor(x/T),ty=Math.floor(y/T),t=tile(tx,ty);return !walkableTile(t)}
 function canStand(x,y){const r=10;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)}
-const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualPitch:0,rear:false};let miningPose=null,recentMiningHit=null;
+const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualPitch:0,rear:false};let releasedPose=null,releaseLeft=0,miningPose=null,recentMiningHit=null;
 function motionPitch(angle){return Math.asin(Math.sin(angle||0))}
 function trackMovement(oldX,oldY){
  const movedX=p.x-oldX,movedY=p.y-oldY,travelled=Math.hypot(movedX,movedY);
@@ -2533,18 +2533,23 @@ function oreFormationDraw(x,y,t){
  c.translate((x+.5)*T,(y+.5)*T+2);c.scale(scale,scale);
  c.lineJoin='round';
  const side=(x+y*3)%2?1:-1;
+ const offset=(x*7+y*11+t.ore)%5-2;
+ c.translate(offset,0);
  ellipse(0,9,18,6,'#111928a6');
  poly(art.points[0],color,'#152131');
  poly(art.points[1],'#16213755');
  poly(art.points[2],'#fff4d078');
  for(const face of specimenFaces[art.name]||[])poly(face[2],face[1]);
+ // A broken lip of the host rock partially buries the mineral at its base.
+ const lip=cavePalettes[area]||cavePalettes.meadow;
  c.scale(side,1);
- poly([[-19,9],[-15,4],[-10,6],[-9,12],[-16,13]],color,'#172231');
- poly([[-17,8],[-15,5],[-11,6],[-14,8]],'#fff3cecc');
- c.fillStyle=color;c.fillRect(13,10,4,3);c.fillRect(16,6,2,2);
+ poly([[-18,10],[-13,7],[-9,9],[-5,8],[0,12],[7,10],[12,12],[16,10],[13,14],[-12,15]],lip[0]);
+ poly([[-17,10],[-13,7],[-9,9],[-13,9]],lip[2]);
+ poly([[4,12],[8,9],[11,10],[8,12]],color);
  if(t.rich||t.core){
-  const glint=save.settings.effects?2.5+1.6*Math.sin(clock*4+x+y):3;
-  c.fillStyle='#fff2bf';c.fillRect(5,-9-glint,1.6,glint*2);c.fillRect(6-glint,-10,glint*2,1.6);
+  const shimmer=save.settings.effects?Math.max(0,Math.sin(clock*2.4+x*2+y*3))**6:.35;
+  c.globalAlpha=.35+shimmer*.65;
+  poly([[4,-9],[6,-10-shimmer*2],[7,-10],[5,-8]],'#fff1c9');
  }
  c.restore();
  return art.name;
@@ -2727,6 +2732,30 @@ function drawCrystalRoom(x,y,t){
  }
  c.restore();
 }
+function drawStoneBeetle(e){
+ const pace=(e.travel||0)*Math.PI/9,angle=e.heading||0;
+ const pal=cavePalettes[area]||cavePalettes.meadow;
+ ellipse(e.x,e.y+7,13,4,'#0a121c75');
+ c.save();c.translate(e.x,e.y);c.scale(1,.84);c.rotate(angle);
+ for(const side of [-1,1]){
+  for(let i=0;i<3;i++){
+   const x=-6+i*6;
+   const stride=e.stepping?Math.sin(pace+(i+(side+1)/2)*Math.PI)*2.1:0;
+   c.strokeStyle='#242b34';c.lineWidth=2.6;c.lineCap='round';c.beginPath();
+   c.moveTo(x,side*4);c.lineTo(x-1,side*9);c.lineTo(x+stride-3,side*12);c.stroke();
+  }
+ }
+ const recoil=e.impact?Math.max(0,1-(elapsed-e.impact)/.16):0;
+ c.translate(-recoil*2,0);
+ poly([[4,-5],[12,-5],[15,-2],[14,4],[8,6],[4,3]],'#41424a','#232735');
+ for(const side of [-1,1])ellipse(12,side*3,1.7,1.3,'#edb675');
+ poly([[-13,-1],[-10,-7],[-3,-10],[5,-8],[9,-4],[8,5],[2,9],[-8,7]],pal[1],'#242a32');
+ poly([[-11,-3],[-6,-7],[-1,-8],[4,-6],[-1,-4]],pal[2]);
+ poly([[-11,0],[-1,-2],[7,0],[5,3],[-4,2]],'#242b37');
+ poly([[-6,4],[4,5],[1,7],[-5,6]],pal[0]);
+ c.restore();
+ if(e.hp<e.max){rr(e.x-13,e.y-19,26,3,1,'#352638');rr(e.x-13,e.y-19,26*Math.max(0,e.hp/e.max),3,1,'#d98b8e')}
+}
 function pixelMineDraw(){
  const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));
  c.fillStyle='#222e3d';c.fillRect(0,0,gw*T,gh*T);
@@ -2770,7 +2799,7 @@ function pixelMineDraw(){
    if(looseOreCount(t))drawLooseOre(t,xx+T/2,yy+T/2,visible);
  }
  driftingLights(x0,y0,x1,y1);
- for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+10,16,5,'#090f174d');landscapeDetail(e.x,e.y,'rock',1.3);rr(e.x-8,e.y-12,17,8,2,'#b44d51');if(e.hp<e.max){rr(e.x-15,e.y-27,30,4,2,'#352638');rr(e.x-15,e.y-27,30*Math.max(0,e.hp/e.max),4,2,'#d98b8e')}}
+ for(const e of enemies)if(dist(e,p)<=view())drawStoneBeetle(e);
 }
 function conceptToolAim(){return Math.atan2(Math.sin(p.angle),Math.abs(Math.cos(p.angle)))}
 let paintedWardrobe=null;
@@ -2791,12 +2820,12 @@ function conceptPlayerDraw(){
  if(rig&&(rig.supportsEquippedArt||rig.ready&&(skin?.id==='basic'||(skin?.id!=='robot'&&rig.supportsWorkwear)))){
   const working=attackClock>0&&!dash;
   const attackPhase=1-Math.min(1,attackClock/(miningPose?.cycle||interval()));
-  const target=miningPose;
+  const target=miningPose||releasedPose;
   const face=working&&!locomotion.moving&&target&&Math.abs(target.x-p.x)>7?Math.sign(target.x-p.x):p.face;
   const angle=working&&!locomotion.moving&&target?Math.atan2(target.y-p.y,target.x-p.x):locomotion.visualPitch;
   const aim=target?Math.atan2(target.y-p.y+14,(target.x-p.x)*face-8):conceptToolAim();
   if(!rig.supportsEquippedArt)ellipse(p.x,p.y+9,13,4,'#0a10284d');
-  const drawn=rig.draw(c,{x:p.x,y:p.y,time:elapsed,effects:save.settings.effects,face,angle,aim,rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,distance:locomotion.distance,blend:working&&!locomotion.moving?0:locomotion.blend,moving:locomotion.moving,working,attackPhase,dashing:!!dash,tool:equipItem('tool'),skin:skin.id,gear:save.equipped,underground:mode==='mine'});
+  const drawn=rig.draw(c,{x:p.x,y:p.y,time:elapsed,effects:save.settings.effects,face,angle,aim,rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,distance:locomotion.distance,blend:working&&!locomotion.moving?0:locomotion.blend,moving:locomotion.moving,working,release:releaseLeft/.16,attackPhase,dashing:!!dash,tool:equipItem('tool'),skin:skin.id,gear:save.equipped,underground:mode==='mine'});
   if(drawn===false)return false;
   if(clock-skillRing<.6){const a=(clock-skillRing)/.6;c.strokeStyle='rgba(255,203,71,'+(1-a)+')';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+a*150,0,Math.PI*2);c.stroke()}
   return true;
@@ -2999,7 +3028,7 @@ function flower(x,y,s=1){c.save();c.translate(x,y);c.scale(s,s);for(let i=0;i<5;
 function npc(x,y,color,hat=false){ellipse(x,y+5,10,4,'#243e3328');rr(x-8,y-18,16,20,3,color,'#4a6157');rr(x-7,y+1,5,9,1,'#465b59');rr(x+2,y+1,5,9,1,'#465b59');rr(x-7,y-30,14,13,4,'#cca582');rr(x-9,y-33,18,7,2,hat?'#cda54b':'#526b65');rr(x-4,y-25,9,3,1,'#394d47')}
 function townScene(){if(window.DeepminePixelArt?.ready){pixelTownScene();return}c.fillStyle='#b8c6aa';c.fillRect(0,0,1100,1050);c.lineCap='square';c.lineJoin='round';c.strokeStyle='#8e9d87';c.lineWidth=102;c.beginPath();c.moveTo(550,1000);c.lineTo(550,520);c.lineTo(875,440);c.lineTo(875,390);c.moveTo(550,520);c.lineTo(245,435);c.moveTo(550,520);c.lineTo(535,280);c.moveTo(550,740);c.lineTo(840,785);c.moveTo(550,740);c.lineTo(230,830);c.stroke();c.strokeStyle='#d5d3bd';c.lineWidth=84;c.stroke();c.strokeStyle='#e2dfca';c.lineWidth=70;c.stroke();rr(470,480,150,100,3,'#aaa994','#7a8775');rr(481,491,128,78,2,'#c9c5ad');label('MINING BASE',545,529,'#6b7767',12);label('깊은산 기지',545,552,'#3a5245',18);for(const [x,y,s]of [[60,90,1.4],[100,170,1.1],[1030,120,1.3],[1020,530,1.4],[1010,900,1.3],[80,950,1.4],[380,950,1],[390,90,1.1],[64,530,1.1],[400,700,.8],[720,970,.8]])tree(x,y,s);for(let i=0;i<7;i++){const x=360+i*29;rr(x,924,6,25,0,'#8f876d');rr(x,933,27,4,0,'#a79e80')}for(const b of buildings)building(b);npc(350,470,'#c3995d',true);npc(745,815,'#748b98');npc(314,846,'#899075',true);label('정비사',350,432,'#405b4a',11);label('거래 담당',745,776,'#405b4a',11)}
 function mineDraw(){if(window.DeepminePixelArt?.ready){pixelMineDraw();return}const a=areaInfo(),pal=a.theme;c.fillStyle='#c1c5bb';c.fillRect(0,0,gw*T,gh*T);const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=tile(x,y),xx=x*T,yy=y*T,seen=discovered[y]?.[x],visible=dist(p,center(x,y))<view();if(!seen){rr(xx,yy,T+.4,T+.4,0,'#344945');continue}if(['dirt','rock','ore','bedrock'].includes(t.k)){rr(xx+2,yy+4,T-4,T-4,2,'#263b3944');rr(xx+2,yy+1,T-4,T-5,2,t.k==='bedrock'?'#43534f':t.k==='dirt'?'#8b8a74':'#717f7b','#53625a');ellipse(xx+13,yy+8,6,2.2,'#fff3');if(t.k==='ore'&&!t.hidden){if(t.core)ellipse(xx+21,yy+21,20,18,'#f3ddb788');oreFormationDraw(x,y,t);oreFractureDraw(x,y,t)}if(t.k==='ore'&&!t.hidden&&visible){rr(xx+1,yy+28,40,12,4,'#fff9e8');label(ores[t.ore].name,xx+21,yy+37,'#334c45',8)}if(t.k==='rock'){poly([[xx+9,yy+28],[xx+13,yy+14],[xx+28,yy+11],[xx+34,yy+28]],'#9aaba4','#586f65')}if(t.hp<t.max){rr(xx+7,yy+34,28,3,2,'#86957e66');rr(xx+7,yy+34,28*Math.max(0,t.hp/t.max),3,2,'#dba672')}}else{if(t.v===0){if(area==='grove'){rr(xx+15,yy+20,6,9,3,'#e7d8bd');ellipse(xx+18,yy+20,10,5,'#dda9a1')}else if(area==='tide'){c.strokeStyle='#90b9ba66';c.lineWidth=2;c.beginPath();c.arc(xx+20,yy+20,8,.2,2.7);c.stroke()}else if(area==='frost'){ellipse(xx+13,yy+19,2,2,'#fff9');ellipse(xx+30,yy+27,2,2,'#fff9')}else if(area==='astral'){label('✧',xx+20,yy+27,'#f9ecc4',16)}else if(area==='meadow')rr(xx+17,yy+20,6,2,0,'#a4aba0');else ellipse(xx+21,yy+21,3,1,'#a492c355')}if(t.k==='stairs'){rr(xx+3,yy+4,36,35,12,'#a3ac8e','#8d9c80');rr(xx+10,yy+7,4,29,2,'#f2e1bb');rr(xx+28,yy+7,4,29,2,'#f2e1bb');for(let i=0;i<3;i++)rr(xx+11,yy+10+i*9,20,4,2,'#fff0ce');rr(xx-8,yy-16,58,16,5,'#fff9dc');label('아래층 ↓',xx+21,yy-4,'#5f562f',10)}if(t.k==='chest'||t.k==='charger')caveUtility(t.k,xx+T/2,yy+T/2);if(t.relay||t.cart||t.lamp||t.flood||t.vent!==undefined||t.sealedBy||t.veinCache)drawFieldSite(t,xx+T/2,yy+T/2,visible);if(looseOreCount(t))drawLooseOre(t,xx+T/2,yy+T/2,visible);}if(!visible)rr(xx,yy,T+.3,T+.3,0,'#34494388')}
-for(const e of enemies){if(dist(e,p)>view())continue;ellipse(e.x,e.y+8,17,5,'#24343c33');for(const side of [-1,1])for(let j=-1;j<=1;j++){c.strokeStyle='#44515b';c.lineWidth=3;c.beginPath();c.moveTo(e.x+side*9,e.y+j*6);c.lineTo(e.x+side*19,e.y+j*10+4);c.stroke()}ellipse(e.x,e.y,12,16,'#68717b');rr(e.x-1,e.y-12,2,23,0,'#b5b4a1');rr(e.x-6,e.y-11,12,4,1,'#dca654');if(e.hp<e.max){rr(e.x-14,e.y-23,28,3,2,'#d6c9d3');rr(e.x-14,e.y-23,28*e.hp/e.max,3,2,'#b395bf')}}}
+for(const e of enemies)if(dist(e,p)<=view())drawStoneBeetle(e);}
 function playerDraw(){if(conceptPlayerDraw())return;if(window.DeepminePixelArt?.ready){pixelPlayerDraw();return}const moving=!!(input?.drag||keys.size||route.length),step=moving?Math.sin(walk)*3:0,skin=equipItem('skin'),col={basic:'#dca13f',bunny:'#748c9e',mole:'#9a7652',robot:'#4c9b91',star:'#80719b'}[skin.id];ellipse(p.x,p.y+8,14,5,'#172d3244');c.save();c.translate(p.x,p.y+(moving?Math.abs(step)*-.25:0));rr(-10,-24,20,24,3,'#415a61','#294047');rr(-12,-20,24,15,3,col,'#344b49');rr(-8,-20,3,14,0,'#ecd896');rr(5,-20,3,14,0,'#ecd896');rr(-10,0+step,8,11,2,'#30464a');rr(3,0-step,8,11,2,'#30464a');rr(-10,-38,20,16,5,'#cda582','#6c6957');rr(-12,-44,24,12,5,col,'#4c5b51');rr(-15,-34,30,4,1,'#3f5554');rr(-8,-29,16,5,1,'#334b51');rr(-2,-40,6,6,1,'#fff3b7');rr(-16,-19,6,20,2,'#516963');rr(11,-16,6,14,2,'#b69368');c.save();c.translate(p.face*17,-4);const swing=attackClock>0?Math.sin(attackClock/interval()*Math.PI):0;c.rotate(p.face*(-.3-swing*.9));if(equipItem('tool').icon==='drill'){rr(-7,-16,15,22,2,'#dca03c','#344a4d');poly([[-5,-16],[1,-31],[7,-16]],'#c4d6d7','#344a4d');rr(-3,6,7,8,1,'#40585c')}else{rr(-2,-14,5,29,1,'#a57c48','#514f3c');poly([[-16,-12],[-8,-20],[13,-19],[17,-11],[6,-14],[-4,-14]],'#b9cdd0','#3c575b');if(equipItem('tool').icon==='hammer')rr(-12,-21,26,14,1,'#7d969e','#334e58')}c.restore();c.restore();if(clock-skillRing<.6){const age=clock-skillRing;c.strokeStyle=`rgba(219,156,43,${1-age/.6})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+age*150,0,7);c.stroke()}}
 function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=1650;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.drawImage(townCache,0,0,1100,1050);if(near?.door)ellipse(near.door.x,near.door.y+4,18,6,'#f5d59466')}
 function miningTarget(point){
@@ -3099,7 +3128,7 @@ if(mode==='mine'){comboLeft=Math.max(0,comboLeft-dt);feverLeft=Math.max(0,feverL
    if(moved){p.angle=angle;p.face=face}
   }
  }
-}for(const e of enemies){e.cool=Math.max(0,e.cool-dt);const d=dist(e,p);if(d<36){if(attackClock<=0&&!dashing){attackClock=interval();miningPose={x:e.x,y:e.y,cycle:attackClock};e.hp-=power();spawnFx(e.x,e.y,'#e5b6cf',`−${power()}`);tone()}if(e.cool<=0){energy=Math.max(0,energy-.7);e.cool=1.6;shake=.6;spawnFx(p.x,p.y,'#e8b5a5','배터리 −0.7%')}}else if(d<180){const step=dt*23,dx=(p.x-e.x)/d*step,dy=(p.y-e.y)/d*step;if(!solid(e.x+dx,e.y+dy)){e.x+=dx;e.y+=dy}}}enemies=enemies.filter(e=>{if(e.hp>0)return true;const gain=20+floor*5;save.coins+=gain;save.earned+=gain;runReport.loot+=gain;save.xp+=10;spawnFx(e.x,e.y,'#f2d69b',`+${gain}G`);return false});if(energy<=0){returnTown(false);return}const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),t=tile(tx,ty);collectLooseOre(tx,ty,t);if(t?.k==='chest')collectChest(t)}
+}for(const e of enemies){e.stepping=false;e.cool=Math.max(0,e.cool-dt);const d=dist(e,p);if(d<36){if(attackClock<=0&&!dashing){attackClock=interval();miningPose={x:e.x,y:e.y,cycle:attackClock};e.hp-=power();e.impact=elapsed;spawnFx(e.x,e.y,'#e5b6cf',`−${power()}`);tone()}if(e.cool<=0){energy=Math.max(0,energy-.7);e.cool=1.6;shake=.6;spawnFx(p.x,p.y,'#e8b5a5','배터리 −0.7%')}}else if(d<180){const step=dt*23,dx=(p.x-e.x)/d*step,dy=(p.y-e.y)/d*step;if(!solid(e.x+dx,e.y+dy)){e.x+=dx;e.y+=dy;e.travel=(e.travel||0)+step;e.heading=Math.atan2(dy,dx);e.stepping=true}}}enemies=enemies.filter(e=>{if(e.hp>0)return true;const gain=20+floor*5;save.coins+=gain;save.earned+=gain;runReport.loot+=gain;save.xp+=10;spawnFx(e.x,e.y,'#f2d69b',`+${gain}G`);return false});if(energy<=0){returnTown(false);return}const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),t=tile(tx,ty);collectLooseOre(tx,ty,t);if(t?.k==='chest')collectChest(t)}
 if(mode==='mine'&&glintQueued)lightNextOre();
 syncRigMotion(dt,moved);const halfW=vw/zoom/2,halfH=vh/zoom/2;
  const targetX=mode==='town'?townCameraAxis(p.x,1100,halfW):p.x;
@@ -3112,7 +3141,7 @@ function resetRigMotion(){
  glintQueued=false;glint=null;
  locomotion.lastMove=-10;locomotion.distance=0;locomotion.blend=0;locomotion.moving=false;
  locomotion.visualPitch=motionPitch(p.angle);locomotion.rear=Math.sin(locomotion.visualPitch)<-.62;miningPose=null;recentMiningHit=null;attackClock=0;
- dash=null;dashTrail=[];effects=[];particles=[];impactRings=[];lootFlights=[];hitStop=0;lastHit.at=-10;shake=0;
+ releasedPose=null;releaseLeft=0;dash=null;dashTrail=[];effects=[];particles=[];impactRings=[];lootFlights=[];hitStop=0;lastHit.at=-10;shake=0;
 }
 function syncRigMotion(dt,moved){
  locomotion.moving=moved;
@@ -3120,7 +3149,13 @@ function syncRigMotion(dt,moved){
  locomotion.visualPitch+=(motionPitch(p.angle)-locomotion.visualPitch)*(1-Math.exp(-dt*14));
  const pitch=Math.sin(locomotion.visualPitch);
  locomotion.rear=pitch<(locomotion.rear?-.45:-.7);
- if(attackClock<=0)miningPose=null;
+ if(dash||attackClock>0){releasedPose=null;releaseLeft=0}
+ else if(miningPose){
+  releasedPose=miningPose;releaseLeft=.16;miningPose=null;
+ }else{
+  releaseLeft=Math.max(0,releaseLeft-dt);
+  if(!releaseLeft)releasedPose=null;
+ }
 }
 let nextPaint=0;
 function frame(ms){
