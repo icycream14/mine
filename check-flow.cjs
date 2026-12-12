@@ -84,4 +84,19 @@ function flow({box,events,g,el,run,store,assert}){
  assert.equal(g.state().mode,'mine');
  assert.equal(g.state().equipped.tool,'ironpick');
  console.log('PASS first quest, one step equipment purchase, duplicate protection and resume');
+ ev("floor=2;generate(2);p={...center(17,3),face:1,angle:0};grid[3][18]={k:'ore',ore:0,hp:999,max:999};attackClock=0;energy=100;floorOreMined=2;save.settings.auto=false;dig(18,3)");
+ ev("elapsed+=.2;updateUI()");
+ assert.equal(el("interact").textContent,"강타 ×3");
+ const hp=ev("tile(18,3).hp");
+ el("interact").onclick();
+ assert.equal(hp-ev("tile(18,3).hp"),ev("power()*3"));
+ assert(!ev("strikeReady()"));
+ ev("attackClock=0;tile(18,3).hp=1;dig(18,3);persist()");
+ assert(ev("fallingRock&&restoreRun(JSON.parse(localStorage.getItem(KEY)).activeRun)&&fallingRock"));
+ ev("elapsed=fallingRock.until;updateRockfall()");
+ assert.equal(ev("energy"),89);
+ assert.equal(ev("combo"),0);
+ ev("fallingRock={x:p.x,y:p.y,until:elapsed};p.x-=T;updateRockfall()");
+ assert.equal(ev("energy"),89);
+ console.log('PASS timed strike, saved rockfall, hit and dodge');
 }

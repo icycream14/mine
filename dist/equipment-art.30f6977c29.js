@@ -266,21 +266,21 @@
         x:walkX+(dashX-walkX)*surge,y:walkY+(dashY-walkY)*surge
       };
     });
-    const peak=heavy?.69:.6;
+    const peak=heavy?.75:.68;
     const pull=smooth((beat-.08)/(peak-.08));
     const fall=state.returning?0:smooth((beat-peak)/(1-peak));
-    const wind=state.working?pull*(1-fall)*work:0;
+    const wind=state.working?(state.returning?Math.sin(beat*Math.PI)*.55:pull*(1-fall))*work:0;
     const vibration=drill&&state.working?Math.sin(beat*Math.PI*8)*work:0;
     const contact=state.working?1-smooth(beat/.24):0;
     const rest=state.effects&&!dash?(1-weight)*(1-work)*Math.sin((state.time||0)*2.75):0;
     const bounce=(1-Math.cos(2*phase))*.5;
     const bob=surge*1.35+(1-surge)*(weight*(bounce*1.35-.95)+rest*.46);
-    const lean=surge*.15*axis+Math.sin(phase)*weight*.024+contact*(heavy?.09:.055)-wind*(drill?.015:.075);
-    const brace=contact*(heavy?2.5:1.3)-wind;
+    const lean=surge*.15*axis+Math.sin(phase)*weight*.024+contact*(heavy?.17:.115)-wind*(drill?.04:.145);
+    const brace=contact*(heavy?3.8:state.strong?3.4:2.25)-wind*2.1;
     const shoulder={x:8.2-wind-vertical*.85,y:-19-wind*1.7+depth*.8};
     const carry=-.94-2.36*surge+Math.sin(phase-.45)*weight*.13+rest*.022;
     const carryArm=1.15-2.05*surge+Math.sin(phase)*weight*.31;
-    const arc=drill?.035:heavy?1.24:1.05;
+    const arc=drill?.065:heavy?1.68:1.46;
     const tip=drill?(state.tool.id==='excavator'?27:state.tool.id==='laser'?18:24):heavy?23:19;
     const edge=drill||heavy?0:10;
     const scale=.86;
@@ -355,11 +355,13 @@
       const {shoulder,elbow,grip,angleToTool}=motion;
       const aim=angleToTool+motion.correction;
       sleeve(ctx,shoulder,elbow,grip,jacket,shade,light,skin);
-      if(state.effects&&state.working&&!motion.drill&&motion.fall>.38){
+      if(state.effects&&state.working&&!motion.drill&&motion.fall>.12){
         ctx.save();ctx.translate(shoulder.x,shoulder.y);
         ctx.strokeStyle=state.tool?.id==='firepick'?'#ffd188b0':'#f5e8c681';
-        ctx.lineWidth=1.6;
-        ctx.beginPath();ctx.arc(0,0,motion.tipDistance,aim-.48*motion.fall,aim);ctx.stroke();
+        ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(0,0,motion.tipDistance,aim-.92*motion.fall,aim);ctx.stroke();
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(0,0,motion.tipDistance-4,aim-.68*motion.fall,aim);ctx.stroke();
         ctx.restore();
       }
       at(grip.x,grip.y,()=>{

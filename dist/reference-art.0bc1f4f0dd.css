@@ -643,3 +643,10 @@ nav button .badge[hidden] { display: none; }
 
 #sheet .quick-return button[data-starter] {background:#345945;color:#fff6de;border:1px solid #86bc94;line-height:1.5;padding:10px}
 #sheet .quick-return button[data-starter] small {display:block;font-size:13px;color:#b7f3ce}
+
+#app #interact.strike {
+ background:linear-gradient(#fff6b7,#ffac37);
+ color:#44220b;
+ border-color:#fff6c1;
+ box-shadow:0 0 12px #ffaf5080;
+}
