@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.19.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.19.1',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -498,7 +498,7 @@ function tile(x,y){return grid[y]?.[x]}
 function walkableTile(t){return ['air','stairs','chest','charger'].includes(t?.k)}
 function center(x,y){return{x:(x+.5)*T,y:(y+.5)*T}}function solid(x,y){if(mode==='town'){if(x<38||x>1062||y<50||y>1010)return true;return buildings.some(b=>x>b.x-9&&x<b.x+b.w+9&&y>b.y+18&&y<b.y+b.h+9)}const tx=Math.floor(x/T),ty=Math.floor(y/T),t=tile(tx,ty);return !walkableTile(t)}
 function canStand(x,y){const r=10;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)}
-const locomotion={lastMove:-10,distance:0,blend:0,moving:false,visualPitch:0,rear:false};let releasedPose=null,releaseLeft=0,miningPose=null,recentMiningHit=null;
+const locomotion={lastMove:-10,distance:0,blend:0,dashBlend:0,moving:false,visualPitch:0,rear:false};let animationTime=0,releasedPose=null,releaseLeft=0,miningPose=null,recentMiningHit=null;
 function motionPitch(angle){return Math.asin(Math.sin(angle||0))}
 function trackMovement(oldX,oldY){
  const movedX=p.x-oldX,movedY=p.y-oldY,travelled=Math.hypot(movedX,movedY);
@@ -555,7 +555,7 @@ function beginDash(){
  locomotion.visualPitch=motionPitch(angle);
  if(Math.abs(dash.dx)>.15)p.face=Math.sign(dash.dx);
  dashReadyAt=elapsed+DASH_COOLDOWN-bonus('dashReduction');
- route=[];goal=null;attackClock=0;miningPose=null;
+ route=[];goal=null;attackClock=0;miningPose=null;releasedPose=null;releaseLeft=0;
  tone('dash');updateDashButton();persist();
  return true;
 }
@@ -1356,7 +1356,13 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1){
   skillCharge+=increase;
   if(increase)floatingText(p.x,p.y-38,'#affbea','굴착 +'+increase+'%',true);
  }
- miningImpact(tx,ty,target,critical,broken,dashHit);
+ const direct=!secondary&&!dashHit&&!blast&&!skillMining;
+ if(direct){
+  miningPose.contact=wallContact(point);
+  miningPose.origin={x:p.x,y:p.y};
+  miningPose.broken=broken;
+ }
+ miningImpact(tx,ty,target,critical,broken,dashHit,direct?miningPose.contact:null);
  if(!mineral||!broken)floatingText(point.x,point.y,critical?'#fff1a2':'#e3e8e7',`${dashHit?'돌진 ':critical?'치명타 ':''}−${damage}`,critical||dashHit);
  tone(dashHit?'dashhit':broken&&!mineral?'stonebreak':miningSound(target,critical));
  if(!broken)return true;
@@ -2264,7 +2270,7 @@ function townActorsDraw(){
    if(robot){pixelSprite('robot0',x-14,y-39,28,48);return}
    const smith=x<550;
    const drawn=window.DeepmineCharacterRig?.drawFitted?.(c,{
-    x,y,skin:smith?'granite':'quartermaster',face:smith?1:-1,
+    x,y,time:animationTime+x*.013,effects:save.settings.effects,skin:smith?'granite':'quartermaster',face:smith?1:-1,
     gear:smith?{hands:'riggloves'}:{pack:'cargo'},tool:{id:smith?'hammer':'prospectpick'}
    });
    if(!drawn)pixelSprite('miner0',x-20,y-39,39,48);
@@ -2821,11 +2827,22 @@ function conceptPlayerDraw(){
   const working=attackClock>0&&!dash;
   const attackPhase=1-Math.min(1,attackClock/(miningPose?.cycle||interval()));
   const target=miningPose||releasedPose;
+  const tip=target?.contact||target;
+  const returning=!!(target?.returning||target?.broken||releasedPose);
   const face=working&&!locomotion.moving&&target&&Math.abs(target.x-p.x)>7?Math.sign(target.x-p.x):p.face;
   const angle=working&&!locomotion.moving&&target?Math.atan2(target.y-p.y,target.x-p.x):locomotion.visualPitch;
-  const aim=target?Math.atan2(target.y-p.y+14,(target.x-p.x)*face-8):conceptToolAim();
+  const aim=tip?Math.atan2(tip.y-p.y+14,(tip.x-p.x)*face-6):conceptToolAim();
+  const origin=target?.origin||p;
+  const contact=tip?{x:(tip.x-origin.x)*face,y:tip.y-origin.y-7}:null;
   if(!rig.supportsEquippedArt)ellipse(p.x,p.y+9,13,4,'#0a10284d');
-  const drawn=rig.draw(c,{x:p.x,y:p.y,time:elapsed,effects:save.settings.effects,face,angle,aim,rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,distance:locomotion.distance,blend:working&&!locomotion.moving?0:locomotion.blend,moving:locomotion.moving,working,release:releaseLeft/.16,attackPhase,dashing:!!dash,tool:equipItem('tool'),skin:skin.id,gear:save.equipped,underground:mode==='mine'});
+  const drawn=rig.draw(c,{
+   x:p.x,y:p.y,time:animationTime,effects:save.settings.effects,
+   face,angle,aim,contact,returning,working,attackPhase,
+   rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,
+   distance:locomotion.distance,blend:working&&!locomotion.moving?0:locomotion.blend,
+   moving:locomotion.moving,release:releaseLeft/.16,dashing:!!dash,dashBlend:locomotion.dashBlend,
+   tool:equipItem('tool'),skin:skin.id,gear:save.equipped,underground:mode==='mine'
+  });
   if(drawn===false)return false;
   if(clock-skillRing<.6){const a=(clock-skillRing)/.6;c.strokeStyle='rgba(255,203,71,'+(1-a)+')';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+a*150,0,Math.PI*2);c.stroke()}
   return true;
@@ -2934,13 +2951,21 @@ function registerBreak(x,y,t,amount){
  }
  return triggered;
 }
-function miningImpact(x,y,t,critical,destroyed,dashHit=false){
+// Aim from the shoulder to a point just inside the visible wall face.
+function wallContact(point){
+ const origin={x:p.x+6*p.face,y:p.y-14};
+ const dx=point.x-origin.x,dy=point.y-origin.y;
+ const span=Math.max(1,Math.abs(dx),Math.abs(dy));
+ const inset=Math.min((T/2-4)/span,Math.max(0,1-31/Math.max(1,Math.hypot(dx,dy))));
+ return {x:point.x-dx*inset,y:point.y-dy*inset};
+}
+function miningImpact(x,y,t,critical,destroyed,dashHit=false,contact=null){
  const q=center(x,y),material=t.k==='ore'?ores[t.ore].color:t.k==='dirt'?'#aa8b68':'#96acc0';
  const angle=Math.atan2(q.y-p.y,q.x-p.x),dx=Math.cos(angle),dy=Math.sin(angle);
  const oreBreak=destroyed&&t.k==='ore',heavy=dashHit||blast||equipItem('tool').icon==='hammer';
  const jackpot=oreBreak&&(t.core||t.rich);
  const strong=oreBreak||critical||heavy;
- const face={x:q.x-dx*T*.26,y:q.y-dy*T*.26};
+ const face=contact||{x:q.x-dx*T*.26,y:q.y-dy*T*.26};
  if(combo)comboLeft=Math.max(comboLeft,interval()*1.5+2);
  if(save.settings.shake)lastHit={dx,dy,at:clock,push:jackpot?5:strong?3:1.2};
  if(strong)hitStop=Math.max(hitStop,jackpot?.054:dashHit?.048:oreBreak?.029:.022);
@@ -2952,9 +2977,17 @@ function miningImpact(x,y,t,critical,destroyed,dashHit=false){
   const direction=angle+Math.PI+rnd(-1.38,1.38),speed=rnd(34,strong?150:95);
   const life=rnd(.24,strong?.65:.42);
   particles.push({...face,vx:Math.cos(direction)*speed,vy:Math.sin(direction)*speed-rnd(12,46),
-   life,max:life,size:rnd(1.5,destroyed?5:3),color:n%4===0?'#fff1cd':material});
+   life,max:life,size:rnd(1.5,destroyed?5:3),spin:n%4===0?0:(n%2?1:-1)*(5+n%7),color:n%4===0?'#fff1cd':material});
  }
  if(particles.length>150)particles.splice(0,particles.length-150);
+}
+function drawFragment(a){
+ c.globalAlpha=Math.max(0,a.life/a.max);
+ if(!a.spin||save.settings.eco){c.fillStyle=a.color;c.fillRect(a.x,a.y,a.size,a.size);return}
+ c.save();c.translate(a.x,a.y);c.rotate(a.spin*(a.max-a.life));c.scale(a.size,a.size);
+ poly([[-.65,-.28],[.15,-.6],[.65,.15],[-.22,.55]],a.color);
+ poly([[-.65,-.28],[.25,.03],[.65,.15],[-.22,.55]],'#15203269');
+ c.restore();
 }
 function drawMiningEffects(){
  if(!save.settings.effects)return;
@@ -3074,7 +3107,7 @@ function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillSty
  const screenX=vw/2+Math.sin(clock*97)*shakeAmount*5+lastHit.dx*kick;
  const screenY=vh/2+Math.cos(clock*83)*shakeAmount*4+lastHit.dy*kick;
  renderedCamera={...cam,zoom,screenX,screenY};
- c.translate(screenX,screenY);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else playerDraw();drawMiningEffects();for(const a of particles){c.fillStyle=a.color;c.globalAlpha=Math.max(0,a.life/a.max);c.fillRect(a.x,a.y,a.size,a.size)}c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
+ c.translate(screenX,screenY);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else playerDraw();drawMiningEffects();for(const a of particles)drawFragment(a);c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
  c.save();
  c.globalAlpha=Math.min(1,(.8-age)*5);
  c.textAlign='center';c.font=`700 ${e.emphasis?(age<.14?16:14):11}px system-ui`;
@@ -3107,6 +3140,7 @@ function continueSeam(n){
  }
 }
 function update(dt){
+ animationTime+=dt;
  attackClock=Math.max(0,attackClock-dt);shake=Math.max(0,shake-dt*2);
  const {dx,dy}=moveIntent(),dashing=!!dash;
  let moved=false;
@@ -3139,19 +3173,23 @@ function townCameraAxis(position,size,halfView){
 }
 function resetRigMotion(){
  glintQueued=false;glint=null;
- locomotion.lastMove=-10;locomotion.distance=0;locomotion.blend=0;locomotion.moving=false;
+ locomotion.lastMove=-10;locomotion.distance=0;locomotion.blend=0;locomotion.dashBlend=0;locomotion.moving=false;
  locomotion.visualPitch=motionPitch(p.angle);locomotion.rear=Math.sin(locomotion.visualPitch)<-.62;miningPose=null;recentMiningHit=null;attackClock=0;
  releasedPose=null;releaseLeft=0;dash=null;dashTrail=[];effects=[];particles=[];impactRings=[];lootFlights=[];hitStop=0;lastHit.at=-10;shake=0;
 }
 function syncRigMotion(dt,moved){
  locomotion.moving=moved;
+ locomotion.dashBlend+=((dash?1:0)-locomotion.dashBlend)*(1-Math.exp(-dt*28));
+ if(locomotion.dashBlend<.001)locomotion.dashBlend=0;
+ if(miningPose&&(moved||miningPose.broken||(miningPose.contact&&!route.length&&!actionHeld&&!save.settings.auto)))miningPose.returning=true;
  locomotion.blend+=((moved?1:0)-locomotion.blend)*(1-Math.exp(-dt*20));
  locomotion.visualPitch+=(motionPitch(p.angle)-locomotion.visualPitch)*(1-Math.exp(-dt*14));
  const pitch=Math.sin(locomotion.visualPitch);
  locomotion.rear=pitch<(locomotion.rear?-.45:-.7);
  if(dash||attackClock>0){releasedPose=null;releaseLeft=0}
  else if(miningPose){
-  releasedPose=miningPose;releaseLeft=.16;miningPose=null;
+  releasedPose=miningPose.returning||moved?null:miningPose;
+  releaseLeft=releasedPose ? .16 : 0;miningPose=null;
  }else{
   releaseLeft=Math.max(0,releaseLeft-dt);
   if(!releaseLeft)releasedPose=null;

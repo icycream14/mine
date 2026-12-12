@@ -45,6 +45,25 @@ for(const aim of [-2.9,-1,.6,2.9])for(const attackPhase of [0,.2,.6,.9]){
  for(const [a,b] of [[shoulder,elbow],[elbow,grip]])assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-8.1)<1e-8);
 }
 assert(motion.gait({dashing:true}).lean>step.lean);
+for(const icon of ['pick','hammer','drill']){
+ const tool={id:icon,icon};
+ for(const contact of [{x:37,y:-11},{x:1,y:-51},{x:3,y:18},{x:38,y:17}]){
+  const state={contact,tool,working:true,attackPhase:0};
+  const m=motion.gait(state);
+  const aim=m.angleToTool+m.correction;
+  const x=m.shoulder.x+Math.cos(aim)*(m.tipDistance+m.gap);
+  const y=m.shoulder.y+10+Math.sin(aim)*(m.tipDistance+m.gap);
+  const worldX=x*Math.cos(m.lean)-y*Math.sin(m.lean);
+  const worldY=x*Math.sin(m.lean)+y*Math.cos(m.lean)-10+m.brace+m.bob;
+  assert(Math.hypot(worldX-contact.x,worldY-contact.y)<1e-6,'the striking edge and its spark meet the same wall point');
+  const recovered=motion.gait({...state,returning:true,attackPhase:.95});
+  const still=motion.gait({tool});
+  assert.equal(recovered.fall,0,'no second downswing into a broken tile');
+  assert(Math.abs(recovered.angleToTool-still.angleToTool)<1e-8);
+  assert(Math.abs(recovered.grip.x-still.grip.x)<1e-8);
+ }
+}
+console.log('PASS tool contact, returning wrist and cancelled follow-up after a break');
 const frontFrames=[];
 const fittedCtx=new Proxy({drawImage(...args){frontFrames.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});
 const drawFitted=fittedWindow.DeepmineCharacterRig.drawFitted;
@@ -80,6 +99,11 @@ box.window.__rigEval('attackClock=miningPose.cycle/2;feverLeft=7;conceptPlayerDr
 box.window.__rigEval('attackClock=0;save.settings.auto=false;elapsed=0;enemies[0].cool=2;update(.001);conceptPlayerDraw()');
 assert(renders.at(-1).aim< -1,'the next swing aims at the target actually hit');
 box.window.__rigEval('attackClock=0;syncRigMotion(.1,false)');assert.equal(box.window.__rigEval('miningPose'),null,'finished attacks clear their target pose');
+box.window.__rigEval("p={...center(5,5),face:1,angle:0};grid[5][6]={k:'rock',hp:1,max:1};attackClock=0;save.settings.effects=true;save.settings.auto=true;dig(6,5);conceptPlayerDraw()");
+assert(renders.at(-1).returning,'a broken tile recovers even if automatic mining is enabled');
+assert(box.window.__rigEval("impactRings.some(r=>r.x===miningPose.contact.x&&r.y===miningPose.contact.y)"));
+box.window.__rigEval('syncRigMotion(.02,false);attackClock=0;syncRigMotion(.025,false);conceptPlayerDraw()');
+assert.equal(renders.at(-1).release,0,'the next unoccupied frame stays at rest');
 console.log('PASS gameplay rig movement, menu freeze, smooth stop, blocked footsteps and immediate mining contact');
 `;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});
