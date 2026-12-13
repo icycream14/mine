@@ -35,10 +35,10 @@ function flow({box,events,g,el,run,store,assert}){
    }
    Math.random=old;mode='town';save=fresh();return samples;
  })()`);
- assert.deepEqual(sample,[[1,0,30,90],[2,0,0,30],[3,0,0,30],[5,0,0,30],[10,0,0,30]]);
+ assert.deepEqual(sample,[[1,0,30,90],[2,0,0,30],[3,0,0,30],[5,0,0,30],[10,0,0,0]]);
  console.log('PASS 150 seeded single-tap runs, introductory payoff without trivial floor completion');
  ev('Math.random=()=>.77');
- assert(g.start(1));g.closeSheet();run(.55);tap(17,6);run(3.7);
+ assert(g.start(1));g.closeSheet();run(.55);tap(17,6);run(4.7);
  assert.equal(ev('runReport.veinsCleared'),1);
  assert.equal(ev('floorOreMined'),3);
  assert(ev('glintActive()'),'the copper seam offers another ore');
@@ -67,7 +67,7 @@ function flow({box,events,g,el,run,store,assert}){
  console.log('PASS pause, expiration, no automatic bonus or empty-space payout');
  ev('bag[0]=0;save=fresh();mode="town";area="meadow";resetRigMotion()');
  assert(g.start(1));g.closeSheet();run(.5);
- for(const [x,y] of [[17,6],[18,6],[20,4]]){tap(x,y);run(3.5)}
+ for(const [x,y] of [[17,6],[18,6],[20,4]]){tap(x,y);run(5)}
  assert(ev('save.total>=5'));
  assert(ev('fieldHint().includes("강철 곡괭이")'));
  g.returnTown();

@@ -275,12 +275,12 @@
     const rest=state.effects&&!dash?(1-weight)*(1-work)*Math.sin((state.time||0)*2.75):0;
     const bounce=(1-Math.cos(2*phase))*.5;
     const bob=surge*1.35+(1-surge)*(weight*(bounce*1.35-.95)+rest*.46);
-    const lean=surge*.15*axis+Math.sin(phase)*weight*.024+contact*(heavy?.17:.115)-wind*(drill?.04:.145);
-    const brace=contact*(heavy?3.8:state.strong?3.4:2.25)-wind*2.1;
+    const lean=surge*.15*axis+Math.sin(phase)*weight*.024+contact*(heavy?.21:.15)-wind*(drill?.04:.19);
+    const brace=contact*(heavy?3.8:state.strong?3.4:2.25)-wind*2.65;
     const shoulder={x:8.2-wind-vertical*.85,y:-19-wind*1.7+depth*.8};
     const carry=-.94-2.36*surge+Math.sin(phase-.45)*weight*.13+rest*.022;
     const carryArm=1.15-2.05*surge+Math.sin(phase)*weight*.31;
-    const arc=drill?.065:heavy?1.68:1.46;
+    const arc=drill?.065:heavy?1.86:1.65;
     const tip=drill?(state.tool.id==='excavator'?27:state.tool.id==='laser'?18:24):heavy?23:19;
     const edge=drill||heavy?0:10;
     const scale=.86;
@@ -341,6 +341,16 @@
     }
     // The helmet occludes the raised tool on the far side of the miner.
     const behind=rear||motion.grip.y < -22.5||motion.grip.x<3;
+    if(state.effects&&motion.drill&&motion.work>.6){
+      at(motion.grip.x,motion.grip.y,()=>{
+        ctx.rotate(motion.angleToTool);
+        const tip=motion.tip*motion.scale;
+        const length=4+2*motion.vibration;
+        for(const side of [-1,1]){
+          polygon(ctx,[[tip,0],[tip-length,side*6],[tip-2,side*2]],'#96f6ff',null);
+        }
+      });
+    }
     if(behind)toolArm();
     if(!rear)at(-10,-15+motion.packBob,()=>pack(ctx,gear.pack,false));
     body();
@@ -357,11 +367,18 @@
       sleeve(ctx,shoulder,elbow,grip,jacket,shade,light,skin);
       if(state.effects&&state.working&&!motion.drill&&motion.fall>.12){
         ctx.save();ctx.translate(shoulder.x,shoulder.y);
-        ctx.strokeStyle=state.tool?.id==='firepick'?'#ffd188b0':'#f5e8c681';
-        ctx.lineWidth=2.5;
-        ctx.beginPath();ctx.arc(0,0,motion.tipDistance,aim-.92*motion.fall,aim);ctx.stroke();
+        const radius=motion.tipDistance;
+        const sweep=motion.fall*1.28;
+        const fire=state.tool?.id==='firepick';
+        ctx.beginPath();
+        ctx.arc(0,0,radius,aim-sweep,aim);
+        ctx.arc(0,0,radius-6,aim,aim-sweep,true);
+        paint(ctx,fire?'#ff883c94':'#ffdb885e',null);
+        ctx.strokeStyle=fire?'#ffb059':'#fff4c9';
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(0,0,radius,aim-sweep*.83,aim);ctx.stroke();
         ctx.lineWidth=1;
-        ctx.beginPath();ctx.arc(0,0,motion.tipDistance-4,aim-.68*motion.fall,aim);ctx.stroke();
+        ctx.beginPath();ctx.arc(0,0,radius-8,aim-sweep*.64,aim);ctx.stroke();
         ctx.restore();
       }
       at(grip.x,grip.y,()=>{
