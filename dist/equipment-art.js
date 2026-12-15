@@ -184,21 +184,23 @@
     const work=state.working?1-recovery:smooth(state.release||0);
 
     const surge=state.dashBlend??(dash?1:0);
-    const peak=heavy?.75:.68;
+    const peak=drill? .68 : heavy? .79 : .74;
     const pull=smooth((beat-.08)/(peak-.08));
-    const fall=state.returning?0:smooth((beat-peak)/(1-peak));
-    const wind=state.working?(state.returning?Math.sin(beat*Math.PI)*.55:pull*(1-fall))*work:0;
+    const swingProgress=Math.max(0,(beat-peak)/(1-peak));
+    const fall=state.returning?0:drill?smooth(swingProgress):swingProgress**2;
+    const recoil=drill?0:Math.sin(Math.PI*Math.min(1,beat/.28))*.25;
+    const wind=state.working?(state.returning?Math.sin(beat*Math.PI)*.72:pull*(1-fall))*work:0;
     const vibration=drill&&state.working?Math.sin(beat*Math.PI*8)*work:0;
     const contact=state.working?1-smooth(beat/.24):0;
     const rest=state.effects&&!dash?(1-weight)*(1-work)*Math.sin((state.time||0)*2.75):0;
     const bounce=Math.sin(phase)**2;
     const bob=surge*1.35+(1-surge)*(-weight*bounce*4.2+rest*.7);
-    const lean=surge*.15*axis+Math.sin(phase)*weight*.075+contact*(heavy?.21:.15)-wind*(drill?.04:.19);
-    const brace=contact*(heavy?3.8:state.strong?3.4:2.25)-wind*2.65;
+    const lean=surge*.15*axis+Math.sin(phase)*weight*.075+contact*(heavy?.27:.22)-wind*(drill?.04:.27);
+    const brace=contact*(heavy?4.6:state.strong?4.4:3.1)-wind*3.6;
     const shoulder={x:8.2-wind-vertical*.85,y:-19-wind*1.7+depth*.8};
     const carry=-.94-2.36*surge+Math.sin(phase-.45)*weight*.13+rest*.022;
     const carryArm=0.45-1.35*surge+Math.sin(phase)*weight*.31;
-    const arc=drill?.065:heavy?1.86:1.65;
+    const arc=drill?.065:heavy?2.18:2.08;
     const tip=drill?(state.tool.id==='excavator'?27:state.tool.id==='laser'?18:24):heavy?23:19;
     const edge=drill||heavy?0:10;
     const scale=.86;
@@ -214,7 +216,7 @@
     const targetAim=state.contact?Math.atan2(dy,dx):state.aim||0;
     const correction=Math.atan2(edge*scale,reach+tip*scale);
     const delta=targetAim-correction-carry;
-    const angleToTool=carry+Math.atan2(Math.sin(delta),Math.cos(delta))*work-wind*arc;
+    const angleToTool=carry+Math.atan2(Math.sin(delta),Math.cos(delta))*work-wind*arc+recoil*work;
     const tipDistance=Math.hypot(reach+tip*scale,edge*scale);
     const gap=state.contact?Math.max(0,radius-tipDistance):0;
     // The wrist can cock the pick independently while the hand hangs by the belt.
@@ -270,14 +272,16 @@
     function drawTool(){
       const {shoulder,grip,angleToTool}=motion;
       const aim=angleToTool+motion.correction;
-      if(state.effects&&state.working&&!motion.drill&&motion.fall>.12){
+      if(state.effects&&state.working&&!motion.drill&&(motion.fall>.08||motion.contact>.62)){
         ctx.save();ctx.translate(shoulder.x,shoulder.y);
         const radius=motion.tipDistance;
-        const sweep=motion.fall*1.28;
+        const sweep=Math.max(motion.fall*1.82,motion.contact*.96);
+        ctx.globalAlpha*=Math.min(1,Math.max(motion.fall*1.8,motion.contact));
+        const thickness=state.strong?8:6;
         const fire=state.tool?.id==='firepick';
         ctx.beginPath();
         ctx.arc(0,0,radius,aim-sweep,aim);
-        ctx.arc(0,0,radius-6,aim,aim-sweep,true);
+        ctx.arc(0,0,radius-thickness,aim,aim-sweep,true);
         paint(ctx,fire?'#ff883c94':'#ffdb885e',null);
         ctx.strokeStyle=fire?'#ffb059':'#fff4c9';
         ctx.lineWidth=2;
