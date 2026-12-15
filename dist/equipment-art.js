@@ -116,69 +116,6 @@
     if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}
   }
 
-  function trouser(ctx,foot,motion,far){
-    const x=foot.hip,hip=-11+motion.brace+motion.bob;
-    const knee=(x+foot.x)/2+foot.lift*.47;
-    const y=(hip+foot.y)/2-1.4;
-    ctx.beginPath();
-    ctx.moveTo(x-3.4,hip-2);
-    ctx.quadraticCurveTo(knee-4,y,foot.x-3,foot.y-.8);
-    ctx.lineTo(foot.x+3,foot.y-.8);
-    ctx.quadraticCurveTo(knee+4.7,y, x+3.6,hip-2);
-    paint(ctx,far?'#343041':'#554759');
-    ctx.beginPath();ctx.moveTo(knee-2.7,y);ctx.lineTo(knee+2,y+1);
-    ctx.lineTo(foot.x-1,foot.y-.8);paint(ctx,'#241f325e',null);
-  }
-
-  function sleeve(ctx,start,elbow,hand,cloth,shade,light,skin){
-    const angle=Math.atan2(elbow.y-start.y,elbow.x-start.x);
-    const length=Math.hypot(elbow.x-start.x,elbow.y-start.y);
-    ctx.save();ctx.translate(start.x,start.y);ctx.rotate(angle);
-    ctx.beginPath();ctx.moveTo(-2,-3);
-    ctx.quadraticCurveTo(length*.45,-5.2,length+1,-3.2);
-    ctx.lineTo(length+1,3.4);ctx.quadraticCurveTo(-5,5.5,-2,-3);
-    paint(ctx,cloth);
-    ctx.beginPath();ctx.moveTo(-1,1);ctx.quadraticCurveTo(2,3,length,1);
-    ctx.lineTo(length,3);ctx.quadraticCurveTo(-2,4,-1,1);paint(ctx,shade,null);
-    ctx.beginPath();ctx.moveTo(0,-2.8);ctx.lineTo(length-2,-3.2);
-    ctx.lineTo(length-2,-2);paint(ctx,light,null);
-    ctx.restore();
-    ctx.save();ctx.translate(elbow.x,elbow.y);
-    ctx.rotate(Math.atan2(hand.y-elbow.y,hand.x-elbow.x));
-    const forearm=Math.hypot(hand.x-elbow.x,hand.y-elbow.y);
-    ctx.beginPath();ctx.moveTo(-1,-2.6);ctx.lineTo(forearm,-2.2);
-    ctx.lineTo(forearm,2.1);ctx.lineTo(-1,2.5);paint(ctx,skin);
-    ctx.beginPath();ctx.moveTo(-1.8,-3.7);ctx.quadraticCurveTo(.4,-4.6,1.7,-3.4);
-    ctx.quadraticCurveTo(1,0,1.7,3.5);ctx.quadraticCurveTo(0,4.7,-1.8,3.8);
-    ctx.quadraticCurveTo(-2.6,0,-1.8,-3.7);paint(ctx,cloth);
-    ctx.restore();
-  }
-
-  function boots(ctx,id) {
-    const leather=id==='dashboots'?'#477577':id==='wingboots'?'#6f829f':id==='trailboots'?'#997853':'#51404a';
-    ctx.beginPath();ctx.moveTo(-3.4,-4.2);
-    ctx.quadraticCurveTo(-.7,-5.2,2,-3.7);
-    ctx.bezierCurveTo(5.1,-3.2,6.3,1.7,4,2.1);
-    ctx.quadraticCurveTo(0,3,-3.8,2);ctx.quadraticCurveTo(-4.8,.4,-3.4,-4.2);
-    paint(ctx,leather);
-    ctx.beginPath();ctx.moveTo(-3.7,0);ctx.quadraticCurveTo(0,.9,4.7,0);
-    ctx.lineTo(4,1.6);ctx.lineTo(-3.4,1.5);paint(ctx,'#272336',null);
-    spot(ctx,2.1,-1.9,1.7,.85,'#ffffff40');
-    if(id==='riftstep'||id==='sunstep'){
-      const trim=id==='sunstep'?'#ffd578':'#60ebdb';
-      box(ctx,-4,-4,6,5,'#2a4865');
-      box(ctx,-4,1,9,1,trim);
-      polygon(ctx,[[-3,-5],[0,-3],[-2,0],[-5,-3]],trim);
-      if(id==='sunstep')box(ctx,2,-1,3,2,'#f6ab53');
-    }else if(id==='springboots'){
-      box(ctx,-6,-4,5,4,'#4679ae');
-      box(ctx,-6,-3,4,1,'#c1ebff');
-      box(ctx,-4,1,8,1,'#74cfff');
-    }else if(id==='dashboots'){box(ctx,-5,-3,3,4,'#a5e7d8');box(ctx,-5,1,7,1,'#75b9b8')}
-    else if(id==='wingboots')polygon(ctx,[[-3,-3],[-7,-5],[-6,-1],[-3,0]],'#c1c8d4');
-    else if(id)box(ctx,-2,-2,3,1,'#d3c6a9');
-  }
-
   function attachments(ctx,gear) {
     if(gear.charm==='chip'){
       polygon(ctx,[[-3,-3],[3,-3],[3,3],[-3,3]],'#53798c');
@@ -245,27 +182,8 @@
     };
     const recovery=state.returning?smooth((beat-.1)/.7):0;
     const work=state.working?1-recovery:smooth(state.release||0);
-    const planted=work*(1-weight);
+
     const surge=state.dashBlend??(dash?1:0);
-    const feet=[-1,1].map(side=>{
-      const support=.34,t=(cycle+support/2+(side<0?0:.5))%1,stance=t<support;
-      const u=stance?t/support:(t-support)/(1-support);
-      // During support the ankle moves back one world unit per unit travelled.
-      const span=54*support;
-      const travel=(stance?span*(.5-u):span*(u-.5)-54*Math.sin(u*2*Math.PI)/(2*Math.PI))*weight;
-      const lift=stance?0:Math.sin(u*Math.PI)**2*4*weight;
-      // The further leg is foreshortened in the overhead view.
-      const forward=travel*depth;
-      const projected=Math.abs(forward)<=2?forward:Math.sign(forward)*(2+3*Math.tanh((Math.abs(forward)-2)/3));
-      const walkX=side*(5.1+planted*1.45)+travel*axis;
-      const walkY=side*.75+projected-lift;
-      const dashX=side*4.5-(side<0?9:3)*axis;
-      const dashY=-2-side*2-depth*(side<0?3:1);
-      return {
-        hip:side*4.8,tilt:lift*.045*(1-surge)-surge*.15,stance,lift,
-        x:walkX+(dashX-walkX)*surge,y:walkY+(dashY-walkY)*surge
-      };
-    });
     const peak=heavy?.75:.68;
     const pull=smooth((beat-.08)/(peak-.08));
     const fall=state.returning?0:smooth((beat-peak)/(1-peak));
@@ -273,13 +191,13 @@
     const vibration=drill&&state.working?Math.sin(beat*Math.PI*8)*work:0;
     const contact=state.working?1-smooth(beat/.24):0;
     const rest=state.effects&&!dash?(1-weight)*(1-work)*Math.sin((state.time||0)*2.75):0;
-    const bounce=(1-Math.cos(2*phase))*.5;
-    const bob=surge*1.35+(1-surge)*(weight*(bounce*1.35-.95)+rest*.46);
-    const lean=surge*.15*axis+Math.sin(phase)*weight*.024+contact*(heavy?.21:.15)-wind*(drill?.04:.19);
+    const bounce=Math.sin(phase)**2;
+    const bob=surge*1.35+(1-surge)*(-weight*bounce*4.2+rest*.7);
+    const lean=surge*.15*axis+Math.sin(phase)*weight*.075+contact*(heavy?.21:.15)-wind*(drill?.04:.19);
     const brace=contact*(heavy?3.8:state.strong?3.4:2.25)-wind*2.65;
     const shoulder={x:8.2-wind-vertical*.85,y:-19-wind*1.7+depth*.8};
     const carry=-.94-2.36*surge+Math.sin(phase-.45)*weight*.13+rest*.022;
-    const carryArm=1.15-2.05*surge+Math.sin(phase)*weight*.31;
+    const carryArm=0.45-1.35*surge+Math.sin(phase)*weight*.31;
     const arc=drill?.065:heavy?1.86:1.65;
     const tip=drill?(state.tool.id==='excavator'?27:state.tool.id==='laser'?18:24):heavy?23:19;
     const edge=drill||heavy?0:10;
@@ -292,7 +210,7 @@
     const extension=Math.sqrt(Math.max(0,radius*radius-(edge*scale)**2));
     const maxReach=15.8;
     const reachAtHit=state.contact?Math.min(maxReach,Math.max(6,extension-tip*scale)):13.8;
-    const reach=9+(reachAtHit-9)*work+vibration*.75-wind*(drill?.4:2.2);
+    const reach=12+(reachAtHit-12)*work+vibration*.75-wind*(drill?.4:2.2);
     const targetAim=state.contact?Math.atan2(dy,dx):state.aim||0;
     const correction=Math.atan2(edge*scale,reach+tip*scale);
     const delta=targetAim-correction-carry;
@@ -305,13 +223,9 @@
       x:shoulder.x+Math.cos(angleToTool+wrist)*reach,
       y:shoulder.y+Math.sin(angleToTool+wrist)*reach
     };
-    // Equal-length links meet at the elbow; the palm remains on the handle.
-    const bend=Math.sqrt(Math.max(0,8.1**2-(reach/2)**2));
-    const elbow={x:(shoulder.x+grip.x)/2-Math.sin(angleToTool+wrist)*bend,
-                 y:(shoulder.y+grip.y)/2+Math.cos(angleToTool+wrist)*bend};
     return {
-      feet,shoulder,elbow,grip,angleToTool,fall,drill,vibration,work,scale,tip,edge,
-      armSwing:Math.sin(phase)*weight*(1-surge)-surge,packBob:Math.sin(phase*2-.7)*weight*.55,
+      shoulder,grip,angleToTool,fall,drill,vibration,work,scale,tip,edge,
+      packBob:Math.sin(phase*2-.7)*weight*.55,
       brace,bob,lean,gap,contact,tipDistance,correction
     };
   }
@@ -319,26 +233,10 @@
   function layer(ctx, rear, motion, state, body) {
     const gear=state.gear||{},cloth=(textiles[state.skin]||textiles.basic).jacket;
     const dye=(factor)=>'rgb('+cloth.map((v,i)=>Math.round(v*factor*(state.underground?[.88,.94,.96][i]:1))).join(',')+')';
-    const jacket=dye(.92),shade=dye(.66),light=dye(1.17);
     const at=(x,y,draw)=>{ctx.save();ctx.translate(x,y);draw();ctx.restore()};
     ctx.lineWidth=1.15;ctx.lineJoin='round';
-    const ordered=motion.feet.slice().sort((a,b)=>a.y-b.y);
-    for(const foot of ordered){
-      if(!state.dashing&&foot.stance)spot(ctx,foot.x,foot.y+2,5.5,1.4,'#15101b72');
-      trouser(ctx,foot,motion,foot===ordered[0]);
-      at(foot.x,foot.y,()=>{ctx.rotate(foot.tilt);boots(ctx,gear.feet)});
-    }
     ctx.translate(0,motion.brace+motion.bob-10);
     ctx.rotate(motion.lean);ctx.translate(0,10);
-    const skin=state.skin==='robot'?'#80959a':'#e7a36c';
-    const sway=motion.armSwing;
-    const freeHand={x:-10.5+sway*5-motion.work*2,y:-10-Math.abs(sway)*1.6-motion.work*1.6};
-    function freeArm(){
-      const elbow={x:-11.6+sway*2.6,y:-14.5-motion.work};
-      sleeve(ctx,{x:-8.4,y:-20.5},elbow,freeHand,jacket,shade,light,skin);
-      spot(ctx,freeHand.x,freeHand.y,3.4,3.6,gear.hands?'#736475':skin,ink);
-      spot(ctx,freeHand.x+2,freeHand.y-.8,1.5,1.8,gear.hands?'#998779':'#f7bb83');
-    }
     // The helmet occludes the raised tool on the far side of the miner.
     const behind=rear||motion.grip.y < -22.5||motion.grip.x<3;
     if(state.effects&&motion.drill&&motion.work>.6){
@@ -351,20 +249,27 @@
         }
       });
     }
-    if(behind)toolArm();
+    if(behind)drawTool();
+    ctx.save();
+    ctx.translate(0,4.6);
     if(!rear)at(-10,-15+motion.packBob,()=>pack(ctx,gear.pack,false));
+    // A single curved jacket hem sits under the illustrated belt.
+    spot(ctx,0,-9,10.1,5.1,dye(.75),ink);
     body();
-    freeArm();
+    if(!rear&&state.skin!=='robot'){
+      spot(ctx,-3.4,-23.4,1.95,1,'#f56f627d');
+      spot(ctx,10.4,-25,1.45,.85,'#f56f627d');
+    }
     if(rear)at(-1,-16+motion.packBob,()=>pack(ctx,gear.pack,true));
     at(-6,-35,()=>skinDetail(ctx,state.skin,rear));
     if(!rear)at(7.7,-37,()=>lamp(ctx,gear.head,false));
     at(1,-11,()=>attachments(ctx,gear));
-    if(!behind)toolArm();
+    ctx.restore();
+    if(!behind)drawTool();
 
-    function toolArm(){
-      const {shoulder,elbow,grip,angleToTool}=motion;
+    function drawTool(){
+      const {shoulder,grip,angleToTool}=motion;
       const aim=angleToTool+motion.correction;
-      sleeve(ctx,shoulder,elbow,grip,jacket,shade,light,skin);
       if(state.effects&&state.working&&!motion.drill&&motion.fall>.12){
         ctx.save();ctx.translate(shoulder.x,shoulder.y);
         const radius=motion.tipDistance;
@@ -399,14 +304,6 @@
           for(let i=0;i<3;i++)box(ctx,13+i*2.6+motion.vibration,-2+i*.4,1,4-i*.8,'#e2e9db');
         }
         ctx.restore();
-        spot(ctx,0,0,gear.hands?3.8:3.1,gear.hands?3.5:3.1,gear.hands==='riggloves'?'#937f64':gear.hands==='gripgloves'?'#756989':gear.hands?'#778b8e':skin,ink);
-        if(!gear.hands)spot(ctx,-1,-1,1.7,1.2,'#f6bd86');
-        if(gear.hands==='riftgrip'||gear.hands==='sungrip'){
-          polygon(ctx,[[0,-4],[4,0],[0,4],[-4,0]],gear.hands==='sungrip'?'#ffbb65':'#55dcca');
-          box(ctx,-1,-2,2,4,'#fff4c4');
-        }
-        if(gear.hands==='pulsegloves')box(ctx,-3,-2,5,4,'#4ebfc6');
-        if(gear.hands)box(ctx,-2,-2,3,1,'#acbcbb');
       });
     }
   }

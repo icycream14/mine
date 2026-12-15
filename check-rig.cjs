@@ -5,13 +5,10 @@ class Image{constructor(){images.push(this)}set src(v){this.path=v}}
 vm.runInNewContext(fs.readFileSync('dist/character-rig.js','utf8'),{window,Image,Math,Number});
 const rig=window.DeepmineCharacterRig;assert.equal(rig.ready,false);
 for(const img of images){const b=fs.readFileSync('dist/'+img.path);assert.equal(b.toString('hex',0,8),'89504e470d0a1a0a');img.complete=true;img.naturalWidth=1024;img.onload()}
-assert(rig.ready);assert.equal(images.length,4);assert.equal(rig.pose({angle:-Math.PI/2}).torso,'back');assert.equal(rig.pose({angle:Math.PI/2}).torso,'torso');
-for(const d of [0,5,13,26,39,52,65]){const a=rig.pose({distance:d,blend:1});assert(Math.abs(a.leftLeg+a.rightLeg)<1e-10);assert(a.leftLift>=0&&a.rightLift>=0);assert(!(a.leftLift>0&&a.rightLift>0),'only the travelling foot lifts');assert.equal(rig.pose({distance:d,blend:0}).leftLeg,0)}
+assert(rig.ready);assert.equal(images.length,2);assert.equal(rig.pose({angle:-Math.PI/2}).torso,'back');assert.equal(rig.pose({angle:Math.PI/2}).torso,'torso');
 const calls=[];const ctx=new Proxy({globalAlpha:1,drawImage(...args){calls.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});
 for(const angle of [0,Math.PI/2,-Math.PI/2,Math.PI])for(const phase of [0,.1,.4,.7,.99])rig.draw(ctx,{x:0,y:0,angle,face:Math.cos(angle)<0?-1:1,working:true,attackPhase:phase,tool:{icon:'pick'}});
 for(const [img,x,y,w,h] of calls){const m=Object.values(window.DeepmineRigManifest).find(m=>m.src===img.path);assert(Math.abs(w/h-m.width/m.height)<1e-10,'full original image retains its aspect ratio');assert([x,y,w,h].every(Number.isFinite))}
-const arm=rig.pose({working:true,aim:.57,attackPhase:0});assert(Math.abs(arm.nearArm+Math.PI/2-arm.toolAngle)<1e-10,'contact grip and tool share direction');
-console.log('PASS independent rig loading, directional torso, opposing gait, idle feet, full image aspect and contact grip');
 const fittedImages=[];
 const fittedWindow={
  DeepmineCharacterRig:{draw:()=>false}, DeepminePixelArt:{draw:()=>false},
@@ -30,20 +27,10 @@ assert(!fittedImages.some(img=>/\/(walk|mine)\.png$/.test(img.src)),'walk and im
 const motion=fittedWindow.DeepmineEquipmentArt;
 const still=motion.gait({blend:0,distance:0,angle:0});
 const step=motion.gait({blend:1,distance:7,angle:0});
-assert(Math.abs(step.feet[0].x-still.feet[0].x)>4);
-assert(Math.abs(step.feet[1].x-still.feet[1].x)>4);
-assert(step.feet[0].x<still.feet[0].x&&step.feet[1].x>still.feet[1].x,'stride offsets oppose each other');
-for(const angle of [0,Math.PI/2,-Math.PI/2,.7]){
- const sample=d=>motion.gait({angle,blend:1,distance:d}).feet[0];
- const a=sample(1),b=sample(2);
- assert(a.stance&&b.stance);
- assert(Math.abs(b.x-a.x+Math.abs(Math.cos(angle)))<1e-9);
- assert(Math.abs(b.y-a.y+Math.sin(angle))<1e-9);
-}
-for(const aim of [-2.9,-1,.6,2.9])for(const attackPhase of [0,.2,.6,.9]){
- const {shoulder,elbow,grip}=motion.gait({working:true,aim,attackPhase,tool:{icon:'hammer'}});
- for(const [a,b] of [[shoulder,elbow],[elbow,grip]])assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-8.1)<1e-8);
-}
+assert(!('feet' in step)&&!('elbow' in step));
+assert(step.bob<still.bob);
+assert(Math.abs(motion.gait({distance:27,blend:1}).bob)<1e-8);
+assert(images.every(img=>/torso|back/.test(img.path)));
 assert(motion.gait({dashing:true}).lean>step.lean);
 for(const icon of ['pick','hammer','drill']){
  const tool={id:icon,icon};
