@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  const ink = '#1a1b2a';
-  const metal = '#64798b';
-  const trim = '#a9bac0';
+  const ink = '#152131';
+  const metal = '#718899';
+  const trim = '#c2d7df';
   const textiles = {
     basic: {jacket:[219,151,47], helmet:[38,137,137]},
     bunny: {jacket:[150,111,127], helmet:[81,111,108]},
@@ -153,17 +153,20 @@
       return;
     }
     polygon(ctx,[[-5,-1.5],[16,-2],[17,1],[-5,1.5]],id==='diamondpick'?'#617a81':'#886c52');
+    polygon(ctx,[[-4,-1],[12,-1.5],[12,-.4],[-4,0]],'#e1b576',null);
+    for(const x of [-3,0,3])box(ctx,x,-1.5,1,3,'#513d32');
     if(id==='hammer'||id==='tunnelhammer'){
       polygon(ctx,[[11,-7],[22,-7],[23,-5],[22,7],[11,7]],id==='tunnelhammer'?'#697d72':metal);
       box(ctx,14,-5,7,2,trim);
     }else{
-      const material=id==='firepick'?'#db775b':id==='diamondpick'?'#77aeb7':id==='ironpick'?'#919fa8':id==='prospectpick'?'#b99b6f':'#7f8b96';
+      const material=id==='firepick'?'#db775b':id==='diamondpick'?'#73ddd7':id==='ironpick'?'#c2d7df':id==='prospectpick'?'#daaa68':'#96a6ac';
       ctx.beginPath();ctx.moveTo(10,-11);
       ctx.bezierCurveTo(20,-9,23,-1,19,10);
       ctx.quadraticCurveTo(16,-3,10,-11);paint(ctx,material);
       ctx.beginPath();ctx.moveTo(11,-10);ctx.quadraticCurveTo(19,-7,19.7,3);
       ctx.quadraticCurveTo(17,-5,11,-10);paint(ctx,'#f7fbffac',null);
       polygon(ctx,[[14,-3],[19,-2],[19,2],[14,2]],'#657185');
+      spot(ctx,16.5,0,1.18,1.18,'#ffda82');
       if(id==='firepick')polygon(ctx,[[12,-4],[16,-7],[19,-3],[16,0]],'#ffdf8d');
       box(ctx,15,-5,4,1,id==='diamondpick'?'#c1e3de':trim);
     }
