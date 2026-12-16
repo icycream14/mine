@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.24.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.25.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -873,7 +873,7 @@ function breakVeinPart(tx,ty,t){
  if(recovered>=1)floatingText(x,y-44,'#a8e6ce',`배터리 +${Math.round(recovered)}%`,true);
  if(save.settings.effects){
   const waves=vein.total>=5?0:resonance?3:1;
-  for(let i=0;i<waves;i++)impactRings.push({x,y,at:clock+i*.07,color,big:waves>1});
+  for(let i=0;i<waves;i++)impactRings.push({x,y,at:clock+i*.07,color,big:waves>1,burst:i===0});
   if(impactRings.length>16)impactRings.splice(0,impactRings.length-16);
  }
  if(feverLeft<feverDuration()-.1)tone('vein');
@@ -2918,7 +2918,16 @@ function pixelMineDraw(){
      connectedWallDraw(x,y,t);
      if(!t.hidden){
       oreVeinDraw(x,y,t);
+      // Only the mineral recoils. Tile collision and the surrounding wall stay fixed.
+      const struck=save.settings.effects&&miningPose?.x===xx+T/2&&miningPose.y===yy+T/2;
+      if(struck){
+       const phase=Math.min(1,(1-attackClock/miningPose.cycle)*2.6);
+       const push=Math.cos(phase*7)*(1-phase)**2*(miningPose.strong?5:3);
+       const dir=Math.atan2(yy+T/2-p.y,xx+T/2-p.x);
+       c.save();c.translate(Math.cos(dir)*push,Math.sin(dir)*push);
+      }
       oreFormationDraw(x,y,t);
+      if(struck)c.restore();
       oreFractureDraw(x,y,t);
       if(t.exposed){c.strokeStyle='#e4c59a';c.lineWidth=2;c.beginPath();c.moveTo(xx+12,yy+9);c.lineTo(xx+20,yy+20);c.lineTo(xx+15,yy+29);c.stroke()}
       if(t.tagged===true)poly([[xx+32,yy+1],[xx+35,yy+8],[xx+41,yy+10],[xx+35,yy+13],[xx+32,yy+20],[xx+29,yy+13],[xx+23,yy+10],[xx+29,yy+8]],'#fff3ad','#ce8c32');
@@ -2971,7 +2980,7 @@ function conceptPlayerDraw(){
   const contact=tip?{x:(tip.x-origin.x)*face,y:tip.y-origin.y-7}:null;
   if(!rig.supportsEquippedArt)ellipse(p.x,p.y+9,13,4,'#0a10284d');
   const drawn=rig.draw(c,{
-   strong:target?.strong,
+   strong:target?.strong,eco:save.settings.eco,
    x:p.x,y:p.y,time:animationTime,effects:save.settings.effects,
    face,angle,aim,contact,returning,working,attackPhase,
    rear:working&&!locomotion.moving?Math.sin(angle)<-.65:locomotion.rear,
@@ -3103,26 +3112,65 @@ function miningImpact(x,y,t,critical,destroyed,dashHit=false,contact=null){
  const strong=oreBreak||critical||heavy;
  const face=contact||{x:q.x-dx*T*.26,y:q.y-dy*T*.26};
  if(combo)comboLeft=Math.max(comboLeft,interval()*1.5+2);
- if(save.settings.shake)lastHit={dx,dy,at:clock,push:jackpot?5:strong?3:1.2};
+ if(save.settings.shake)lastHit={dx,dy,at:clock,push:jackpot?6:strong?4:2};
  if(strong)hitStop=Math.max(hitStop,jackpot?.054:dashHit?.048:oreBreak?.029:.022);
  if(!save.settings.effects)return;
- impactRings.push({...face,at:clock,color:dashHit?'#baffee':critical?'#fff3a6':material,big:strong,jackpot,angle,shatter:oreBreak});
+ impactRings.push({...face,at:clock,critical,material,color:dashHit?'#baffee':critical?'#fff3a6':material,big:strong,jackpot,angle,shatter:oreBreak});
  if(impactRings.length>16)impactRings.shift();
- const count=save.settings.eco?(strong?6:2):jackpot?23:oreBreak?14:destroyed||heavy?10:5;
+ const count=save.settings.eco?(strong?6:2):jackpot?28:oreBreak?21:strong?16:destroyed?12:9;
  for(let n=0;n<count;n++){
-  const direction=angle+Math.PI+rnd(-1.38,1.38),speed=rnd(34,strong?150:95);
-  const life=rnd(.24,strong?.65:.42);
+  const spark=n%3===0;
+  const direction=angle+Math.PI+(oreBreak?rnd(-3.14,3.14):rnd(-1.52,1.52));
+  const speed=spark?rnd(112,strong?265:182):rnd(48,strong?166:112);
+  const life=spark?rnd(.14,.26):rnd(.24,strong?.59:.38);
   particles.push({...face,vx:Math.cos(direction)*speed,vy:Math.sin(direction)*speed-rnd(12,46),
-   life,max:life,size:rnd(1.5,destroyed?5:3),spin:n%4===0?0:(n%2?1:-1)*(5+n%7),color:n%4===0?'#fff1cd':material});
+   life,max:life,spark,size:rnd(2,destroyed?7:4),spin:spark?0:(n%2?1:-1)*(5+n%7),color:spark?'#ffda78':material});
  }
  if(particles.length>150)particles.splice(0,particles.length-150);
 }
 function drawFragment(a){
  c.globalAlpha=Math.max(0,a.life/a.max);
+ if(a.spark&&!save.settings.eco){
+  const length=Math.hypot(a.vx,a.vy)*.069*a.life/a.max;
+  c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(a.vy,a.vx));
+  poly([[-length,0],[0,-1.45],[3,0],[0,1.45]],a.color);
+  poly([[-length*.58,0],[1,-.8],[2,0],[1,.8]],'#fffde5');
+  c.restore();return;
+ }
  if(!a.spin||save.settings.eco){c.fillStyle=a.color;c.fillRect(a.x,a.y,a.size,a.size);return}
  c.save();c.translate(a.x,a.y);c.rotate(a.spin*(a.max-a.life));c.scale(a.size,a.size);
  poly([[-.65,-.28],[.15,-.6],[.65,.15],[-.22,.55]],a.color);
- poly([[-.65,-.28],[.25,.03],[.65,.15],[-.22,.55]],'#15203269');
+ poly([[-.65,-.28],[.25,.03],[.65,.15],[-.22,.55]],'#15203289');
+ poly([[-.65,-.28],[.15,-.6],[.1,-.23]],'#fff4ccb5');
+ c.restore();
+}
+function strikeLight(r,age){
+ const shatter=r.shatter,large=r.big;
+ const radius=r.jackpot?57:shatter?48:large?39:26;
+ const life=Math.max(0,1-age/(large?.86:.64));
+ if(!life)return;
+ c.save();c.translate(r.x,r.y);c.rotate(r.angle);
+ if(!save.settings.eco){
+  const glow=c.createRadialGradient(0,0,0,0,0,radius);
+  glow.addColorStop(0,'#fff9dc');glow.addColorStop(.34,r.critical?'#ffac37':r.material);
+  glow.addColorStop(1,'rgba(0,0,0,0)');
+  c.globalCompositeOperation='lighter';c.globalAlpha=life*life*.73;
+  c.fillStyle=glow;c.fillRect(-radius,-radius,radius*2,radius*2);
+  c.globalCompositeOperation='source-over';
+ }
+ // Split the pressure wave at the point of contact, leaving the ore readable.
+ const wave=radius*(1-life**3)+3;
+ c.globalAlpha=life*.91;c.lineWidth=(large?3:1.8)*life;
+ c.strokeStyle=r.critical?'#ffcc58':'#fff1be';
+ for(const side of [-1,1]){
+  c.beginPath();c.arc(0,0,wave,side*1.65-.88,side*1.65+.88);c.stroke();
+ }
+ if(r.critical){
+  c.rotate(-.61);c.globalAlpha=life;
+  const d=radius*(.8+.5*(1-life)),w=4*life;
+  poly([[-d,0],[0,-w],[d,0],[0,w]],'#ffb42c');
+  poly([[-d*.88,0],[0,-w*.55],[d*.88,0],[0,w*.55]],'#ffffe3');
+ }
  c.restore();
 }
 function drawMiningEffects(){
@@ -3146,8 +3194,9 @@ function drawMiningEffects(){
    c.save();c.translate(r.x,r.y);c.rotate(r.at*3);
    for(let i=0;i<8;i++){
     c.rotate(Math.PI/4);
-    const d=9+43*(1-(1-age)**2),w=2.6*(1-age);
-    poly([[d-w,0],[d,-w],[d+w*3,0],[d,w]],i%2?'#fff3c7':r.color);
+    const d=9+(r.jackpot?58:45)*(1-(1-age)**3),w=4*(1-age);
+    poly([[d-w*2,0],[d,-w],[d+w*3,0],[d,w]],i%2?'#fff3c7':r.color);
+    if(!save.settings.eco)poly([[d-w,0],[d,-w*2],[d+w,0],[d,w*2]],'#fffada');
    }
    c.restore();
   }
@@ -3157,6 +3206,7 @@ function drawMiningEffects(){
    c.lineTo(r.x+r.dx*reach*.5-r.dy*3,r.y+r.dy*reach*.5+r.dx*3);
    c.lineTo(r.x+r.dx*reach,r.y+r.dy*reach);c.stroke();continue;
   }
+  if(Number.isFinite(r.angle))strikeLight(r,age);
   if(Number.isFinite(r.angle)&&age<.65&&!save.settings.eco){
    const u=age/.65;
    c.save();c.translate(r.x,r.y);c.rotate(r.angle);
@@ -3164,7 +3214,7 @@ function drawMiningEffects(){
    const count=r.shatter?13:r.big?9:5;
    for(let i=0;i<count;i++){
     const a=r.shatter?i*Math.PI*2/count:Math.PI-1.35+2.7*i/(count-1);
-    const reach=(r.shatter?37:r.big?28:17)*(1-(1-u)**3)*(.65+.17*(i%3));
+    const reach=(r.shatter?52:r.big?43:29)*(1-(1-u)**3)*(.65+.17*(i%3));
     const width=(1-u)*(r.big?2.2:1.3);
     c.save();c.rotate(a);
     poly([[reach*.45,0],[reach,-width],[reach+6*(1-u),0],[reach,width]],i%2?r.color:'#fff2b1');
@@ -3176,10 +3226,11 @@ function drawMiningEffects(){
    const flash=1-age/.34;
    c.save();c.translate(r.x,r.y);c.rotate(r.angle);
    c.globalAlpha=flash;
-   c.scale(r.big?1.25:.85,r.big?1.25:.85);
+   c.scale(r.big?1.85:1.2,r.big?1.85:1.2);
    poly([[-9,-1],[-3,-3],[-5,-13],[1,-4],[9,-6],[4,0],[10,5],[1,3],[-3,11],[-3,3]],'#fff2bc');
    c.restore();
   }
+  if(Number.isFinite(r.angle))continue;
   const radius=4+age*(r.jackpot?41:r.big?29:11);
   c.beginPath();c.ellipse(r.x,r.y,radius,radius*.74,0,0,Math.PI*2);c.stroke();
   if(r.jackpot&&age<.42){
@@ -3351,7 +3402,7 @@ let nextPaint=0;
 function frame(ms){
  // Keep static panels responsive without repainting the whole mine at display rate.
  if(paused&&last&&ms-last<80){requestAnimationFrame(frame);return}
- const dt=Math.min(.25,Math.max(0,(ms-(last||ms))/1000));last=ms;clock+=dt;if(!paused){hitStop=Math.max(0,hitStop-dt);let remaining=hitStop>0?0:dt;while(remaining>0&&!paused&&hitStop<=0){const step=Math.min(.025,remaining);update(step);remaining-=step}}for(const a of particles){a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=170*dt}particles=particles.filter(a=>a.life>0);impactRings=impactRings.filter(a=>clock-a.at<.35);lootFlights=lootFlights.filter(a=>clock-a.at<.55);dashTrail=dashTrail.filter(a=>clock-a.at<.24);effects=effects.filter(e=>clock-e.born<.8);if(!save.settings.eco||ms>=nextPaint-.5||paused){
+ const dt=Math.min(.25,Math.max(0,(ms-(last||ms))/1000));last=ms;clock+=dt;if(!paused){hitStop=Math.max(0,hitStop-dt);let remaining=hitStop>0?0:dt;while(remaining>0&&!paused&&hitStop<=0){const step=Math.min(.025,remaining);update(step);remaining-=step}}for(const a of particles){a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=(a.spark?100:a.spin?300:170)*dt}particles=particles.filter(a=>a.life>0);impactRings=impactRings.filter(a=>clock-a.at<.35);lootFlights=lootFlights.filter(a=>clock-a.at<.55);dashTrail=dashTrail.filter(a=>clock-a.at<.24);effects=effects.filter(e=>clock-e.born<.8);if(!save.settings.eco||ms>=nextPaint-.5||paused){
  draw();drawWardrobePreview();
  nextPaint=save.settings.eco?Math.max(nextPaint+1000/30,ms+1000/30-1):0;
 }

@@ -52,6 +52,22 @@ for(const icon of ['pick','hammer','drill']){
 }
 console.log('PASS tool contact, returning wrist and cancelled follow-up after a break');
 const frontFrames=[];
+const swing={working:true,contact:{x:38,y:-12},tool:{id:'pick',icon:'pick'}};
+const hit=motion.gait(swing),raised=motion.gait({...swing,attackPhase:.66});
+assert(hit.angleToTool+hit.lean-raised.angleToTool-raised.lean>2.3);
+assert(hit.brace-raised.brace>9);
+let strokes=0;
+const paths=new Proxy({arc(x,y,r,a,b){
+ assert([x,y,r,a,b].every(Number.isFinite)&&r>0);
+ strokes++;
+}},{get:(o,k)=>k in o?o[k]:()=>{}});
+for(const effects of [false,true])for(const eco of [false,true]){
+ strokes=0;
+ const state={...swing,effects,eco,gear:{},strong:true};
+ motion.layer(paths,false,hit,state,()=>{});
+ assert.equal(strokes,effects?(eco?2:4):0);
+}
+console.log('PASS overhead arc, body recoil and scalable first-contact trail');
 const fittedCtx=new Proxy({drawImage(...args){frontFrames.push(args)}},{get:(o,k)=>k in o?o[k]:()=>{}});
 const drawFitted=fittedWindow.DeepmineCharacterRig.drawFitted;
 const model={x:0,y:0,angle:0,face:1,skin:'basic',gear:{feet:'dashboots'},tool:{id:'pick'}};
@@ -91,6 +107,18 @@ assert(renders.at(-1).returning,'a broken tile recovers even if automatic mining
 assert(box.window.__rigEval("impactRings.some(r=>r.x===miningPose.contact.x&&r.y===miningPose.contact.y)"));
 box.window.__rigEval('syncRigMotion(.02,false);attackClock=0;syncRigMotion(.025,false);conceptPlayerDraw()');
 assert.equal(renders.at(-1).release,0,'the next unoccupied frame stays at rest');
+const sim=box.window.__rigEval;
+for(const eco of [true,false])for(const enabled of [true,false]){
+ sim('particles=[];impactRings=[];save.settings.eco='+eco+';save.settings.effects='+enabled);
+ for(const [critical,broken] of [[false,false],[true,false],[true,true]]){
+  sim("miningImpact(6,5,{k:'ore',ore:0},"+critical+","+broken+");drawMiningEffects();particles.forEach(drawFragment)");
+  assert.equal(sim('particles.some(a=>a.spark)'),enabled);
+  if(enabled)assert.equal(sim('impactRings.at(-1).shatter'),broken);
+ }
+ assert.equal(sim('impactRings.length'),enabled?3:0);
+ assert(sim('particles.length')<=(eco?14:46));
+}
+console.log('PASS regular, critical, break, eco and disabled FX');
 console.log('PASS gameplay rig movement, menu freeze, smooth stop, blocked footsteps and immediate mining contact');
 `;
 vm.runInNewContext(harness,{require,console,Blob,URL,setTimeout});

@@ -187,31 +187,32 @@
     const work=state.working?1-recovery:smooth(state.release||0);
 
     const surge=state.dashBlend??(dash?1:0);
-    const peak=drill? .68 : heavy? .79 : .74;
+    const peak=drill? .68 : heavy? .71 : .66;
     const pull=smooth((beat-.08)/(peak-.08));
     const swingProgress=Math.max(0,(beat-peak)/(1-peak));
-    const fall=state.returning?0:drill?smooth(swingProgress):swingProgress**2;
-    const recoil=drill?0:Math.sin(Math.PI*Math.min(1,beat/.28))*.25;
+    const fall=state.returning?0:drill?smooth(swingProgress):swingProgress**2.45;
+    const recoil=drill?0:Math.sin(Math.PI*Math.min(1,beat/.29))*.42;
     const wind=state.working?(state.returning?Math.sin(beat*Math.PI)*.72:pull*(1-fall))*work:0;
     const vibration=drill&&state.working?Math.sin(beat*Math.PI*8)*work:0;
     const contact=state.working?1-smooth(beat/.24):0;
     const rest=state.effects&&!dash?(1-weight)*(1-work)*Math.sin((state.time||0)*2.75):0;
     const bounce=Math.sin(phase)**2;
     const bob=surge*1.35+(1-surge)*(-weight*bounce*4.2+rest*.7);
-    const lean=surge*.15*axis+Math.sin(phase)*weight*.075+contact*(heavy?.27:.22)-wind*(drill?.04:.27);
-    const brace=contact*(heavy?4.6:state.strong?4.4:3.1)-wind*3.6;
+    const lean=surge*.15*axis+Math.sin(phase)*weight*.075+contact*(drill?.17:heavy?.37:.32)-wind*(drill?.04:.39)-recoil*work*.23;
+    const brace=contact*(drill?3:heavy?6.6:state.strong?6:4.8)-wind*(drill?2:5.8)-recoil*work*4;
     const shoulder={x:8.2-wind-vertical*.85,y:-19-wind*1.7+depth*.8};
     const carry=-.94-2.36*surge+Math.sin(phase-.45)*weight*.13+rest*.022;
     const carryArm=0.45-1.35*surge+Math.sin(phase)*weight*.31;
-    const arc=drill?.065:heavy?2.18:2.08;
+    const arc=drill?.065:heavy?3.05:2.95;
     const tip=drill?(state.tool.id==='excavator'?27:state.tool.id==='laser'?18:24):heavy?23:19;
     const edge=drill||heavy?0:10;
-    const scale=.86;
+    const size=drill?.86:.98+wind*.08;
     // Convert the wall point to the rotating shoulder's coordinate system.
     const tx=state.contact?.x||0,ty=(state.contact?.y||0)+10-brace-bob;
     const dx=tx*Math.cos(lean)+ty*Math.sin(lean)-shoulder.x;
     const dy=ty*Math.cos(lean)-tx*Math.sin(lean)-10-shoulder.y;
     const radius=Math.hypot(dx,dy);
+    const scale=state.contact?Math.min(size,Math.max(.1,(radius-6)/Math.hypot(tip,edge))):size;
     const extension=Math.sqrt(Math.max(0,radius*radius-(edge*scale)**2));
     const maxReach=15.8;
     const reachAtHit=state.contact?Math.min(maxReach,Math.max(6,extension-tip*scale)):13.8;
@@ -275,22 +276,30 @@
     function drawTool(){
       const {shoulder,grip,angleToTool}=motion;
       const aim=angleToTool+motion.correction;
-      if(state.effects&&state.working&&!motion.drill&&(motion.fall>.08||motion.contact>.62)){
-        ctx.save();ctx.translate(shoulder.x,shoulder.y);
+      // Keep the leading edge on the pick. The narrowing tail survives the first impact.
+      const trail=Math.max(motion.fall,motion.contact);
+      if(state.effects&&state.working&&!motion.drill&&trail>.025){
+        ctx.save();ctx.translate(shoulder.x,shoulder.y);ctx.rotate(aim);
         const radius=motion.tipDistance;
-        const sweep=Math.max(motion.fall*1.82,motion.contact*.96);
-        ctx.globalAlpha*=Math.min(1,Math.max(motion.fall*1.8,motion.contact));
-        const thickness=state.strong?8:6;
-        const fire=state.tool?.id==='firepick';
-        ctx.beginPath();
-        ctx.arc(0,0,radius,aim-sweep,aim);
-        ctx.arc(0,0,radius-thickness,aim,aim-sweep,true);
-        paint(ctx,fire?'#ff883c94':'#ffdb885e',null);
-        ctx.strokeStyle=fire?'#ffb059':'#fff4c9';
-        ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(0,0,radius,aim-sweep*.83,aim);ctx.stroke();
-        ctx.lineWidth=1;
-        ctx.beginPath();ctx.arc(0,0,radius-8,aim-sweep*.64,aim);ctx.stroke();
+        const sweep=(state.strong?2.48:2.12)*Math.sqrt(trail);
+        const width=(state.strong?11:8)*Math.sqrt(trail);
+        const fire=state.tool?.id==='firepick',ice=state.tool?.id==='diamondpick';
+        ctx.globalAlpha*=Math.min(1,trail*1.7);
+        function ribbon(offset,thickness,span,color){
+          const r=radius+offset;
+          ctx.beginPath();ctx.arc(0,0,r,-span,0);
+          for(let i=0;i<=10;i++){
+            const f=i/10,d=r-thickness*(1-f)**1.4;
+            ctx.lineTo(d*Math.cos(span*f),-d*Math.sin(span*f));
+          }
+          paint(ctx,color,null);
+        }
+        ribbon(1,width,sweep,fire?'#ff7222c9':ice?'#51e7f0ad':'#ffb52eaa');
+        ribbon(1,3,sweep*.91,'#fffadf');
+        if(!state.eco){
+          ribbon(4,1.4,sweep*.65,ice?'#b9ffff':'#ffdd81');
+          ribbon(-width-1,1.7,sweep*.74,'#fff3cdaf');
+        }
         ctx.restore();
       }
       at(grip.x,grip.y,()=>{
