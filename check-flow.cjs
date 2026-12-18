@@ -25,7 +25,7 @@ function flow({box,events,g,el,run,store,assert}){
      floor=f;floorOreMined=0;elapsed=0;combo=0;comboLeft=0;feverLeft=0;runMined=0;
      skillCharge=0;runReport=freshRunReport();energy=100;bag=ores.map(()=>0);
      area='meadow';generate(f);pathTo(17,6);
-     for(let t=0;t<300;t++){
+     for(let t=0;t<480;t++){
       clock+=1/60;hitStop=Math.max(0,hitStop-1/60);
       if(!hitStop)update(1/60);
      }
@@ -38,7 +38,7 @@ function flow({box,events,g,el,run,store,assert}){
  assert.deepEqual(sample,[[1,0,30,90],[2,0,0,30],[3,0,0,30],[5,0,0,30],[10,0,0,0]]);
  console.log('PASS 150 seeded single-tap runs, introductory payoff without trivial floor completion');
  ev('Math.random=()=>.77');
- assert(g.start(1));g.closeSheet();run(.55);tap(17,6);run(4.7);
+ assert(g.start(1));g.closeSheet();run(.55);tap(17,6);run(7.6);
  assert.equal(ev('runReport.veinsCleared'),1);
  assert.equal(ev('floorOreMined'),3);
  assert(ev('glintActive()'),'the copper seam offers another ore');
@@ -48,7 +48,7 @@ function flow({box,events,g,el,run,store,assert}){
  tap(x,y);
  assert(ev('tile('+x+','+y+').tagged'));
  assert.equal(g.state().coins,prev,'no gold on tap alone');
- run(3);
+ run(5);
  assert.equal(g.state().coins,prev+bonus);
  assert.equal(ev('runReport.glintGold'),bonus);
  ev('persist();restoreRun(JSON.parse(localStorage.getItem(KEY)).activeRun)');
@@ -56,7 +56,7 @@ function flow({box,events,g,el,run,store,assert}){
  assert.equal(ev('grid.flat().filter(t=>t.tagged).length'),0);
  console.log('PASS camera-aware touch, gold only on break, exact saved earnings');
  ev("p=center(16,5);grid[5][19]={k:'ore',hp:1,max:1,v:0,ore:1};glint={tx:19,ty:5,target:grid[5][19],span:2,until:elapsed+2};showMap()");
- run(3);
+ run(5);
  assert(ev('glintActive()'),'pause freezes offer');
  g.closeSheet();run(2.3);
  assert(!ev('glintActive()'));
@@ -67,7 +67,7 @@ function flow({box,events,g,el,run,store,assert}){
  console.log('PASS pause, expiration, no automatic bonus or empty-space payout');
  ev('bag[0]=0;save=fresh();mode="town";area="meadow";resetRigMotion()');
  assert(g.start(1));g.closeSheet();run(.5);
- for(const [x,y] of [[17,6],[18,6],[20,4]]){tap(x,y);run(5)}
+ for(const [x,y] of [[17,6],[18,6],[20,4]]){tap(x,y);run(8)}
  assert(ev('save.total>=5'));
  assert(ev('fieldHint().includes("강철 곡괭이")'));
  g.returnTown();
