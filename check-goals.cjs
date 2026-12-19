@@ -11,7 +11,7 @@ for(const focus of ['tool','explore','quest','rank']){
 assert(el('sheetBody').innerHTML.includes('첫 번째 광부 수첩'));
 click({target:{closest:()=>({dataset:{focus:'explore'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('버섯 숲 해금'));
-assert(el('sheetBody').innerHTML.includes('레벨 1단계 / 광물 12개 채굴 필요'));
+assert(el('sheetBody').innerHTML.includes('레벨 1단계 / 광물 60개 채굴 / 햇살 뒷산 3층 도달 필요'));
 click({target:{closest:()=>({dataset:{focus:'tool'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('강철 곡괭이'));
 click({target:{closest:()=>({dataset:{focus:'rank'},disabled:false})}});
@@ -57,11 +57,11 @@ const control=dataset=>el('sheetBody').events.click({target:{closest:()=>({datas
 const evaluate=code=>box.window.__surveyEval(code);
 evaluate('save.xp=24;save.total=6');
 control({mine:'grove'});
-assert.match(el('sheetBody').innerHTML,/입장까지 광물 6개 채굴 필요/);
+assert.match(el('sheetBody').innerHTML,/입장까지 광물 54개 채굴 . 햇살 뒷산 3층 도달 필요/);
 assert(!el('sheetBody').innerHTML.includes('id="startMine"'));
 assert.equal(start.start(1,'grove'),false);
-assert.match(el('toast').textContent,/광물 6개 채굴 필요/);
-evaluate('save.total=12');
+assert.match(el('toast').textContent,/광물 54개 채굴 . 햇살 뒷산 3층 도달 필요/);
+evaluate('save.total=60;save.unlocked=3');
 control({mine:'grove'});
 assert(el('sheetBody').innerHTML.includes('id="startMine"'));
 control({mine:'fault'});
@@ -99,6 +99,7 @@ assert.equal(evaluate("validate(JSON.parse(localStorage.getItem(KEY))).stats.str
 
 console.log('PASS mine preview, direct floor selection, regional action progress and one-time supply claim');
 
+evaluate("save.permits.push('rail')");
 assert(start.start(1,'rail'));
 evaluate("bag[0]=2;const site=grid.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(q=>q.t.cart==='ready');p=center(site.x,site.y)");
 el('interact').onclick();control({act:'shipCart'});
@@ -112,7 +113,7 @@ evaluate("save.equipped.tool='pick';for(let x=18;x<=20;x++)grid[3][x]={k:'ore',o
 for(let x=18;x<=20;x++){
  evaluate('p=center('+x+',2);attackClock=0');
  assert(start.dig(x,3));
- assert.equal(evaluate('runReport.veinXP'),x===20?8:0,'bonus XP applies only on the last tile');
+ assert.equal(evaluate('runReport.veinXP'),x===20?2:0,'bonus XP applies only on the last tile');
 }
 assert.equal(start.dig(20,3),false);
 assert.equal(evaluate('runReport.veinsCleared'),1);
@@ -126,7 +127,7 @@ resumed.returnTown();
 assert.match(el('sheetBody').innerHTML,/귀환 판매.*운송 판매/s);
 assert.match(el('sheetBody').innerHTML,/상자와 갱도 보상.*층 첫 돌파/s);
 assert.match(el('sheetBody').innerHTML,/첫 발견.*자철석/s);
-assert.match(el('sheetBody').innerHTML,/1곳 완전 채굴 \\/ 추가 8 XP/);
+assert.match(el('sheetBody').innerHTML,/1곳 완전 채굴 \\/ 추가 2 XP/);
 const income=evaluate("returnSummary.gain+returnSummary.report.loot+returnSummary.report.shipment+returnSummary.report.descent");
 assert(el('sheetBody').innerHTML.includes(income.toLocaleString('ko-KR')+'G'));
 const coins=resumed.state().coins;
@@ -134,7 +135,7 @@ control({act:'resumeCheckpoint'});
 const xp=evaluate('save.xp');
 resumed.returnTown();
 assert.equal(evaluate('save.xp'),xp,'settling a report must not credit vein XP again');
-assert(!el('sheetBody').innerHTML.includes('추가 8 XP'));
+assert(!el('sheetBody').innerHTML.includes('추가 2 XP'));
 assert.equal(resumed.state().coins,coins,'return report entries cannot credit prior income again');
 assert(el('sheetBody').innerHTML.includes('>0G</b><small>이번 탐험 수입'));
 console.log('PASS full earnings report, discoveries, active-run migration and checkpoint reset');

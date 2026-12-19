@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');const source=fs
 function seed(extra={}){return{version:4,coins:4321,best:3,unlocked:3,total:500,trips:2,earned:4321,xp:5000,up:{power:2,speed:1,bag:1,battery:1,light:1,refine:1},collection:{},claims:[],records:[],settings:{auto:false,sound:false,vibrate:false,sensitivity:1},intro:true,...extra}}
 function boot(initial){const store=new Map(initial?[[KEY,JSON.stringify(initial)]]:[]),els=new Map(),events={};let next,ms=1000;const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});function el(id){if(!els.has(id))els.set(id,{style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(n,f){(this.events??={})[n]=f},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:390,height:844}),closest:()=>null,querySelectorAll:()=>[],firstElementChild:{style:{}}});return els.get(id)}const panels=['town','gear','stats','bag','quest','settings'].map(id=>{const e=el(id);e.dataset.panel=id;return e});const sandbox={document:{getElementById:el,querySelectorAll:()=>panels,querySelector:el,addEventListener:(n,f)=>events[n]=f,createElement:()=>el('temp')},window:{devicePixelRatio:2,addEventListener(){}},ResizeObserver:class{observe(){}},navigator:{},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},requestAnimationFrame:f=>next=f,console,setTimeout,Blob,URL,Date};vm.createContext(sandbox);vm.runInContext(source,sandbox);return{g:sandbox.window.__deepmine,el,store,step(seconds){for(let i=0;i<seconds*60;i++){ms+=1000/60;next(ms)}},saved(){return JSON.parse(store.get(KEY))}}}
 
-let b=boot(seed()),g=b.g;let coins=g.state().coins;const base=g.state().effective;assert(g.buyItem('drill'));assert.equal(g.state().coins,coins-650);assert.equal(g.buyItem('drill'),false);assert.equal(g.equip('stardrill'),false);assert(g.equip('drill'));assert(g.state().effective.interval<base.interval);assert.equal(g.state().effective.speed,base.speed);assert(g.buyItem('boots'));assert(g.equip('boots'));assert(g.state().effective.speed>base.speed);const fast=g.state().effective.interval;g.allocateStat('dexterity');assert.equal(g.state().effective.interval,fast/1.02);assert(g.buyItem('bunny'));assert(g.equip('bunny'));assert(g.state().effective.speed>base.speed*1.2);g.save();let reload=boot(b.saved());assert.equal(reload.g.state().equipped.skin,'bunny');assert.equal(reload.g.state().equipped.tool,'drill');console.log('PASS purchase deduction, duplicate guard, ownership, separate speeds and skins persistence');
+let b=boot(seed()),g=b.g;let coins=g.state().coins;const base=g.state().effective;assert(g.buyItem('drill'));assert.equal(g.state().coins,coins-1300);assert.equal(g.buyItem('drill'),false);assert.equal(g.equip('stardrill'),false);assert(g.equip('drill'));assert(g.state().effective.interval<base.interval);assert.equal(g.state().effective.speed,base.speed);assert(g.buyItem('boots'));assert(g.equip('boots'));assert(g.state().effective.speed>base.speed);const fast=g.state().effective.interval;g.allocateStat('dexterity');assert.equal(g.state().effective.interval,fast/1.02);assert(g.buyItem('bunny'));assert(g.equip('bunny'));assert(g.state().effective.speed>base.speed*1.2);g.save();let reload=boot(b.saved());assert.equal(reload.g.state().equipped.skin,'bunny');assert.equal(reload.g.state().equipped.tool,'drill');console.log('PASS purchase deduction, duplicate guard, ownership, separate speeds and skins persistence');
 b=boot(seed({coins:0}));assert.equal(b.g.buyItem('drill'),false);assert.equal(b.g.state().coins,0);b.g.start();assert.equal(b.g.buyItem('pick'),false);assert.equal(b.g.useSupply('juice'),false);assert.equal(b.g.state().supplies.juice,2);b.g.closeSheet();b.step(20);assert(b.g.useSupply('juice'));assert.equal(b.g.state().supplies.juice,1);assert.equal(b.g.state().energy,100);const normal=b.g.state().effective.interval;assert(b.g.useSupply('snack'));assert(b.g.state().effective.interval<normal);assert.equal(b.g.useSupply('snack'),false);b.g.save();reload=boot(b.saved());assert(reload.g.state().effective.interval<normal);reload.g.closeSheet();reload.step(61);assert.equal(reload.g.state().effective.interval,normal);console.log('PASS supply consumption, full-energy guard, cookie expiration and reload');
 b=boot(seed());g=b.g;assert(g.beginIdle('meadow'));assert.equal(g.beginIdle('meadow'),false);const job=g.state().idle,at=job.at;const one=g.idleReward(at+60000),cap=g.idleReward(at+86400000);assert.equal(cap,Math.floor(480*job.rate));assert.equal(g.idleReward(at-60000),0);const before=g.state().coins;const gain=g.claimIdle(false,at+3600000);assert.equal(g.state().coins,before+gain);assert.equal(g.idleReward(at+3600000),0);assert.equal(g.claimIdle(false,at+3600000),false);g.save();reload=boot(b.saved());assert.equal(reload.g.state().idle.rate,job.rate);assert.equal(reload.g.idleReward(at+3600000),0);assert.equal(reload.g.claimIdle(true,at+3600000),0);assert.equal(reload.g.state().idle,null);console.log('PASS offline accumulation, 8-hour cap, clock rollback, claim deduplication, persistence and stop');
 
@@ -12,7 +12,7 @@ b=boot(seed({stats:{strength:1,dexterity:4,endurance:0,luck:0}}));assert.equal(b
 b=boot(seed());g=b.g;assert(g.buyItem('hammer'));assert.equal(g.state().equipped.tool,'hammer');const held=g.state().coins;assert.equal(g.buyItem('hammer'),false);assert.equal(g.state().coins,held);assert.equal(g.state().equipped.tool,'hammer');g.save();reload=boot(b.saved());assert.equal(reload.g.state().equipped.tool,'hammer');console.log('PASS immediate equip, failed purchase preservation, equipped item reload');
 b=boot(seed());g=b.g;g.start();g.closeSheet();g.moveTo(17,6);b.step(5);assert(g.state().combo>0);const left=g.state().comboLeft;g.showGear();b.step(5);assert.equal(g.state().comboLeft,left);g.closeSheet();b.step(30);assert(g.state().particles<=150);console.log('PASS real mining combo, menu freeze and bounded particles');
 
-b=boot(seed({coins:30000}));g=b.g;
+b=boot(seed({coins:90000,total:800}));g=b.g;
 const wardrobeBase=g.state().effective;
 assert(g.buyItem('granite'));
 assert.equal(g.state().effective.power,wardrobeBase.power+3);
@@ -32,7 +32,7 @@ assert.equal(reload.g.state().equipped.pack,'surveybag');
 assert.equal(reload.g.state().equipped.tool,'coraldrill');
 console.log('PASS role-specific skin effects, expansion purchases, equipped overview and save reload');
 
-b=boot(seed({xp:25,total:6,unlocked:1,best:1,coins:900,
+b=boot(seed({xp:96,total:40,permits:[],unlocked:1,best:1,coins:1000,
  up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},
  toolLevels:{pick:3},toolMastery:{pick:45},revision:6}));
 g=b.g;
@@ -46,13 +46,13 @@ g.returnTown();
 const result=b.el('sheetBody').innerHTML;
 assert(result.includes('일반 광석 추천 도구 바위 망치'));
 assert(!result.includes('강철 곡괭이 상점에서 보기'),'a weaker replacement is still sold but never recommended over the current tool');
-assert(result.includes('버섯 숲 입장까지 광물 6개 채굴 필요'));
+assert(result.includes('버섯 숲 입장까지 광물 20개 채굴 / 햇살 뒷산 3층 도달 필요'));
 assert(g.buyItem('hammer'));
 assert.equal(g.state().effective.power,16);
 assert.equal((1/g.state().effective.interval).toFixed(2),'1.18');
 console.log('PASS mining tool preview matches the equipped result and recommendations respect trained equipment');
 
-b=boot(seed({coins:60000}));
+b=boot(seed({coins:500000,total:3500,xp:6500}));
 g=b.g;
 const startingGear=g.state().effective;
 for(const [slot,id] of Object.entries({hands:'pulsegloves',feet:'springboots',pack:'fieldpack',tool:'firepick'})){
@@ -60,7 +60,7 @@ for(const [slot,id] of Object.entries({hands:'pulsegloves',feet:'springboots',pa
  assert.equal(g.state().equipped[slot],id);
  assert.equal(g.buyItem(id),false);
 }
-assert.equal(g.state().coins,60000-1250-4800-5400-28000);
+assert.equal(g.state().coins,500000-3750-28800-32400-336000);
 const expedition=g.state().effective;
 assert.equal(expedition.bag,startingGear.bag+60);
 assert.equal(expedition.duration,startingGear.duration+90);

@@ -159,6 +159,11 @@
       polygon(ctx,[[11,-7],[22,-7],[23,-5],[22,7],[11,7]],id==='tunnelhammer'?'#697d72':metal);
       box(ctx,14,-5,7,2,trim);
     }else{
+      if(id==='wingpick'){
+        polygon(ctx,[[9,-13],[19,-9],[22,0],[19,9],[9,13],[15,4],[15,-4]],'#6ee6d0');
+        polygon(ctx,[[9,-13],[19,-9],[21,-2],[17,-7]],'#ecfff7');
+        box(ctx,14,-3,7,6,'#efb265');return;
+      }
       const material=id==='firepick'?'#db775b':id==='diamondpick'?'#73ddd7':id==='ironpick'?'#c2d7df':id==='prospectpick'?'#daaa68':'#96a6ac';
       ctx.beginPath();ctx.moveTo(10,-11);
       ctx.bezierCurveTo(20,-9,23,-1,19,10);
