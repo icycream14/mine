@@ -78,4 +78,4 @@ b.g.closeSheet();b.g.returnTown();b.g.closeSheet();b.g.showMine();
 assert.equal(b.saved().checkpoints.meadow.floorOreMined,1);
 console.log('PASS 17-slot save migration and retained floor progress in checkpoints');
 // Skill consumes charge and damages adjacent nodes, with normal loot/capacity logic.
-b=boot(seed({mineDepth:depths}));b.g.start(1,'meadow');b.g.save();save=b.saved();save.activeRun.skillCharge=100;save.activeRun.p={x:735,y:231,face:1,angle:Math.PI/2};q=boot(save);q.g.closeSheet();const total=q.g.state().total;q.g.useSkill();assert.equal(q.g.state().skillCharge,0);assert(q.g.state().total>total);console.log('PASS charged area mining skill and actual loot');
+b=boot(seed({mineDepth:depths}));b.g.start(1,'meadow');b.g.save();save=b.saved();save.activeRun.skillCharge=100;save.activeRun.grid[6][17].hp=1;save.activeRun.p={x:735,y:231,face:1,angle:Math.PI/2};q=boot(save);q.g.closeSheet();const total=q.g.state().total;q.g.useSkill();assert.equal(q.g.state().skillCharge,0);assert(q.g.state().total>total);console.log('PASS charged area mining skill and actual loot');

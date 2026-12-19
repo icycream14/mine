@@ -40,7 +40,7 @@ assert.equal(g.state().effective.power,12);
 g.showShop();
 const shop=b.el('sheetBody').innerHTML;
 assert(shop.includes('채굴 피해 12 → 8'),'the iron pick comparison includes current mastery and enhancement');
-assert(shop.includes('채굴 피해 12 → 16 / 초당 타격 1.47회 → 1.18회'),'the hammer shows its true speed and damage tradeoff');
+assert(shop.includes('채굴 피해 12 → 16 / 10초간 타격 약 15회 → 12회'),'the hammer shows its true speed and damage tradeoff');
 assert(g.start(1));
 g.returnTown();
 const result=b.el('sheetBody').innerHTML;

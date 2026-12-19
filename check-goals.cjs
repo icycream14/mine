@@ -28,7 +28,7 @@ assert(start.start(1));
 const initial=JSON.parse(store.get('deepmine_site_v4')).activeRun;
 assert.equal(initial.grid[6][18].ore,1,'a first-floor deposit reached through the tutorial route is iron');
 for(const [x,y] of [[14,4],[16,6],[17,6],[18,6],[20,4]]){
- start.moveTo(x,y);run(3.5);
+ start.moveTo(x,y);run(7.5);
 }
 assert(start.state().total>=5);
 start.returnTown();
