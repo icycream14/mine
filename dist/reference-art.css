@@ -677,3 +677,15 @@ nav button .badge[hidden] { display: none; }
   #sheet .mine-prep p {margin-block:6px;line-height:1.35}
   #sheet .mine-prep .prep-row {margin-top:6px}
 }
+
+#app .brand,#app .brand>div {min-width:0}
+#app #playerTitle {display:block;max-width:min(42vw,210px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sheet .player-field {display:block;font-size:14px;font-weight:700;color:#ffe3aa;margin:14px 0 6px}
+#sheet .player-field input {display:block;width:100%;margin-top:8px;min-height:48px;padding:10px 12px;border:1px solid #69867c;border-radius:9px;background:#102123;color:#fff6dc;user-select:text;touch-action:auto;font:16px system-ui}
+#sheet .player-field input:focus {outline:2px solid #f4c477;outline-offset:1px}
+#sheet .player-field input::placeholder {color:#a5bdb7}
+#sheet #nameHint {font-size:12px;margin:4px 0 10px}
+#sheet .reset-warning {color:#ffc6b8;border:1px solid #b77266;background:#462c2a;margin-top:14px}
+#sheet .reset-warning:disabled {opacity:.45}
+#sheet #resetNotice {color:#ffbfac}
+#sheet[data-panel="settings"] h3 {overflow-wrap:anywhere}
