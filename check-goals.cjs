@@ -55,7 +55,7 @@ assert.equal(start.state().freePoints,pointsBefore-1,'stat allocation is preserv
 console.log('PASS first return reveals claim and resume, and shop and stat screens can return to the same report');
 const control=dataset=>el('sheetBody').events.click({target:{closest:()=>({dataset,disabled:false})}});
 const evaluate=code=>box.window.__surveyEval(code);
-evaluate('save.xp=24;save.total=6');
+evaluate('save.xp=xpAt(2);save.total=6');
 control({mine:'grove'});
 assert.match(el('sheetBody').innerHTML,/입장까지 광물 54개 채굴 . 햇살 뒷산 3층 도달 필요/);
 assert(!el('sheetBody').innerHTML.includes('id="startMine"'));

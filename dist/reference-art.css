@@ -698,3 +698,21 @@ nav button .badge[hidden] { display: none; }
 #app .gate-links button {text-align:left;padding:10px 14px}
 #app .gate-links small {display:block;margin-top:5px;color:#b9d5cb;white-space:normal}
 #app #skill {max-width:106px;white-space:normal;line-height:1.35}
+#app #interact[data-timing=on] {
+ position:relative;padding-bottom:11px;
+}
+#app #interact[data-timing=on]::before {
+ content:"";position:absolute;left:10%;right:10%;bottom:5px;height:6px;border-radius:5px;
+ background:linear-gradient(to right,#58392c 36%,#1b926a 36% 72%,#58392c 72%);
+}
+#app #interact[data-timing=on]::after {
+ content:"";position:absolute;bottom:3px;left:var(--needle,10%);width:3px;height:10px;
+ background:#fff8d9;box-shadow:0 0 0 1px #333125;border-radius:2px;
+}
+#app #interact.strike.perfect {
+ background:linear-gradient(#beffe0,#56d1a4);border-color:#d3fff2;color:#073b32;
+ box-shadow:0 0 15px #6cfdc678;
+}
+#app .treasure-note {background:#352b23;border:1px solid #9f804a;border-radius:10px;padding:12px;margin:9px 0;color:#ffdf91}
+#app .treasure-note p {margin:5px 0;color:#eee4d2;font-size:13px}
+#app .treasure-note button {width:100%;margin-top:5px}
