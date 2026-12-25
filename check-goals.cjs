@@ -11,7 +11,7 @@ for(const focus of ['tool','explore','quest','rank']){
 assert(el('sheetBody').innerHTML.includes('첫 번째 광부 수첩'));
 click({target:{closest:()=>({dataset:{focus:'explore'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('버섯 숲 해금'));
-assert(el('sheetBody').innerHTML.includes('레벨 1단계 / 광물 60개 채굴 / 햇살 뒷산 3층 도달 필요'));
+assert(el('sheetBody').innerHTML.includes('레벨 1단계 / 광물 160개 채굴 / 햇살 뒷산 5층 도달 / 햇살 뒷산 광맥 4곳 완성 필요'));
 click({target:{closest:()=>({dataset:{focus:'tool'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('강철 곡괭이'));
 click({target:{closest:()=>({dataset:{focus:'rank'},disabled:false})}});
@@ -57,11 +57,11 @@ const control=dataset=>el('sheetBody').events.click({target:{closest:()=>({datas
 const evaluate=code=>box.window.__surveyEval(code);
 evaluate('save.xp=xpAt(2);save.total=6');
 control({mine:'grove'});
-assert.match(el('sheetBody').innerHTML,/입장까지 광물 54개 채굴 . 햇살 뒷산 3층 도달 필요/);
+assert.match(el('sheetBody').innerHTML,/입장까지 광물 154개 채굴 . 햇살 뒷산 5층 도달 . 햇살 뒷산 광맥 3곳 완성 필요/);
 assert(!el('sheetBody').innerHTML.includes('id="startMine"'));
 assert.equal(start.start(1,'grove'),false);
-assert.match(el('toast').textContent,/광물 54개 채굴 . 햇살 뒷산 3층 도달 필요/);
-evaluate('save.total=60;save.unlocked=3');
+assert.match(el('toast').textContent,/광물 154개 채굴 . 햇살 뒷산 5층 도달 . 햇살 뒷산 광맥 3곳 완성 필요/);
+evaluate('save.total=160;save.unlocked=5;save.veinSkills.meadow=4');
 control({mine:'grove'});
 assert(el('sheetBody').innerHTML.includes('id="startMine"'));
 control({mine:'fault'});

@@ -16,7 +16,7 @@ function verify(){
    assert.equal(current,lv);assert(Math.abs(progress-(xp-old)/span)<.016);assert(repeat);
   }
  }
- assert(read("xpAt(2)===64&&xpAt(5)===1216&&xpAt(10)===7776&&xpAt(18)===36992"));
+ assert(read("xpAt(2)===196&&xpAt(5)===3904&&xpAt(10)===26244&&xpAt(18)===130628"));
  read("let legacy=fresh();delete legacy.xpCurve;legacy.xp=24*11*11;legacy.stats.dexterity=34;save=validate(legacy)");
  assert.equal(g.state().stats.dexterity,30);assert.equal(g.state().freePoints,6);
  g.allocateStat('dexterity',10);assert.equal(g.state().freePoints,6);

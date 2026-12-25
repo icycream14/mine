@@ -730,3 +730,11 @@ nav button .badge[hidden] { display: none; }
 #app .relay-gems i.lit {background:linear-gradient(135deg,#fffaac,#ffad2b);border-color:#ffde83;box-shadow:0 0 7px #ffb83461}
 #app .relay-card p {font-size:13px;line-height:1.5;color:#e2e5d8;margin:6px 0 0}
 #app .relay-card button {margin:10px 0 0;width:100%}
+
+#app .unlock-progress,#app .vein-style {
+ background:#132b2a;border:1px solid #48746a;border-radius:12px;
+ margin:12px 0;padding:12px 14px;color:#ebf5ea;font-size:14px;line-height:1.55;
+}
+#app .unlock-progress h3 {margin:0 0 5px;color:#ffdd97;font-size:15px}
+#app .unlock-progress p {margin:2px 0;font-size:13px;color:#e3efe5}
+#app .unlock-progress small,#app .vein-style small {display:block;margin-top:4px;color:#b7d1c0;font-size:12px}
