@@ -43,12 +43,12 @@ function verify(){
  el('home').onclick();assert.equal(g.state().mode,'town');assert(!panel());
  assert(g.state().coins>money);assert(read("!!save.checkpoints.meadow"));
  el('home').onclick();hit({act:'lastReport'});assert.equal(panel(),'result');g.closeSheet();
- read("save.nickname='돌돌';save.total=500;save.xp=xpAt(10);for(const m of mineDisplayOrder.slice(0,5))save.mineDepth[m.id]=5;save.owned.push('granite');save.equipped.skin='granite';showRebirth()");
+ read("save.goldRecords.meadow=5;save.nickname='돌돌';save.total=500;save.xp=xpAt(10);for(const m of mineDisplayOrder.slice(0,5))save.mineDepth[m.id]=5;save.owned.push('granite');save.equipped.skin='granite';showRebirth()");
  assert(read('rebirthStatus().ready'));
  el('ascend').onclick();assert.equal(reloads,0);
  el('ascend').onclick();assert.equal(reloads,1);
  const next=JSON.parse(store.get('deepmine_site_v4'));
- assert.equal(next.rebirths,1);assert.equal(next.nickname,'돌돌');assert.equal(next.coins,0);
+ assert.equal(next.goldRecords.meadow,5);assert.equal(next.rebirths,1);assert.equal(next.nickname,'돌돌');assert.equal(next.coins,0);
  assert.equal(next.equipped.skin,'granite');assert(!next.owned.includes('wingpick'));
  assert.equal(next.total,0);assert.equal(next.settings.auto,false);
  assert(read("save=validate(JSON.parse(localStorage.getItem(KEY)));power()===8&&saleMultiplier()===1.15"));

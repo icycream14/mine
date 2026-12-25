@@ -716,3 +716,17 @@ nav button .badge[hidden] { display: none; }
 #app .treasure-note {background:#352b23;border:1px solid #9f804a;border-radius:10px;padding:12px;margin:9px 0;color:#ffdf91}
 #app .treasure-note p {margin:5px 0;color:#eee4d2;font-size:13px}
 #app .treasure-note button {width:100%;margin-top:5px}
+
+#relayLine:not([hidden]) {display:block;color:#ffdb83;margin-top:4px;letter-spacing:.02em}
+#app .relay-card {
+ background:linear-gradient(120deg,#302d20,#162b26 80%);
+ border:1px solid #857349;border-radius:12px;padding:14px;margin:12px 0;
+ color:#fff0ca;font-size:14px;text-align:left;
+}
+#app .relay-card>div {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#app .relay-card span,#app .relay-gems small {margin-left:auto;color:#ffda82;font-size:13px}
+#app .relay-gems {padding:8px 0 2px 3px}
+#app .relay-gems i {width:10px;height:10px;background:#1e211a;border:1px solid #b49a61;transform:rotate(45deg)}
+#app .relay-gems i.lit {background:linear-gradient(135deg,#fffaac,#ffad2b);border-color:#ffde83;box-shadow:0 0 7px #ffb83461}
+#app .relay-card p {font-size:13px;line-height:1.5;color:#e2e5d8;margin:6px 0 0}
+#app .relay-card button {margin:10px 0 0;width:100%}
