@@ -30,17 +30,17 @@ function verify(){
    save.veinSkills[m.previous]=m.requiredVeins-1;
    if(mineUnlocked(m)||!mineUnlockGap(m).includes('광맥 1곳'))return false;
    save.veinSkills[m.previous]++;
-   if(!mineUnlocked(m)||mineUnlockGap(m))return false;
+   if(mineUnlocked(m)||!sealEligible(m))return false;save.seals.push(m.id);if(!mineUnlocked(m)||mineUnlockGap(m))return false;
    save.total--;if(mineUnlocked(m))return false;
    save.total++;save.mineDepth[m.previous]--;if(mineUnlocked(m))return false;
    save.mineDepth[m.previous]++;save.xp--;if(mineUnlocked(m))return false;
   }
   return mines.every(m=>regionStyle[m.id]);
  })()`));
- read("save=fresh();save.total=159;save.xp=xpAt(2);save.unlocked=5;save.veinSkills.meadow=4;Math.random=()=>.7");
+ read("save=fresh();save.total=239;save.xp=xpAt(2);save.unlocked=6;save.veinSkills.meadow=6;Math.random=()=>.7");
  assert(g.start(1));g.closeSheet();
  read("creditOre(1,1,1);runReport.treasure=40;quickReturn()");
- assert(el('objectiveText').textContent.includes('버섯 숲 개방'));
+ assert(el('objectiveText').textContent.includes('버섯 숲 봉인석 도전 가능'));
  el('objectiveButton').onclick();
  assert(el('sheetBody').innerHTML.includes(read('tripIncome(returnSummary.gain,returnSummary.report)')+'G</b><small>이번 탐험 수입'));
  assert(el('sheetBody').innerHTML.includes('data-newmine="grove"'));

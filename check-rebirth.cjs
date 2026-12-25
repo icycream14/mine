@@ -15,7 +15,7 @@ function verify(){
  assert(!g.buyItem('drill'));
  read("save.total=60;save.xp=xpAt(5)");
  assert(!read("mineUnlocked(mines[1])"));
- read("save.total=160;save.unlocked=5;save.mineDepth.meadow=5;save.veinSkills.meadow=4");
+ read("save.total=240;save.unlocked=6;save.mineDepth.meadow=6;save.veinSkills.meadow=6;save.seals.push('grove')");
  assert(read("mineUnlocked(mines[1])"));
  assert(!g.buyItem('wingpick'));
  read("save.total=250");
@@ -43,7 +43,7 @@ function verify(){
  el('home').onclick();assert.equal(g.state().mode,'town');assert(!panel());
  assert(g.state().coins>money);assert(read("!!save.checkpoints.meadow"));
  el('home').onclick();hit({act:'lastReport'});assert.equal(panel(),'result');g.closeSheet();
- read("save.goldRecords.meadow=5;save.nickname='돌돌';save.total=1450;save.xp=xpAt(10);for(const m of mineDisplayOrder.slice(0,5)){save.mineDepth[m.id]=7;save.veinSkills[m.id]=8};save.owned.push('granite');save.equipped.skin='granite';showRebirth()");
+ read("save.goldRecords.meadow=5;save.nickname='돌돌';save.total=2200;save.permits=mineDisplayOrder.slice(0,6).map(m=>m.id);save.xp=xpAt(10);for(const m of mineDisplayOrder.slice(0,5)){save.mineDepth[m.id]=7;save.veinSkills[m.id]=8};save.owned.push('granite');save.equipped.skin='granite';showRebirth()");
  assert(read('rebirthStatus().ready'));
  el('ascend').onclick();assert.equal(reloads,0);
  el('ascend').onclick();assert.equal(reloads,1);
@@ -51,6 +51,6 @@ function verify(){
  assert.equal(next.goldRecords.meadow,5);assert.equal(next.rebirths,1);assert.equal(next.nickname,'돌돌');assert.equal(next.coins,0);
  assert.equal(next.equipped.skin,'granite');assert(!next.owned.includes('wingpick'));
  assert.equal(next.total,0);assert.equal(next.settings.auto,false);
- assert(read("save=validate(JSON.parse(localStorage.getItem(KEY)));power()===8&&saleMultiplier()===1.15"));
+ assert(read("save=validate(JSON.parse(localStorage.getItem(KEY)));save.seals.includes('grove')&&power()===9&&saleMultiplier()===1.15"));
  console.log('PASS legacy access, unlock gates, equipment, stat count, altar, crosscut, targeting, quick sale and rebirth');
 }

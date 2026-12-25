@@ -46,7 +46,7 @@ g.returnTown();
 const result=b.el('sheetBody').innerHTML;
 assert(result.includes('일반 광석 추천 도구 바위 망치'));
 assert(!result.includes('강철 곡괭이 상점에서 보기'),'a weaker replacement is still sold but never recommended over the current tool');
-assert(result.includes('버섯 숲 입장까지 광물 60개 채굴 / 햇살 뒷산 5층 도달 / 햇살 뒷산 광맥 4곳 완성 필요'));
+assert(result.includes('버섯 숲 입장까지 광물 140개 채굴 / 햇살 뒷산 6층 도달 / 햇살 뒷산 광맥 6곳 완성 필요'));
 assert(g.buyItem('hammer'));
 assert.equal(g.state().effective.power,16);
 assert.equal((1/g.state().effective.interval).toFixed(2),'1.18');

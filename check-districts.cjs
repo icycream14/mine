@@ -13,7 +13,7 @@ function verify(){
   hit({travel:gateId});run(10);
   assert.equal(g.state().near,gateId);
   el('interact').onclick();assert.equal(panel(),'mine');
-  assert.equal((el('sheetBody').innerHTML.match(/data-mine="/g)||[]).length,read('localGate().mines.length'));
+  assert.equal(read('localGate().mines.length'),1);assert(el('sheetBody').innerHTML.includes('id="startMine"'));
   hit({act:'start'});assert.equal(g.state().mode,'mine');
   assert.equal(read('entranceFor(area).id'),gateId);
   read("p=center(17,3);grid[3][17]={k:'air'};bag[0]=bagMax();updateUI()");
