@@ -12,3 +12,12 @@
 #app[data-mode=town] #auto{display:none}
 /* Experience progress stays within the HUD and leaves touch controls unobstructed. */
 .xp-strip{position:absolute;left:12px;right:12px;top:calc(124px + env(safe-area-inset-top));height:17px;background:#203830;border:1px solid #61766a;border-radius:4px;overflow:hidden;pointer-events:none}.xp-strip i{display:block;height:100%;width:0;background:#6b9bdf}.xp-strip span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:15px;font-weight:700;color:white;text-shadow:0 1px 2px #172829}.objective{top:calc(148px + env(safe-area-inset-top))}.mapbutton{top:calc(148px + env(safe-area-inset-top))}#app[data-mode=town] .xp-strip{top:calc(77px + env(safe-area-inset-top))}#app[data-mode=town] .objective{top:calc(102px + env(safe-area-inset-top))}#app[data-mode=town] .mapbutton{top:calc(102px + env(safe-area-inset-top))}#app[data-mode=town] .idlebutton{top:calc(155px + env(safe-area-inset-top))}.item-row .comparison{font-size:11px;color:#345f81;margin-top:5px}@media(max-height:540px){.xp-strip{top:122px;right:auto;width:280px}#app[data-mode=town] .xp-strip{top:64px;right:auto;width:240px}}
+.rp-link,.rp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:13px 15px;margin:10px 0;border:1px solid #6476a2;border-radius:10px;background:linear-gradient(110deg,#1f2946,#37446a);color:#f2f5ff;font-size:14px;font-weight:700}
+.rp-link b,.rp-head strong{color:#ffe1a0;white-space:nowrap}
+.rp-head{flex-wrap:wrap}
+.rp-head p{margin:0;color:#e1e9ff;font-size:13px;font-weight:400;line-height:1.6}
+.item-row.rp-good>.rp-action{flex:0 0 auto;display:grid;gap:5px}
+.rp-action button[data-rp-buy]{background:#244a42;color:white}
+.rp-action button[data-rp-buy] small{color:#d2fff0}
+.rp-good h3 small{white-space:nowrap}
+@media(max-width:360px){.item-row.rp-good{gap:6px;padding:8px}.rp-good .item-icon{width:34px;height:34px}.rp-action button{padding:6px}}

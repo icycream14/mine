@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.34.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.35.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -253,13 +253,83 @@ function masteryHTML(){
  const tool=equipItem('tool'),level=toolMasteryLevel(),count=save.toolMastery[tool.id]||0,next=masteryThresholds[level];
  return `<section class="card mastery-card"><h3>${tool.name} 숙련 ${level}단계</h3><p>이 도구로 광석을 캐면 숙련이 오릅니다. 단계마다 채굴 피해 +1</p>${next?`<progress max="${next}" value="${count}" aria-label="도구 숙련 진행률"></progress><small>다음 단계까지 ${next-count}곳 채굴</small>`:'<small>최고 숙련 달성</small>'}</section>`;
 }
+// Earned points are derived from completed rebirths, so loading an old save
+// grants its full balance once without a separate migration or claim flag.
+const rpPerRebirth=3,rpCosts=[1,2,3];
+const rpGoods=[
+ {id:'power',name:'대지의 힘',icon:'faultmaul',step:2,label:'채굴 피해',unit:''},
+ {id:'haste',name:'바람의 리듬',icon:'swiftstep',step:.05,label:'채굴 속도',unit:'%'},
+ {id:'bag',name:'공간 확장',icon:'vaultpack',step:8,label:'가방',unit:'칸'},
+ {id:'charge',name:'전류 증폭',icon:'coilgrip',step:2,label:'광석당 스킬 충전',unit:'%p'},
+ {id:'time',name:'영구 동력',icon:'steamclock',step:45,label:'탐험 시간',unit:'초'}
+];
+function rpBalance(state=save){
+ return state.rebirths*rpPerRebirth-rpGoods.reduce((spent,g)=>{
+  const rank=state.rpRanks?.[g.id]||0;
+  return spent+rpCosts.slice(0,rank).reduce((a,b)=>a+b,0);
+ },0);
+}
+function loadRanks(s,rebirths){
+ const rpRanks={};
+ for(const g of rpGoods){
+  const rank=s.rpRanks?.[g.id]??0;
+  if(!Number.isInteger(rank)||rank<0||rank>rpCosts.length)throw Error('invalid perk');
+  if(rank)rpRanks[g.id]=rank;
+ }
+ if(rpBalance({rebirths,rpRanks})<0)throw Error('invalid RP');
+ return rpRanks;
+}
+function rpBonus(key){
+ const rank=save.rpRanks?.[key];
+ return rank?rank*rpGoods.find(g=>g.id===key).step:0;
+}
+function rpLink(){
+ return `<button class="rp-link" data-act="rpStore">환생 포인트 상점 <b>${rpBalance()} RP ›</b></button>`;
+}
+let rpOffer=null;
+function showRP(id=''){
+ const available=rpBalance(),town=mode==='town';
+ rpOffer=null;
+ const cards=rpGoods.map(g=>{
+  const rank=save.rpRanks[g.id]||0,cost=rpCosts[rank],max=!cost;
+  const value=n=>'+'+Math.round(n*g.step*(g.unit==='%'?100:1))+g.unit;
+  const enabled=town&&!max&&cost<=available;
+  const confirm=id===g.id&&enabled;
+  if(confirm)rpOffer={id,rank};
+  return `<article class="item-row rp-good">${itemIcon(items.find(i=>i.id===g.icon))}
+   <div><h3>${g.name} <small>${rank}/3</small></h3>
+   <p>${g.label}<br>${value(rank)}${max?'':' → '+value(rank+1)}</p>
+   ${confirm?`<small>구매 후 ${available-cost} RP</small>`:''}</div>
+   <div class="rp-action"><button class="secondary" ${enabled?'':'disabled'} data-${confirm?'rp-buy':'rp-select'}="${g.id}">${max?'완료':cost+' RP'}
+   <small>${max?'최고 단계':!town?'마을 전용':!enabled?'잔액 부족':confirm?'구매 확정':'선택'}</small></button>
+   ${confirm?'<button class="secondary" data-act="rpStore">취소</button>':''}</div></article>`;
+ }).join('');
+ openSheet('rpStore','환생 포인트 상점',`
+  <section class="rp-head"><span>환생 ${save.rebirths}회</span><strong>보유 ${available} RP</strong>
+  <p>환생할 때마다 ${rpPerRebirth} RP를 받습니다. 구매한 능력과 남은 포인트는 환생해도 유지됩니다.</p></section>
+  <p class="note">${town?'선택 후 구매를 확정하면 즉시 적용됩니다. 구매 후에는 취소할 수 없습니다.':'마을로 돌아가면 구매할 수 있습니다.'}</p>
+  ${cards}<button class="primary secondary" data-act="rebirth">환생 제단 보기</button>`);
+}
+function buyRP(id){
+ if(restarting||mode!=='town'||openPanel!=='rpStore'||rpOffer?.id!==id)return;
+ const good=rpGoods.find(g=>g.id===id),prior=save.rpRanks,rank=prior[id]||0,cost=rpCosts[rank];
+ if(!good||rank!==rpOffer.rank||!cost||rpBalance()<cost)return;
+ rpOffer=null;
+ save.rpRanks={...prior,[id]:rank+1};
+ persist();
+ if(saveFailed||restarting){
+  save.rpRanks=prior;
+  showRP();toast('저장하지 못해 구매를 취소했습니다. 포인트는 유지됩니다.');return;
+ }
+ updateUI();showRP();tone('upgrade');toast(good.name+' '+(rank+1)+'단계 적용 / 남은 '+rpBalance()+' RP');
+}
 function bonus(key,replacement){
  const removed=replacement&&save.equipped[replacement.slot];
  const tool=replacement?.slot==='tool'?replacement.id:save.equipped.tool;
  const trained=key==='power'?(save.toolLevels?.[tool]||0)*2+toolMasteryLevel(tool):0;
  return Object.values(save.equipped).reduce((sum,id)=>{
   return id===removed?sum:sum+(items.find(i=>i.id===id)?.[key]||0);
- },trained+(replacement?.[key]||0));
+ },trained+rpBonus(key)+(replacement?.[key]||0));
 }
 let growthTab='equipment',equipmentSlot='tool',shopTab='tool',shopSlot='all',snackUntil=0,blast=false;
 const MAX_COMBO_SECONDS=25;
@@ -279,7 +349,7 @@ for(const i of items.filter(i=>i.slot==='skin')){
  i.desc=(i.id==='basic'?'기본 작업복':i.desc)+' / '+name+' : '+desc;
 }
 const skillInfo=()=>skinSkills[save.equipped.skin]||skinSkills.basic;
-const skillGain=()=>12+(equipItem('hands')?.charge||0);
+const skillGain=()=>12+rpBonus('charge')+(equipItem('hands')?.charge||0);
 let combo=0,comboLeft=0,feverLeft=0,hitStop=0,impactRings=[],lootFlights=[],lastHit={dx:0,dy:0,push:0,at:-10};
 const comboBoost=()=>feverLeft>0?1.35:1+Math.min(.2,Math.floor(combo/5)*.02);
 
@@ -430,7 +500,7 @@ function equipmentOverview(){
  const action=mode==='town'&&equipmentSlot!=='relic'?'<button class="secondary" data-act="equipmentShop">이 부위 상점 보기</button>':mode==='mine'?'<p class="note">장비는 기지에서 교체할 수 있습니다.</p>':'';
  return `<section class="equipment-group"><div class="gear-overview">${equipped}</div><h3>${slots[equipmentSlot]}</h3>${cards||'<p class="note">보유 장비가 없습니다.</p>'}${action}</section>`;
 }
-function showStats(){const points=freePoints();openSheet('stats','광부 성장',`<div class="legacy-row"><strong>남은 스탯 ${points}P</strong><button class="secondary" data-act="rebirth">환생 ${save.rebirths}회 ›</button></div><div class="seal-growth">채굴 피해 ${power()} / 봉인석 보너스 +${save.seals.length}<small>${sealPreview()}</small></div><div class="growth-hero"><canvas id="wardrobePreview" width="144" height="144" aria-label="현재 스킨과 장착 장구류 미리보기"></canvas><div><span class="tag">Lv.${level()} / ${currentRank().name}</span><h2>${equipItem('skin').name}</h2><p>${equipItem('skin').desc}</p></div></div><div class="tabs"><button data-growth="stats" class="${growthTab==='stats'?'selected':''}">스탯 배분</button><button data-growth="equipment" class="${growthTab==='equipment'?'selected':''}">장착 장비</button><button data-growth="forge" class="${growthTab==='forge'?'selected':''}">공방</button></div>${growthTab==='forge'?forgeHTML():''}${growthTab==='stats'?`<p class="intro">현재 채굴 속도는 ${speedText()}입니다. 집중 1점마다 타격 횟수가 2%씩 늘어납니다. 속도와 경험치 보너스는 30점까지 적용됩니다.</p>${statDefs.map(d=>`<div class="stat-row"><div class="stat-copy"><h3>${d.name} ${save.stats[d.key]}</h3><p>${d.desc}</p></div><div class="stat-buttons"><button class="secondary" data-stat="${d.key}" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+1</button><button class="secondary" data-stat="${d.key}" data-amount="10" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+${Math.min(10,spendable(d.key))||10}</button></div></div>`).join('')}<button class="primary secondary" data-act="resetStats" ${mode!=='town'?'disabled':''}>무료 재분배</button><p class="note">처음 3포인트, 레벨마다 3포인트. 광물별 누적 10개, 30개, 100개 수집마다 1포인트를 받습니다.</p>`:growthTab==='equipment'?equipmentOverview():''}${growthTab==='stats'?rankHTML():''}${growthTab==='forge'?'':effectiveHTML()+masteryHTML()+advancementHTML()}`)}
+function showStats(){const points=freePoints();openSheet('stats','광부 성장',`<div class="legacy-row"><strong>남은 스탯 ${points}P</strong><button class="secondary" data-act="rebirth">환생 ${save.rebirths}회 ›</button></div>${rpLink()}<div class="seal-growth">채굴 피해 ${power()} / 봉인석 보너스 +${save.seals.length}<small>${sealPreview()}</small></div><div class="growth-hero"><canvas id="wardrobePreview" width="144" height="144" aria-label="현재 스킨과 장착 장구류 미리보기"></canvas><div><span class="tag">Lv.${level()} / ${currentRank().name}</span><h2>${equipItem('skin').name}</h2><p>${equipItem('skin').desc}</p></div></div><div class="tabs"><button data-growth="stats" class="${growthTab==='stats'?'selected':''}">스탯 배분</button><button data-growth="equipment" class="${growthTab==='equipment'?'selected':''}">장착 장비</button><button data-growth="forge" class="${growthTab==='forge'?'selected':''}">공방</button></div>${growthTab==='forge'?forgeHTML():''}${growthTab==='stats'?`<p class="intro">현재 채굴 속도는 ${speedText()}입니다. 집중 1점마다 타격 횟수가 2%씩 늘어납니다. 속도와 경험치 보너스는 30점까지 적용됩니다.</p>${statDefs.map(d=>`<div class="stat-row"><div class="stat-copy"><h3>${d.name} ${save.stats[d.key]}</h3><p>${d.desc}</p></div><div class="stat-buttons"><button class="secondary" data-stat="${d.key}" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+1</button><button class="secondary" data-stat="${d.key}" data-amount="10" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+${Math.min(10,spendable(d.key))||10}</button></div></div>`).join('')}<button class="primary secondary" data-act="resetStats" ${mode!=='town'?'disabled':''}>무료 재분배</button><p class="note">처음 3포인트, 레벨마다 3포인트. 광물별 누적 10개, 30개, 100개 수집마다 1포인트를 받습니다.</p>`:growthTab==='equipment'?equipmentOverview():''}${growthTab==='stats'?rankHTML():''}${growthTab==='forge'?'':effectiveHTML()+masteryHTML()+advancementHTML()}`)}
 const shopEquipmentSlots=['hands','feet','pack','head','charm'];
 function showEquipmentShop(){
  shopTab=equipmentSlot==='tool'?'tool':equipmentSlot==='skin'?'skin':'equipment';
@@ -442,7 +512,7 @@ function shopFilters(){
  const choices=[['all','전체'],...shopEquipmentSlots.map(slot=>[slot,slots[slot]])];
  return `<div class="shop-filters">${choices.map(([slot,name])=>`<button class="secondary" data-shop-slot="${slot}" aria-pressed="${shopSlot===slot}">${name}</button>`).join('')}</div>`;
 }
-function showShop(){openSheet('shop','도윤의 아이템 상점',`<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>별빛 터보 드릴, 전방 굴착기, 집속 레이저, 오팔 곡괭이만 구매 조건이 있습니다.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
+function showShop(){openSheet('shop','도윤의 아이템 상점',`${rpLink()}<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>별빛 터보 드릴, 전방 굴착기, 집속 레이저, 오팔 곡괭이만 구매 조건이 있습니다.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
 function buyItem(id,fromReport=false){const i=items.find(i=>i.id===id);if(!i||i.craft||itemGap(i)||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();if(!fromReport)showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
 function equip(id){const i=items.find(i=>i.id===id);if(!i||i.slot==='supply'||mode!=='town'||!save.owned.includes(id))return false;save.equipped[i.slot]=id;equipmentSlot=i.slot;persist();showGear();updateUI();return true}
 function showSupplies(){openSheet('supplies','탐험 소모품',`<p class="intro">탐험 중에 사용할 수 있습니다. 메뉴를 여는 동안 탐험 시간은 멈춥니다.</p>${items.filter(i=>i.slot==='supply').map(i=>`<div class="item-row">${itemIcon(i)}<div><h3>${i.name} ${save.supplies[i.id]}개</h3><p>${i.desc}</p></div><button class="secondary" data-use="${i.id}" ${mode!=='mine'||!save.supplies[i.id]?'disabled':''}>사용</button></div>`).join('')}<button class="primary secondary" data-act="shop">상점으로</button>`)}
@@ -478,7 +548,7 @@ function migrateXP(s){
  const span=xpAt(lv+1)-xpAt(lv);
  return xpAt(lv)+Math.min(span-1,Math.floor((s.xp-old(lv))*span/(old(lv+1)-old(lv))));
 }
-const fresh=()=>({...inventoryDefaults(),xpCurve:3,sealVersion:1,seals:[],sealHP:{},goldRecords:{},rebirths:0,permits:[],nickname:"",checkpoints:{},version:4,coins:0,best:1,unlocked:1,total:0,trips:0,earned:0,xp:0,bestCombo:0,largestClearedVein:0,stats:{strength:0,dexterity:0,endurance:0,luck:0},mineDepth:{meadow:1},mineClears:{},surveyCounts:{},lastMine:'meadow',up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},collection:{},claims:[],records:[],settings:{autoReturn:false,sound:true,vibrate:false,auto:true,sensitivity:1,shake:true,effects:true,eco:false},intro:false});
+const fresh=()=>({...inventoryDefaults(),xpCurve:3,sealVersion:1,seals:[],sealHP:{},goldRecords:{},rebirths:0,rpRanks:{},permits:[],nickname:"",checkpoints:{},version:4,coins:0,best:1,unlocked:1,total:0,trips:0,earned:0,xp:0,bestCombo:0,largestClearedVein:0,stats:{strength:0,dexterity:0,endurance:0,luck:0},mineDepth:{meadow:1},mineClears:{},surveyCounts:{},lastMine:'meadow',up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},collection:{},claims:[],records:[],settings:{autoReturn:false,sound:true,vibrate:false,auto:true,sensitivity:1,shake:true,effects:true,eco:false},intro:false});
 let save=fresh(),saveFailed=false,storageIssue=null,backupFailed=false;function packTerrain(run){
  if(!Array.isArray(run?.grid))return run;
  const index=new Map(),tiles=[];
@@ -513,12 +583,13 @@ function validate(s){if(!s||s.version!==4||!s.up||!Number.isFinite(s.coins)||s.c
  }
  const collection=s.collection;if(collection!==undefined&&(!collection||typeof collection!=='object'||Array.isArray(collection)||Object.values(collection).some(n=>!Number.isSafeInteger(n)||n<0)))throw Error('invalid');const d=fresh();for(const k of ['best','unlocked','total','trips','earned','xp'])if(!Number.isFinite(s[k])||s[k]<0)throw Error('invalid');for(const g of gear)if(!Number.isInteger(s.up[g.key])||s.up[g.key]<1||s.up[g.key]>g.max)throw Error('invalid');const xp=migrateXP(s);
  if(!Number.isSafeInteger(xp)||xp<0)throw Error('invalid xp');
+ const rebirths=Number.isInteger(s.rebirths)&&s.rebirths>=0&&s.rebirths<=10?s.rebirths:0;
  const savedLevel=levelAt(xp);
  const stats={...d.stats,...s.stats};if(s.revision!==6)stats.dexterity=0;for(const k of Object.keys(d.stats))if(!Number.isInteger(stats[k])||stats[k]<0||stats[k]>10000)throw Error('invalid');if(Object.values(stats).reduce((a,b)=>a+b,0)>3*savedLevel+Object.values(s.collection||{}).reduce((a,n)=>a+[10,30,100].filter(t=>n>=t).length,0)+surveyPoints(s.claims))throw Error('invalid');const depths={meadow:Math.max(1,Math.floor(s.unlocked)),...s.mineDepth};for(const a of mines)depths[a.id]=Number.isInteger(depths[a.id])&&depths[a.id]>=1?Math.min(10000,depths[a.id]):1;// Any focus points above the useful cap become free points on upgrade.
  if(s.xpCurve!==2&&s.xpCurve!==3)stats.dexterity=Math.min(30,stats.dexterity);
  return normalizeInventory({...d,...s,xpCurve:3,xp,
  goldRecords:Object.fromEntries(mines.map(m=>[m.id,Number.isSafeInteger(s.goldRecords?.[m.id])?Math.max(0,Math.min(1500,s.goldRecords[m.id])):0])),
- rebirths:Number.isInteger(s.rebirths)&&s.rebirths>=0&&s.rebirths<=10?s.rebirths:0,
+ rebirths,rpRanks:loadRanks(s,rebirths),
  sealVersion:1,
  seals:mineDisplayOrder.slice(1).filter(m=>Array.isArray(s.seals)&&s.seals.includes(m.id)).map(m=>m.id),
  sealHP:Object.fromEntries(mineDisplayOrder.slice(1).filter(m=>Number.isSafeInteger(s.sealHP?.[m.id])&&s.sealHP[m.id]>0&&s.sealHP[m.id]<m.sealHP).map(m=>[m.id,s.sealHP[m.id]])),
@@ -2754,7 +2825,9 @@ function showRebirth(confirming=false){
  const {count,deepest,ready}=rebirthStatus(),n=save.rebirths;
  const confirm=ready&&confirming===true;
  openSheet('rebirth',confirm?'환생을 확정할까요?':'환생 제단',`
+ ${confirm?'':rpLink()}
  <section class="card"><h3>환생 ${n}회 / 최대 10회</h3>
+ <p>환생 포인트 ${rpBalance()} RP${n<10?' → '+(rpBalance()+rpPerRebirth)+' RP':''} / 구매한 능력 영구 유지</p>
  <p>영구 채굴 피해와 광물 판매가 +${15*n}%${n<10?' → +'+(15*n+15)+'%':''}</p>
  <p>레벨 ${level()}/10　광산 해금 ${count}/6곳　최고 ${deepest}/5층</p>
  <p>유지되는 항목은 닉네임, 설정, 스킨, 금맥 기록과 메달, 봉인석 파괴 기록과 피해 보너스, 환생 보너스입니다. 이미 연 광산은 환생 후에도 바로 입장할 수 있습니다.</p>
@@ -2769,7 +2842,7 @@ function showRebirth(confirming=false){
   if(!confirm)return showRebirth(true);
   const clean=fresh();
   clean.seals=[...save.seals];clean.permits=[...save.permits];clean.goldRecords={...save.goldRecords};
-  clean.rebirths=n+1;clean.settings={...save.settings};clean.nickname=save.nickname;clean.intro=true;
+  clean.rebirths=n+1;clean.rpRanks={...save.rpRanks};clean.settings={...save.settings};clean.nickname=save.nickname;clean.intro=true;
   clean.owned.push(...save.owned.filter(id=>!clean.owned.includes(id)&&items.some(i=>i.id===id&&i.slot==='skin')));
   clean.equipped.skin=save.equipped.skin;
   commitRestart(clean,button);
@@ -3066,7 +3139,9 @@ const panels={shop:showShop,idle:showIdle,town:()=>mode==='mine'&&bagFull()?quic
  if(b.dataset.act==='start')return requestNewExpedition();
  if(b.dataset.act==='resumeCheckpoint')return resumeCheckpoint();
  if(b.dataset.act==='replaceExpedition')return replaceExpedition();
- if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.starter==='ironpick'&&openPanel==='result'&&save.equipped.tool==='pick'&&recommendedTool()?.id==='ironpick'){
+ if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.rpSelect&&openPanel==='rpStore')return showRP(b.dataset.rpSelect);
+ if(b.dataset.rpBuy)return buyRP(b.dataset.rpBuy);
+ if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.starter==='ironpick'&&openPanel==='result'&&save.equipped.tool==='pick'&&recommendedTool()?.id==='ironpick'){
   if(buyItem('ironpick',true)){tone('upgrade');showReturnResult()}
   return;
  }
@@ -3082,7 +3157,7 @@ if(b.dataset.growth){growthTab=b.dataset.growth;showStats();$('sheet').scrollTop
  if(b.dataset.mineFilter==='open'&&!mines.some(m=>m.id===selectedMine&&mineUnlocked(m))){
   selectedMine=mineDisplayOrder.find(m=>entranceFor(m.id)===localGate()&&mineUnlocked(m))?.id||localGate().mines[0];plannedDepth=null;mineListFilter='open';showMine();return
  }
- const position=$('sheet').scrollTop;mineListFilter=b.dataset.mineFilter;showMine();$('sheet').scrollTop=position;$('sheetBody').querySelector?.('[data-mine-filter="'+mineListFilter+'"]')?.focus({preventScroll:true})}if(b.dataset.mine&&mines.some(m=>m.id===b.dataset.mine)){selectedMine=b.dataset.mine;plannedDepth=null;showMineSelection();$('minePrepHeading').focus({preventScroll:true})}if(b.dataset.depart){plannedDepth=b.dataset.depart==='entrance'?1:depthFor(selectedMine);$('floorSelect').value=plannedDepth;updateFloorPreview()}if(b.dataset.claim)claim(b.dataset.claim);if(b.dataset.survey)claimSurvey(b.dataset.survey);if(b.dataset.shipOre!==undefined)remoteSell(Number(b.dataset.shipOre));if(b.dataset.setting){save.settings[b.dataset.setting]=!save.settings[b.dataset.setting];if(b.dataset.setting==='eco')resize();if(b.dataset.setting==='sound'&&save.settings.sound){unlockSound();tone('metal')}persist();showSettings();tone('upgrade')}if(b.dataset.walk){const n=buildings.find(n=>n.id===b.dataset.walk);closeSheet();if(n&&mode==='town'){if(n===gate)guideToGate();else townPath(n.door.x,n.door.y)}}const acts={seekTreasure,quickReturn,lastReport:showReturnResult,rebirth:showRebirth,editName:showNameEditor,resetGame:showResetGame,forge:showForge,claimReady:()=>collectQuests(readyQuests()),cargo:showCargo,transport:showTransport,map:showMap,warehouse:upgradeWarehouse,enhanceTool,remoteSell,shipCart:shipMineCart,repeatClaim:claimRepeat,facility:upgradeFacility,shop:showShop,equipmentShop:showEquipmentShop,supplies:showSupplies,idle:showIdle,idleClaim:()=>claimIdle(),idleStop:()=>claimIdle(true),idleRefresh:showIdle,close:closeSheet,stats:showStats,resetStats:resetStats,gear:showGear,bag:showBag,town:showTown,quest:showQuests,settings:showSettings,help:showHelp,mine:showMine,seekGold,toolOffer:showRecommendedTool,statPoints:()=>{growthTab='stats';showStats()},return:()=>{closeSheet();returnTown()},leaveLoot:()=>nextFloor(true),export:exportSave,import:importSave,fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('app').requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}};if(acts[b.dataset.act])acts[b.dataset.act]()});$('sheetBody').addEventListener('input',e=>{if(e.target.id==='floorSelect')updateFloorPreview();if(e.target.id==='sensitivity'){save.settings.sensitivity=Number(e.target.value);persist()}});
+ const position=$('sheet').scrollTop;mineListFilter=b.dataset.mineFilter;showMine();$('sheet').scrollTop=position;$('sheetBody').querySelector?.('[data-mine-filter="'+mineListFilter+'"]')?.focus({preventScroll:true})}if(b.dataset.mine&&mines.some(m=>m.id===b.dataset.mine)){selectedMine=b.dataset.mine;plannedDepth=null;showMineSelection();$('minePrepHeading').focus({preventScroll:true})}if(b.dataset.depart){plannedDepth=b.dataset.depart==='entrance'?1:depthFor(selectedMine);$('floorSelect').value=plannedDepth;updateFloorPreview()}if(b.dataset.claim)claim(b.dataset.claim);if(b.dataset.survey)claimSurvey(b.dataset.survey);if(b.dataset.shipOre!==undefined)remoteSell(Number(b.dataset.shipOre));if(b.dataset.setting){save.settings[b.dataset.setting]=!save.settings[b.dataset.setting];if(b.dataset.setting==='eco')resize();if(b.dataset.setting==='sound'&&save.settings.sound){unlockSound();tone('metal')}persist();showSettings();tone('upgrade')}if(b.dataset.walk){const n=buildings.find(n=>n.id===b.dataset.walk);closeSheet();if(n&&mode==='town'){if(n===gate)guideToGate();else townPath(n.door.x,n.door.y)}}const acts={seekTreasure,quickReturn,lastReport:showReturnResult,rebirth:showRebirth,rpStore:showRP,editName:showNameEditor,resetGame:showResetGame,forge:showForge,claimReady:()=>collectQuests(readyQuests()),cargo:showCargo,transport:showTransport,map:showMap,warehouse:upgradeWarehouse,enhanceTool,remoteSell,shipCart:shipMineCart,repeatClaim:claimRepeat,facility:upgradeFacility,shop:showShop,equipmentShop:showEquipmentShop,supplies:showSupplies,idle:showIdle,idleClaim:()=>claimIdle(),idleStop:()=>claimIdle(true),idleRefresh:showIdle,close:closeSheet,stats:showStats,resetStats:resetStats,gear:showGear,bag:showBag,town:showTown,quest:showQuests,settings:showSettings,help:showHelp,mine:showMine,seekGold,toolOffer:showRecommendedTool,statPoints:()=>{growthTab='stats';showStats()},return:()=>{closeSheet();returnTown()},leaveLoot:()=>nextFloor(true),export:exportSave,import:importSave,fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('app').requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}};if(acts[b.dataset.act])acts[b.dataset.act]()});$('sheetBody').addEventListener('input',e=>{if(e.target.id==='floorSelect')updateFloorPreview();if(e.target.id==='sensitivity'){save.settings.sensitivity=Number(e.target.value);persist()}});
 $('sheetBody').addEventListener('change',e=>{
  if(e.target.id!=='floorSelect')return;
  updateFloorPreview();
