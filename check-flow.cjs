@@ -69,15 +69,15 @@ function flow({box,events,g,el,run,store,assert}){
  assert(g.start(1));g.closeSheet();run(.5);
  for(const [x,y] of [[17,6],[18,6],[20,4]]){tap(x,y);run(15)}
  assert(ev('save.total>=5'));
- assert(ev('fieldHint().includes("강철 곡괭이")'));
+ assert(ev('fieldHint().includes("강철 곡괭이까지")'));assert(!g.buyItem('ironpick'));ev('save.coins+=1700');
  g.returnTown();
  click({claim:'first'});
  const before=g.state().coins;
- assert(before>=180);
+ assert(before>=1800);
  assert(el('sheetBody').innerHTML.includes('data-starter="ironpick"'));
  click({starter:'ironpick'});
  click({starter:'ironpick'});
- assert.equal(g.state().coins,before-180);
+ assert.equal(g.state().coins,before-1800);
  assert.equal(g.state().equipped.tool,'ironpick');
  assert.equal(ev('openPanel'),'result');
  click({act:'resumeCheckpoint'});

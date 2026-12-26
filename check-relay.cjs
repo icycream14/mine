@@ -46,7 +46,7 @@ function flow({box,events,g,el,run,store,assert}){
  assert(el('sheetBody').innerHTML.includes('data-act="seekGold"'));
  click({act:'seekGold'});
  waitFor('relayCount===2&&relayGuide');
- assert(ev('fieldHint().includes("왼쪽")'));
+ assert(ev('fieldHint().includes(goldDirection(relayGuide))'));
  tap(17,4);run(1.2);
  const gold3=ev('glintReward(glint.target)');
  select();

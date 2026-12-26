@@ -7,7 +7,7 @@ function verify(){
  const hit=dataset=>el('sheetBody').events.click({target:{closest:()=>({dataset,disabled:false})}});
  const panel=()=>read('openPanel');
  g.closeSheet();
- const step=code=>read('for(let n=0;n<1100&&('+code+');n++){clock+=.025;update(.025)}updateUI()');
+ const step=code=>read('for(let n=0;n<3500&&('+code+');n++){clock+=.025;update(.025)}updateUI()');
  assert.equal(read('new Set(gates.map(g=>g.door.x+","+g.door.y)).size'),19);
  for(const id of read('gates.map(g=>g.id)')){
   hit({travel:id});step('route.length');
@@ -19,16 +19,16 @@ function verify(){
  }
  console.log('PASS 19 independent gates with walkable approach and correct arrival');
  assert(read("const s={...fresh(),total:160,xp:196,unlocked:5,veinSkills:{meadow:4}};delete s.sealVersion;validate(s).permits.includes('grove')"));
- read("save=fresh();save.total=240;save.xp=xpAt(2);save.unlocked=6;save.veinSkills.meadow=6;save.owned.push('hammer');save.equipped.tool='hammer'");
+ read("save=fresh();save.owned.push('hammer');save.equipped.tool='hammer'");
  assert(!read("beginSeal('grove')"));
  hit({travel:'gate_grove'});step('route.length');
  assert.equal(read('power()'),16);
  assert(!g.start(1,'grove'));assert(!g.beginIdle('grove'));
- assert(read("!mineUnlocked(mines[1])&&sealEligible(mines[1])&&sealDamage(mines[1])===1"));
+ assert(read("!mineUnlocked(mines[1])&&sealDamage(mines[1])===1"));
  read("save.equipped.tool='pick';save.stats.strength=3;save.toolLevels={pick:4}");
  assert.equal(read('power()'),15);
  assert(!read("beginSeal('grove')"));
- read("save.stats.strength=4;showMine()");
+ read("save.stats.strength=4;save.xp=xpAt(2);showMine()");
  assert(el('sheetBody').innerHTML.includes('일반 타격 120회'));
  hit({seal:'grove'});assert(read('!!sealFight'));
  step("route.length");read("if(!sealFight.span)update(.01);update(.4)");
@@ -70,8 +70,8 @@ function verify(){
  assert(result[1]<result[0]*.6);
  assert(result[2]);assert.equal(result[3],1);
  console.log('PASS 19 stored checkpoints, tile independence and exact terrain recovery, JSON chars',result[0],result[1]);
- read("mode='town';save=fresh();save.stats.strength=150;save.xp=xpAt(52);save.total=40000;save.settings.effects=false;for(const m of mines){save.veinSkills[m.id]=30;save.mineDepth[m.id]=15}");
- for(const id of read("mineDisplayOrder.slice(1).map(m=>m.id)")){
+ read("mode='town';save=fresh();save.stats.strength=150;save.xp=xpAt(52);save.settings.effects=false;");
+ for(const id of read("mineDisplayOrder.slice(1).reverse().map(m=>m.id)")){
   read("walkGate(entranceFor('"+id+"').id)");step('route.length');
   assert(read("beginSeal('"+id+"')"),id);
   step('sealFight');

@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.33.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.34.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -108,12 +108,12 @@ const mineDisplayOrder=[...mines].sort((a,b)=>a.level-b.level||a.total-b.total);
 const previousTotals=[0,60,130,220,340,500,700,950,1250,1600,2000,2450,2950,3500,4100,4800,5600,6500,7500];
 const thresholds=[0,160,360,640,1000,1450,2050,2800,3700,4750,5950,7300,8800,10450,12250,14350,16750,19450,22500];
 mineDisplayOrder.forEach((m,n)=>{
- m.oldTotal=m.total;m.total=thresholds[n]*1.5;m.previous=mineDisplayOrder[n-1]?.id;
+ m.oldTotal=m.total;m.previous=mineDisplayOrder[n-1]?.id;
  m.previousDepth=n===1?3:n<5?4:n<11?5:6;
  m.oldDepth=n===1?5:n<5?6:n<11?7:n<15?8:10;
- m.requiredDepth=m.oldDepth+(n<5?1:n<11?2:3);
+
  m.oldVeins=n===0?0:n===1?4:n<5?6:n<11?8:n<15?10:12;
- m.requiredVeins=m.oldVeins*1.5;
+
  m.defense=[0,15,22,29,36,42,49,56,63,70,77,84,92,100,108,116,124,132,140][n];
  m.sealHP=n?90+27*n+3*n*n:0;
 });
@@ -121,11 +121,33 @@ items.push(
  {id:'wingpick',slot:'tool',name:'쌍날 곡괭이',cost:900,power:10,icon:'pick',desc:'피해 +10 / 타격 방향 기준 중앙과 좌우 한 칸씩 동시 채굴'},
  {id:'windstep',slot:'feet',name:'질풍 추진화',cost:1200,move:.14,dash:true,dashReduction:1,icon:'boot',desc:'이동 속도 +14% / 3칸 돌진 / 첫 벽 피해 2배 / 재사용 5초'}
 );
+// Preserve the old shop multipliers and mining behavior independently of purchase rules.
+const restrictedTools=new Set(['stardrill','excavator','laser','firepick']);
 for(const i of items){
- if(i.craft||i.slot==='supply'||i.id==='dashboots')continue;
- const tier=[[20000,16,3200,12],[10000,14,1600,9],[3500,10,650,6],[1500,7,250,4],[800,5,100,3],[450,3,40,2],[300,2,15,1]].find(([price])=>i.cost>=price);
- if(tier){i.minLevel=tier[1];i.minTotal=tier[2]*(tier[1]>=10?3:tier[1]>=3?2.5:1);i.cost*=tier[3]}
+ if(i.craft||!i.cost)continue;
+ const tier=i.slot!=='supply'&&i.id!=='dashboots'&&[[20000,16,3200,12],[10000,14,1600,9],[3500,10,650,6],[1500,7,250,4],[800,5,100,3],[450,3,40,2],[300,2,15,1]].find(([price])=>i.cost>=price);
+ if(tier){
+  i.swift=tier[1]>=7;
+  if(restrictedTools.has(i.id)){i.minLevel=tier[1];i.minTotal=tier[2]*3}
+  i.cost*=tier[3];
+ }
+ i.cost*=10;
 }
+// New stock uses final gold prices.
+items.push(
+ {id:'flintpick',slot:'tool',icon:'pick',name:'부싯돌 곡괭이',cost:5200,power:5,crit:.08,desc:'피해 +5 / 치명타 +8%p / 인접 한 칸 추가 타격'},
+ {id:'shaftdrill',slot:'tool',icon:'drill',name:'터널 관통 드릴',cost:32000,power:8,rockDamage:.65,desc:'피해 +8 / 암반 피해 +65% / 전방 세 칸 관통'},
+ {id:'crescent',slot:'tool',icon:'pick',name:'초승달 쌍날',cost:128000,power:15,haste:.22,swift:true,desc:'피해 +15 / 채굴 속도 +22% / 중앙과 좌우 동시 타격'},
+ {id:'faultmaul',slot:'tool',icon:'hammer',name:'단층 분쇄추',cost:760000,power:24,rockDamage:1.2,swift:true,desc:'피해 +24 / 암반 피해 +120% / 상하좌우 네 칸 동시 타격'},
+ {id:'ambergrip',slot:'hands',icon:'glove',name:'호박석 장갑',cost:3600,power:1,haste:.05,desc:'채굴 피해 +1 / 채굴 속도 +5%'},
+ {id:'coilgrip',slot:'hands',icon:'glove',name:'자력 코일 장갑',cost:148000,charge:9,bonus:.04,desc:'광석당 스킬 충전 +9%p / 추가 광물 확률 +4%p'},
+ {id:'swiftstep',slot:'feet',icon:'boot',name:'번개 추진화',cost:350000,dash:true,dashReduction:3,move:.24,desc:'이동 속도 +24% / 세 칸 돌진 / 첫 벽 피해 2배 / 재사용 3초'},
+ {id:'courierpack',slot:'pack',icon:'bag',name:'배달부 배낭',cost:11800,bag:22,move:.09,desc:'가방 +22칸 / 이동 속도 +9%'},
+ {id:'vaultpack',slot:'pack',icon:'bag',name:'금고 배낭',cost:495000,bag:85,sale:.12,desc:'가방 +85칸 / 광물 판매가 +12%'},
+ {id:'emberlamp',slot:'head',icon:'lamp',name:'불씨 탐사등',cost:16500,light:90,time:65,desc:'시야 +90 / 탐험 시간 +65초'},
+ {id:'steamclock',slot:'charm',icon:'coin',name:'태엽 회중시계',cost:22000,idle:.35,time:45,desc:'방치 수익 +35% / 탐험 시간 +45초'},
+ {id:'geodebrooch',slot:'charm',icon:'clover',name:'자수정 브로치',cost:198000,bonus:.10,crit:.06,desc:'추가 광물 확률 +10%p / 치명타 +6%p'}
+);
 function itemGap(i){
  if(save.owned.includes(i.id)||!i.minLevel)return '';
  return [level()<i.minLevel?'Lv.'+i.minLevel:'',save.total<i.minTotal?'채굴 '+num(save.total)+'/'+num(i.minTotal)+'개':''].filter(Boolean).join(' / ');
@@ -262,6 +284,7 @@ let combo=0,comboLeft=0,feverLeft=0,hitStop=0,impactRings=[],lootFlights=[],last
 const comboBoost=()=>feverLeft>0?1.35:1+Math.min(.2,Math.floor(combo/5)*.02);
 
 const toolIconColors={
+ flintpick:'#efa060',shaftdrill:'#68d9d3',faultmaul:'#ca8d77',
  pick:'#96a6ac',ironpick:'#c2d7df',prospectpick:'#daaa68',diamondpick:'#73ddd7',
  hammer:'#aabccc',tunnelhammer:'#b489ab',drill:'#e6bd64',stardrill:'#b4a5f4',coraldrill:'#e9988b'
 };
@@ -271,6 +294,15 @@ function forgeIcon(boot,gold){
  return `<path d="${body}" fill="${base}" stroke="#15283b"/><path fill="${trim}" d="M15 46h35v7H15zM29 18l11 13-11 13-11-13z"/><path d="M29 18v25l11-12z" fill="#518caa" stroke="none"/><path d="M21 30l8-10" stroke="#fff6d9"/>${gold?'<path fill="#fff1b8" d="M5 15l6-3 3-8 3 8 7 3-7 3-3 8-3-8z"/>':''}`;
 }
 const distinctItemIcons={
+ crescent:'<path fill="#906341" d="m12 49 32-32 5 5-32 32z"/><path fill="#afabfa" d="M7 8Q45 2 59 53L42 39 32 23 19 21Zm3 11 20 9 8 17-12-9Z"/>',
+ ambergrip:forgeIcon(false,true)+'<path fill="#ffc55e" d="M33 24l8 10-8 10-8-10z"/>',
+ coilgrip:forgeIcon(false,false)+'<path stroke="#fff2af" d="M19 34h30m-30 5h30m-30 5h28"/>',
+ swiftstep:forgeIcon(true,false)+'<path fill="#fff690" d="M30 7 11 33h11l-6 17 23-27H27z"/>',
+ courierpack:'<path fill="#cd7950" d="M9 19h48v34H9z"/><path fill="#ffd387" d="M9 19h48L34 39z"/><path d="M23 19v-7h21v7"/>',
+ vaultpack:'<path fill="#618898" d="M12 13h44v43H12z"/><circle cx="34" cy="34" r="14" fill="#dca95e"/><path d="M34 24v20M24 34h20"/>',
+ emberlamp:'<path fill="#d58a48" d="M22 12h24v10l6 31H16l6-31Z"/><path fill="#fff7a6" d="m34 21 9 17-9 10-9-10Z"/>',
+ steamclock:'<circle cx="34" cy="12" r="7" fill="#ad7433"/><circle cx="34" cy="36" r="22" fill="#f9cd7d"/><path d="M34 21v15l10 4"/>',
+ geodebrooch:'<path fill="#b491ef" d="m34 5 21 23-21 31-21-31z"/><path d="M13 28h42L34 44 13 28M34 5v39"/>',
  wingpick:'<path d="M9 50L43 16l5 5L14 55z" fill="#ba8651"/><path d="M8 12Q40 4 53 46L37 34l-3-10-12 1z" fill="#73e6d7"/><path d="M10 13Q42 7 52 45L36 19z" fill="#e5fff1"/><path d="M28 17l9-2 6 11-9 4z" fill="#ffc561"/>',
  windstep:'<path d="M24 9h22v26l12 8v9H17V39l7-8z" fill="#389e9a"/><path d="M9 15l25 10-5 14-15-6 9-2-12-6 10-1z" fill="#defff4"/>',
  riftgrip:forgeIcon(false,false),riftstep:forgeIcon(true,false),
@@ -410,7 +442,7 @@ function shopFilters(){
  const choices=[['all','전체'],...shopEquipmentSlots.map(slot=>[slot,slots[slot]])];
  return `<div class="shop-filters">${choices.map(([slot,name])=>`<button class="secondary" data-shop-slot="${slot}" aria-pressed="${shopSlot===slot}">${name}</button>`).join('')}</div>`;
 }
-function showShop(){openSheet('shop','도윤의 아이템 상점',`<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>돌진은 장비 탭에서 추진 안전화를 구매해 사용하세요.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
+function showShop(){openSheet('shop','도윤의 아이템 상점',`<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>별빛 터보 드릴, 전방 굴착기, 집속 레이저, 오팔 곡괭이만 구매 조건이 있습니다.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
 function buyItem(id,fromReport=false){const i=items.find(i=>i.id===id);if(!i||i.craft||itemGap(i)||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();if(!fromReport)showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
 function equip(id){const i=items.find(i=>i.id===id);if(!i||i.slot==='supply'||mode!=='town'||!save.owned.includes(id))return false;save.equipped[i.slot]=id;equipmentSlot=i.slot;persist();showGear();updateUI();return true}
 function showSupplies(){openSheet('supplies','탐험 소모품',`<p class="intro">탐험 중에 사용할 수 있습니다. 메뉴를 여는 동안 탐험 시간은 멈춥니다.</p>${items.filter(i=>i.slot==='supply').map(i=>`<div class="item-row">${itemIcon(i)}<div><h3>${i.name} ${save.supplies[i.id]}개</h3><p>${i.desc}</p></div><button class="secondary" data-use="${i.id}" ${mode!=='mine'||!save.supplies[i.id]?'disabled':''}>사용</button></div>`).join('')}<button class="primary secondary" data-act="shop">상점으로</button>`)}
@@ -526,7 +558,7 @@ function mineralRoll(ids,tier,roll){
  return ids[Math.min(ids.length-1,Math.floor(roll**exponent*ids.length))];
 }
 function swiftBreak(tool,id){
- return tool.minLevel>=7 && Math.floor((tool.power||0)/2)-(mineTier.get(id)||0)>=5;
+ return !!tool.swift && Math.floor((tool.power||0)/2)-(mineTier.get(id)||0)>=5;
 }
 function gearAdvantage(tool,id){
  const gap=Math.floor((tool.power||0)/2)-(mineTier.get(id)||0);
@@ -534,13 +566,10 @@ function gearAdvantage(tool,id){
 }
 const saleMultiplier=()=>(1+save.rebirths*.15)*(1+(save.up.refine-1)*.12+bonus('sale')+rankBonus('sale'))*(1+mineRates(area).gold/100);
 const bagMax=()=>20+(save.up.bag-1)*10+save.stats.endurance+bonus('bag')+rankBonus('bag'),duration=()=>300+(save.up.battery-1)*55+save.stats.endurance*18+bonus('time')+rankBonus('time'),level=()=>levelAt(save.xp),view=()=>210+save.up.light*27+bonus('light')+(lampActive()?80:0),price=g=>Math.round(g.base*Math.pow(g.rate,save.up[g.key]-1)),worth=()=>Math.round(bag.reduce((s,n,i)=>s+n*ores[i].value,0)*saleMultiplier());
-let area='meadow',selectedMine=mines.some(a=>a.id===save.lastMine)?save.lastMine:'meadow',skillCharge=0,skillRing=-10,runMilestone=0,lanternUntil=0;const areaInfo=()=>mines.find(a=>a.id===area)||mines[0],mineUnlocked=a=>!a.previous||save.permits.includes(a.id)||save.seals.includes(a.id)&&sealEligible(a),depthFor=id=>id==='meadow'?Math.max(1,save.unlocked,save.mineDepth[id]||1):save.mineDepth[id]||1;const collectionPoints=()=>Object.values(save.collection).reduce((sum,n)=>sum+[10,30,100].filter(t=>n>=t).length,0),pointBudget=()=>3+(level()-1)*3+collectionPoints()+surveyPoints(save.claims),freePoints=()=>Math.max(0,pointBudget()-Object.values(save.stats).reduce((a,b)=>a+b,0)),moveSpeed=()=> (mode==='town'?178:155)*(1+bonus('move'))*(wading()?.65:1);
+let area='meadow',selectedMine=mines.some(a=>a.id===save.lastMine)?save.lastMine:'meadow',skillCharge=0,skillRing=-10,runMilestone=0,lanternUntil=0;const areaInfo=()=>mines.find(a=>a.id===area)||mines[0],mineUnlocked=a=>!a.previous||save.permits.includes(a.id)||save.seals.includes(a.id),depthFor=id=>id==='meadow'?Math.max(1,save.unlocked,save.mineDepth[id]||1):save.mineDepth[id]||1;const collectionPoints=()=>Object.values(save.collection).reduce((sum,n)=>sum+[10,30,100].filter(t=>n>=t).length,0),pointBudget=()=>3+(level()-1)*3+collectionPoints()+surveyPoints(save.claims),freePoints=()=>Math.max(0,pointBudget()-Object.values(save.stats).reduce((a,b)=>a+b,0)),moveSpeed=()=> (mode==='town'?178:155)*(1+bonus('move'))*(wading()?.65:1);
 let mode='town',floor=1,grid=[],gw=0,gh=0,p={x:550,y:620,face:1,angle:0},cam={x:0,y:0},vw=390,vh=800,dpr=1,zoom=1,energy=100,bag=ores.map(()=>0),runMined=0,floorOreMined=0,elapsed=0,route=[],goal=null,near=null,attackClock=0,effects=[],particles=[],enemies=[],discovered=[],paused=false,manualPause=false,openPanel=null,input=null,keys=new Set(),clock=0,last=0,uiTime=0,saveTime=0,toastTime=0,walk=0,warning=0,shake=0,actionHeld=false,lastContext='',storageWarned=false,audio=null;
 const buildings=[{id:'mine',name:'광산 입구',x:780,y:210,w:190,h:150,door:{x:875,y:395},roof:'#536a61',action:'광산 입장'},{id:'gear',name:'장비 상점',x:150,y:250,w:190,h:135,door:{x:245,y:425},roof:'#ab7052',action:'아이템 구매'},{id:'market',name:'광물 거래소',x:750,y:610,w:180,h:135,door:{x:840,y:785},roof:'#6c9293',action:'광물 판매'},{id:'quest',name:'광부 의뢰소',x:140,y:660,w:180,h:130,door:{x:230,y:830},roof:'#a39460',action:'의뢰 확인'},{id:'inn',name:'방치 작업소',x:450,y:110,w:170,h:130,door:{x:535,y:280},roof:'#8a779d',action:'방치 채굴'},
  {id:'altar',name:'환생 제단',x:362,y:510,w:84,h:64,door:{x:404,y:615},action:'환생 확인'}];
-function sealEligible(m){
- return !m.previous||save.permits.includes(m.id)||level()>=m.level&&save.total>=m.total&&depthFor(m.previous)>=m.requiredDepth&&(save.veinSkills[m.previous]||0)>=m.requiredVeins;
-}
 function power(replacement,extra=0){
  return Math.round((2+extra+save.up.power*2+Math.floor(level()/5)+save.stats.strength+bonus('power',replacement))*(1+save.rebirths*.15))+save.seals.length;
 }
@@ -562,7 +591,7 @@ function rockMultiplier(replacement){
  return (1+bonus('rockDamage',replacement))*(tool.id==='laser'?1.5:1);
 }
 function freshRunReport(){
- return {destination:nextLockedMine()?.id||null,firstFloor:floor,firstLevel:level(),perfect:0,treasure:0,loot:0,shipment:0,descent:0,vein:0,veinsCleared:0,veinXP:0,relayBest:0,glintGold:0,shards:0,hearts:0,discoveries:[]};
+ return {destination:mineDisplayOrder.find(m=>!mineUnlocked(m)&&!sealDamage(m))?.id||null,firstFloor:floor,firstLevel:level(),perfect:0,treasure:0,loot:0,shipment:0,descent:0,vein:0,veinsCleared:0,veinXP:0,relayBest:0,glintGold:0,shards:0,hearts:0,discoveries:[]};
 }
 function normalizeRunReport(data){
  const report=freshRunReport();
@@ -1040,9 +1069,9 @@ function glintReward(t){
 }
 function tapMine(tap,pressed,at){
  const tx=Math.floor(tap.x/T),ty=Math.floor(tap.y/T),t=tile(tx,ty);
- let target={tx,ty},best=T*.68;
+ let target={tx,ty},best=T*.75;
  // Only snap edge misses. Preserve exact ore, walking and interaction taps.
- if(t&&!t.geode&&!t.relay&&!t.cart&&!t.reserve&&!t.cache&&!t.seamRoom&&['air','rock','dirt'].includes(t.k)&&dist(tap,center(tx,ty))>T*.31){
+ if(t&&discovered[ty]?.[tx]&&!t.lamp&&!t.geode&&!t.relay&&!t.cart&&!t.reserve&&!t.cache&&!t.seamRoom&&['air','rock','dirt'].includes(t.k)&&dist(tap,center(tx,ty))>T*.29){
   for(let y=ty-1;y<=ty+1;y++)for(let x=tx-1;x<=tx+1;x++){
    const other=tile(x,y),d=dist(tap,center(x,y));
    if(d<best&&discovered[y]?.[x]&&other?.k==='ore'&&!other.hidden){target={tx:x,ty:y};best=d}
@@ -1051,6 +1080,8 @@ function tapMine(tap,pressed,at){
  selectOre(target.tx,target.ty,pressed,at);
 }
 function selectOre(tx,ty,pressed,at){
+ route=[];goal=null;recentMiningHit=null;
+ if(weakSpot&&(weakSpot.tx!==tx||weakSpot.ty!==ty))weakSpot=null;
  // Resolve a short tap using the visible ore at touch-down, even on a slow frame.
  const onTime=pressed&&pressed===glint&&elapsed-at<=.35&&tile(tx,ty)===pressed.target&&pressed.target.k==='ore';
  const hit=(onTime||glintActive())&&tx===glint.tx&&ty===glint.ty;
@@ -1857,7 +1888,7 @@ function dig(tx,ty){
  if(!result||!ready||skillMining||blast)return result;
  const cooldown=attackClock,angle=p.angle,face=p.face;
  let offsets=[];
- if(kind.id==='wingpick')offsets=Math.abs(Math.cos(angle))>=Math.abs(Math.sin(angle))?[[0,1],[0,-1]]:[[1,0],[-1,0]];
+ if((kind.id==='wingpick'||kind.id==='crescent'))offsets=Math.abs(Math.cos(angle))>=Math.abs(Math.sin(angle))?[[0,1],[0,-1]]:[[1,0],[-1,0]];
  else if(kind.id==='excavator')offsets=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
  else if(kind.icon==='hammer')offsets=[[1,0],[-1,0],[0,1],[0,-1]];
  else if(kind.icon==='drill'){
@@ -1867,7 +1898,7 @@ function dig(tx,ty){
   offsets=[[dx,dy],[2*dx,2*dy]];
  }else if(kind.id!=='pick'&&kind.icon==='pick')offsets=[[1,0],[-1,0],[0,1],[0,-1]];
  if(kind.icon==='pick')offsets.sort(([x,y],[u,v])=>Number(tile(tx+u,ty+v)?.k==='ore')-Number(tile(tx+x,ty+y)?.k==='ore'));
- const limit=kind.id==='excavator'?4:kind.id==='wingpick'?2:kind.icon==='hammer'||kind.icon==='drill'?2:1;
+ const limit=kind.id==='excavator'||kind.id==='faultmaul'?4:(kind.id==='wingpick'||kind.id==='crescent')?2:kind.icon==='hammer'||kind.icon==='drill'?2:1;
  let hits=0;
  for(const [dx,dy] of offsets){if(hits>=limit)break;const t=tile(tx+dx,ty+dy);if(!t||!['dirt','rock','ore'].includes(t.k)||(t.k==='ore'&&t.hidden))continue;
   // Drill only touches the forward half-plane relative to the player.
@@ -2014,8 +2045,51 @@ function awardOre(tx,ty,target,space){
  if(left)toast(`가방에 ${amount}개를 담았습니다. ${ore.name} ${left}개는 바닥에 남았습니다.`);
 }
 let lastBagToast=-10;
-function pathTo(tx,ty){if(mode==='town')return townPath(tx,ty);if(tx<=0||ty<=0||tx>=gw-1||ty>=gh-1||!discovered[ty]?.[tx]){toast('밝혀진 곳을 선택하거나 드래그해서 새로운 길을 탐험하세요.');return}const target=tile(tx,ty);if(target.k==='bedrock')return;const full=bag.reduce((sum,n)=>sum+n,0)>=bagMax();if(full&&target.k==='ore'){toast('가방 정리에서 빈칸을 확보한 뒤 채굴하세요.');return}const manualOre=target.k==='ore'&&!target.hidden;const sx=Math.floor(p.x/T),sy=Math.floor(p.y/T),open=[{x:sx,y:sy,g:0,f:0}],prev=new Map(),scores=new Map([[sx+','+sy,0]]);let end=null,iterations=0;while(open.length&&iterations++<gw*gh*3){open.sort((a,b)=>a.f-b.f);const q=open.shift(),key=q.x+','+q.y;if(q.g!==scores.get(key))continue;if(q.x===tx&&q.y===ty){end=q;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=q.x+dx,y=q.y+dy,t=tile(x,y);if(!t||t.k==='bedrock'||!discovered[y]?.[x]||(full&&t.k==='ore'))continue;if(!save.settings.auto&&!manualOre&&(x!==tx||y!==ty)&&['dirt','rock','ore'].includes(t.k))continue;const nkey=x+','+y,cost=q.g+1+(['dirt','rock','ore'].includes(t.k)?Math.ceil(t.hp/power())*2:0)+(heatPhase(t)?8:floodedTile(t)?.55:0);if(cost<(scores.get(nkey)??Infinity)){scores.set(nkey,cost);prev.set(nkey,key);open.push({x,y,g:cost,f:cost+Math.abs(x-tx)+Math.abs(y-ty)})}}}if(!end){toast('이곳으로 갈 수 없습니다. 다른 위치를 선택하세요.');return}const out=[];let key=tx+','+ty;while(key!==sx+','+sy){const [x,y]=key.split(',').map(Number);out.push({...center(x,y),tx:x,ty:y});key=prev.get(key);if(!key)break}route=out.reverse();
- if(route.length&&target.k==='ore'&&target.vein&&!target.hidden)route[route.length-1].chain=target.vein;
+function pathTo(tx,ty){
+ if(mode==='town')return townPath(tx,ty);
+ route=[];goal=null;
+ if(tx<=0||ty<=0||tx>=gw-1||ty>=gh-1||!discovered[ty]?.[tx]){toast('밝혀진 곳을 선택하거나 드래그해서 새로운 길을 탐험하세요.');return}
+ const target=tile(tx,ty);
+ if(target.k==='bedrock')return;
+ const full=bagFull();
+ if(full&&target.k==='ore'){toast('가방 정리에서 빈칸을 확보한 뒤 채굴하세요.');return}
+ const manualOre=target.k==='ore'&&!target.hidden;
+ const sx=Math.floor(p.x/T),sy=Math.floor(p.y/T),open=[{x:sx,y:sy,g:0,f:0}],prev=new Map(),scores=new Map([[sx+','+sy,0]]);
+ const damage=power();
+ let end=null,iterations=0;
+ while(open.length&&iterations++<gw*gh*3){
+  open.sort((a,b)=>a.f-b.f);
+  const q=open.shift(),key=q.x+','+q.y;
+  if(q.g!==scores.get(key))continue;
+  if(q.x===tx&&q.y===ty){end=q;break}
+  // A visible ore can be struck diagonally from an open cell, just like a near tap.
+  if(manualOre&&Math.abs(q.x-tx)<=1&&Math.abs(q.y-ty)<=1&&(q.g>0||dist(p,center(tx,ty))<T*1.5)){
+   prev.set(tx+','+ty,key);end=q;break
+  }
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=q.x+dx,y=q.y+dy,t=tile(x,y);
+   if(!t||t.k==='bedrock'||!discovered[y]?.[x]||(full&&t.k==='ore'))continue;
+   const solid=['dirt','rock','ore'].includes(t.k);
+   if(!save.settings.auto&&!manualOre&&(x!==tx||y!==ty)&&solid)continue;
+   const nkey=x+','+y;
+   const detour=manualOre&&t.k==='ore'&&!t.hidden?gw*gh:0;
+   const cost=q.g+1+detour+(solid?Math.ceil(t.hp/damage)*2:0)+(heatPhase(t)?8:floodedTile(t)?.55:0);
+   if(cost<(scores.get(nkey)??Infinity)){
+    scores.set(nkey,cost);prev.set(nkey,key);
+    open.push({x,y,g:cost,f:cost+Math.abs(x-tx)+Math.abs(y-ty)});
+   }
+  }
+ }
+ if(!end){toast('이곳으로 갈 수 없습니다. 다른 위치를 선택하세요.');return}
+ const out=[];let key=tx+','+ty;
+ while(key!==sx+','+sy){
+  const [x,y]=key.split(',').map(Number);
+  out.push({...center(x,y),tx:x,ty:y});key=prev.get(key);if(!key)break
+ }
+ route=out.reverse();
+ if(route.length&&manualOre){
+  const last=route[route.length-1];last.chain=target.vein;last.directHit=true;
+ }
  goal=route.length?{tx,ty,...center(tx,ty)}:null;}
 function townPath(x,y){x=clamp(x,49,townWidth-49);y=clamp(y,60,1000);const b=buildings.find(b=>x>b.x-20&&x<b.x+b.w+20&&y>b.y-20&&y<b.door.y+10);if(b){x=b.door.x;y=b.door.y}const S=25,sx=Math.floor(p.x/S),sy=Math.floor(p.y/S),tx=Math.floor(x/S),ty=Math.floor(y/S),queue=[{x:sx,y:sy}],prev=new Map([[sx+','+sy,null]]);let found=false;for(let i=0;i<queue.length;i++){const q=queue[i];if(q.x===tx&&q.y===ty){found=true;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=q.x+dx,ny=q.y+dy,key=nx+','+ny;if(nx<1||nx>=townWidth/S-1||ny<2||ny>39||prev.has(key)||!canStand((nx+.5)*S,(ny+.5)*S))continue;prev.set(key,q.x+','+q.y);queue.push({x:nx,y:ny})}}if(!found){toast('건물 앞의 길을 눌러 주세요.');return}let key=tx+','+ty,out=[];while(prev.get(key)){const [x,y]=key.split(',').map(Number);out.push({x:(x+.5)*S,y:(y+.5)*S});key=prev.get(key)}out.reverse();if(canStand(x,y))out.push({x,y});
  // Skip grid corners only where the miner can walk the entire straight segment.
@@ -2031,6 +2105,11 @@ function townPath(x,y){x=clamp(x,49,townWidth-49);y=clamp(y,60,1000);const b=bui
   anchor=out[j];route.push(anchor);i=j+1;
  }
  goal=route.length?{x,y,building:b?.id}:null;}
+function aimedOre(){
+ if(mode!=='mine'||!route.length||!goal||goal.guide)return false;
+ const t=tile(goal.tx,goal.ty);
+ return t?.k==='ore'&&!t.hidden;
+}
 function autoTarget(oresOnly=false){
  if(mode!=='mine')return null;
  const px=Math.floor(p.x/T),py=Math.floor(p.y/T),full=bag.reduce((sum,n)=>sum+n,0)>=bagMax();
@@ -2083,24 +2162,24 @@ function sealPreview(m=nextLockedMine(),tool,extra=0){
  return m.name+' 봉인석 / '+(before!==after?before+' → '+after:before==='관통 불가'?'피해 '+Math.max(1,m.defense+1-power(tool,extra))+' 더 필요':before);
 }
 function sealCard(m){
- const dmg=sealDamage(m),ready=sealEligible(m),local=entranceFor(m.id)===localGate();
+ const dmg=sealDamage(m),local=entranceFor(m.id)===localGate();
  const life=stoneLife(m),limit=save.toolLevels?.[save.equipped.tool]||0;
- if(save.seals.includes(m.id))return '<p class="mine-unlock">봉인석 파괴 완료 / 탐험 조건만 충족하면 됩니다.</p>';
+
  return `<section class="seal-card">
   <div><b>봉인석</b><span>체력 ${num(life)} / ${num(m.sealHP)}</span></div>
   <progress max="${m.sealHP}" value="${life}"></progress>
   <p>채굴 피해 ${power()}　방어력 ${m.defense}</p>
   <strong>${dmg?'한 타에 '+num(dmg)+' 피해 / 일반 타격 '+hitEstimate(m):'방어력을 넘으려면 피해 '+(m.defense+1-power())+' 더 필요'}</strong>
   <small>파괴하면 영구 채굴 피해 +1</small>
-  ${ready&&local&&dmg?`<button class="primary" data-seal="${m.id}">봉인석 깨기</button>`:''}
-  ${ready&&local&&!dmg?`<button class="secondary" data-act="statPoints">힘 올리기 / 남은 스탯 ${freePoints()}P</button>`:''}
-  ${ready&&local&&limit<10?`<button class="secondary" data-sealgear="${m.id}">도구 강화 보기 / 피해 ${power()} → ${power(undefined,2)}</button>`:''}
-  ${!ready&&local?`<button class="secondary" data-travel="${entranceFor(m.previous).id}">${entranceFor(m.previous).name}으로 가기</button>`:''}
+  ${local&&dmg?`<button class="primary" data-seal="${m.id}">봉인석 깨기</button>`:''}
+  ${local&&!dmg?`<button class="secondary" data-act="statPoints">힘 올리기 / 남은 스탯 ${freePoints()}P</button>`:''}
+  ${local&&limit<10?`<button class="secondary" data-sealgear="${m.id}">도구 강화 보기 / 피해 ${power()} → ${power(undefined,2)}</button>`:''}
+
  </section>`;
 }
 function beginSeal(id){
  const b=localGate(),m=b?.mine;
- if(!m||id!==m.id||mineUnlocked(m)||!sealEligible(m)||!sealDamage(m)||sealFight)return false;
+ if(!m||id!==m.id||mineUnlocked(m)||!sealDamage(m)||sealFight)return false;
  closeSheet();route=[];goal=null;quickMine=null;
  sealFight={b,wait:0,span:0,charged:false};
  const stance={x:b.door.x,y:Math.min(997,b.door.y+17)};
@@ -2118,7 +2197,7 @@ function timeSeal(){
 }
 function strikeSeal(precise){
  const f=sealFight,b=f?.b,m=b?.mine;
- if(!m||localGate()!==b||!sealEligible(m)||mineUnlocked(m)||!sealDamage(m)){sealFight=null;return}
+ if(!m||localGate()!==b||mineUnlocked(m)||!sealDamage(m)){sealFight=null;return}
  const q={x:b.door.x,y:b.door.y-37},damage=sealDamage(m)*(precise?3:1);
  const left=Math.max(0,stoneLife(m)-damage);
  if(!precise){
@@ -2239,8 +2318,9 @@ function interact(){
  else if(target?.id==='cart')showMineCart();
  else if(bagFull())quickReturn();
  else{
-  const ore=autoTarget();
   if(strongStrike())return;
+  if(aimedOre())return; // The path already queues strikes on this ore.
+  const ore=autoTarget();
   if(ore)dig(ore.x,ore.y);
   else toast('광석을 직접 누르거나 벽을 바라본 상태로 채굴하세요.');
  }
@@ -2317,28 +2397,15 @@ function updateFloorPreview(){
 }
 function nextLockedMine(){return mineDisplayOrder.find(m=>!mineUnlocked(m))}
 function newlyOpened(){
- return mines.find(m=>m.id===runReport.destination&&sealEligible(m));
+ return mines.find(m=>m.id===runReport.destination&&!mineUnlocked(m)&&sealDamage(m)>0);
 }
 function discoveryProgress(){
- const next=mineDisplayOrder.find(m=>m.previous===area&&!mineUnlocked(m));
- if(!next){
-  const opened=newlyOpened();
-  return opened?`<p class="vein-style">${opened.name} / ${mineUnlocked(opened)?'개방 완료':'입구에서 봉인석에 도전하세요.'}</p>`:'';
- }
- if(sealEligible(next))return `<section class="unlock-progress"><h3>${next.name} 봉인석 도전 가능</h3><p>${sealPreview(next)}</p><small>귀환 후 지도에서 입구를 누르세요.</small></section>`;
- const count=save.veinSkills[area]||0;
- return `<section class="unlock-progress"><h3>다음 광산　${next.name}</h3>
- <p>광부 Lv.${level()} / ${next.level}　누적 채굴 ${num(save.total)} / ${num(next.total)}개</p>
- <p>${areaInfo().name} ${depthFor(area)} / ${next.requiredDepth}층　광맥 완성 ${count} / ${next.requiredVeins}곳</p>
- <small>3칸 이상 이어진 광맥을 다 캐면 1곳으로 인정됩니다.</small></section>`;
+ const next=newlyOpened()||nextLockedMine();
+ return next?`<section class="unlock-progress"><h3>${next.name} 봉인석</h3><p>${sealPreview(next)}</p><small>${sealDamage(next)?'귀환 후 지도에서 입구를 선택하세요.':'도구를 강화하거나 힘을 올려 보세요.'}</small></section>`:'';
 }
 function mineUnlockGap(m){
  if(mineUnlocked(m))return '';
- if(sealEligible(m))return sealDamage(m)?'입구 봉인석 파괴':'채굴 피해 '+(m.defense+1-power())+' 증가 후 봉인석 파괴';
- const prior=mines.find(a=>a.id===m.previous);
- const levels=m.level-level(),minerals=Math.ceil(m.total-save.total);
- const veins=m.requiredVeins-(save.veinSkills[m.previous]||0);
- return [levels>0?`레벨 ${levels}단계`:'',minerals>0?`광물 ${num(minerals)}개 채굴`:'',prior&&depthFor(prior.id)<m.requiredDepth?`${prior.name} ${m.requiredDepth}층 도달`:'',prior&&veins>0?`${prior.name} 광맥 ${veins}곳 완성`:''].filter(Boolean).join(' / ');
+ return sealDamage(m)?'입구 봉인석 파괴':'채굴 피해 '+(m.defense+1-power())+' 증가 후 봉인석 파괴';
 }
 function mineLandscape(m){
  return `<div class="landscape" data-region="${m.id}" aria-hidden="true" style="--sky:${m.theme[2]};--ridge:${m.theme[1]};--shade:${cavePalettes[m.id][0]}">
@@ -2381,13 +2448,13 @@ function showMineSelection(){
  const rewardDepth=nextRewardDepth(m.id);
  const allowedCount=mines.filter(mineUnlocked).length;
  const completed=surveysCompleted(save.claims),nextSurvey=surveyThresholds.find(n=>n>completed);
- const lockedHint=`Lv.${level()} / ${m.level} 및 누적 채굴 ${num(save.total)} / ${num(m.total)}개`;
+
  openSheet('mine',localGate().name+(allowed?' 입구':' 봉인석'),`
   <section class="mine-prep" style="--mine-color:${m.theme[1]}" aria-labelledby="minePrepHeading">
    <div class="mine-cover">${mineLandscape(m)}<div class="mine-title"><div><h2 id="minePrepHeading" tabindex="-1">${m.name}</h2><p>${m.label}</p></div></div></div>
    ${allowed&&mode==='town'&&!checkpoint&&maxDepth===1?'':'<p class="mine-special">'+m.special+'</p>'}
    ${allowed?`<p class="mine-unlock">최고 도달 ${maxDepth}층${rewardDepth?' / 다음 첫 돌파 보상 '+rewardDepth+'층 '+num(depthRewardAt(m.id,rewardDepth))+'G':''}</p>`:
-   `<p class="mine-unlock">입장 조건 ${lockedHint}</p><p class="floor-preview">입장까지 ${mineUnlockGap(m)} 필요</p>`}
+   `<p class="mine-unlock">봉인석을 깨면 이 광산이 영구 개방됩니다.</p>`}
    ${allowed?'':sealCard(m)}
    ${entranceFor(m.id)!==localGate()?`<button class="primary" data-travel="${entranceFor(m.id).id}">${entranceFor(m.id).name}까지 걷기</button>`:allowed&&mode==='town'?`
     ${checkpoint?`<button class="primary" data-act="resumeCheckpoint">${checkpoint.recovery==='rescue'?'구조된':'저장된'} ${checkpoint.floor}층에서 이어가기</button>
@@ -2690,8 +2757,8 @@ function showRebirth(confirming=false){
  <section class="card"><h3>환생 ${n}회 / 최대 10회</h3>
  <p>영구 채굴 피해와 광물 판매가 +${15*n}%${n<10?' → +'+(15*n+15)+'%':''}</p>
  <p>레벨 ${level()}/10　광산 해금 ${count}/6곳　최고 ${deepest}/5층</p>
- <p>유지되는 항목은 닉네임, 설정, 스킨, 금맥 기록과 메달, 봉인석 파괴 기록과 피해 보너스, 환생 보너스입니다. 환생 후 탐험 조건을 다시 채우면 이미 깬 봉인석은 건너뜁니다.</p>
- <p>골드, 장비, 도감, 스탯, 광산, 방치 보상 등 나머지 진행 기록과 자동 백업은 사라집니다. 첫 광산 1층부터 다시 시작합니다.</p>
+ <p>유지되는 항목은 닉네임, 설정, 스킨, 금맥 기록과 메달, 봉인석 파괴 기록과 피해 보너스, 환생 보너스입니다. 이미 연 광산은 환생 후에도 바로 입장할 수 있습니다.</p>
+ <p>골드, 장비, 도감, 스탯, 광산 층수, 깨지 못한 봉인석의 피해 기록, 방치 보상 등 나머지 진행 기록과 자동 백업은 사라집니다. 첫 광산 1층부터 다시 시작합니다.</p>
  <button class="primary secondary" data-act="export">현재 기록 내보내기</button></section>
  <p class="note" id="resetNotice" role="status">${mode!=='town'?'마을에서 환생할 수 있습니다.':n===10?'모든 환생을 완료했습니다.':!ready?'세 가지 조건을 모두 달성하세요.':confirm?'저장 파일이 없으면 되돌릴 수 없습니다.':''}</p>
  <button class="primary" id="ascend" ${ready?'':'disabled'}>${confirm?'진행 기록을 지우고 환생':'환생 준비'}</button>
@@ -2701,7 +2768,7 @@ function showRebirth(confirming=false){
   if(openPanel!=='rebirth'||!rebirthStatus().ready||restarting)return;
   if(!confirm)return showRebirth(true);
   const clean=fresh();
-  clean.seals=[...save.seals];clean.goldRecords={...save.goldRecords};
+  clean.seals=[...save.seals];clean.permits=[...save.permits];clean.goldRecords={...save.goldRecords};
   clean.rebirths=n+1;clean.settings={...save.settings};clean.nickname=save.nickname;clean.intro=true;
   clean.owned.push(...save.owned.filter(id=>!clean.owned.includes(id)&&items.some(i=>i.id===id&&i.slot==='skin')));
   clean.equipped.skin=save.equipped.skin;
@@ -2745,7 +2812,7 @@ function commitRestart(clean,button){
 }
 
 function showSettings(){openSheet('settings','설정과 탐험 기록',`<div class="row"><div><h3>가방 가득 차면 자동 귀환</h3><p>광물을 전부 판매하고 현재 층을 저장합니다. 운송 보호 광물도 판매됩니다.</p></div><button class="secondary toggle" data-setting="autoReturn" aria-pressed="${save.settings.autoReturn}">${save.settings.autoReturn?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>${escapeText(save.nickname||'이름 없는 광부')}</h3><p>광부 Lv.${level()}</p></div><button class="secondary" data-act="editName">닉네임 ${save.nickname?'변경':'등록'}</button></div><p class="intro">같은 기기와 브라우저에서는 탐험과 성장이 자동 저장됩니다. 기기를 옮길 때에는 저장 파일을 내보낸 뒤 불러와 주세요.</p>${saveFailed?`<p class="intro">${storageIssue?.kind==='quota'?'저장 공간이 부족합니다.':'브라우저에서 저장을 완료하지 못했습니다.'} 저장 파일을 내보내 진행을 보관해 주세요.</p>`:backupFailed?'<p class="note">현재 진행은 저장됐지만 복구용 백업 갱신에 실패했습니다. 저장 파일을 내보내 보관해 주세요.</p>':''}<div class="row"><div><h3>절전 모드</h3><p>화면을 초당 최대 30번 그리고 광산 배경 효과와 파편 수를 줄입니다.</p></div><button class="secondary toggle" data-setting="eco" aria-pressed="${!!save.settings.eco}">${save.settings.eco?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>효과음</h3><p>채굴과 강화 소리</p></div><button class="secondary toggle" data-setting="sound">${save.settings.sound?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>진동</h3><p>지원하는 기기에서 짧게 진동</p></div><button class="secondary toggle" data-setting="vibrate">${save.settings.vibrate?'켜짐':'꺼짐'}</button></div>${['shake','effects'].map(k=>`<div class="row"><div><h3>${k==='shake'?'화면 흔들림':'풍부한 이펙트'}</h3><p>${k==='shake'?'타격 시 카메라 반응':'파편과 광물 흡수 효과'}</p></div><button class="secondary" data-setting="${k}">${save.settings[k]?'켜짐':'꺼짐'}</button></div>`).join('')}<div class="row"><div><h3>드래그 감도</h3><p>낮을수록 천천히 조작합니다</p></div><input id="sensitivity" aria-label="드래그 감도" type="range" min="0.6" max="1.6" step="0.1" value="${save.settings.sensitivity}"></div><div class="row"><div><h3>전체 화면</h3><p>브라우저 지원 시 적용</p></div><button class="secondary" data-act="fullscreen">화면 확대</button></div><div class="cards" style="margin-top:16px"><div class="card"><h3>저장 파일</h3><p>${saveFailed?'저장 실패: 파일로 보관해 주세요.':'자동 저장 활성화'}</p><button class="primary secondary" data-act="export">내보내기</button></div><div class="card"><h3>다른 기기에서 이어하기</h3><p>현재 진행을 저장 파일로 교체합니다.</p><button class="primary secondary" data-act="import">불러오기</button></div></div><button class="primary secondary" data-act="stats">내 스탯과 성장 확인</button><button class="primary secondary" data-act="help">조작 방법 보기</button><div class="stats"><div><b>${num(save.total)}</b><small>누적 채굴</small></div><div><b>${save.best}층</b><small>최고 도달</small></div><div><b>${save.trips}</b><small>귀환 횟수</small></div></div><h3 style="font-size:13px">최근 탐험 기록</h3>${save.records.slice(0,8).map(r=>`<div class="row"><div><p>${escapeText(r.text)}</p><span class="note">${escapeText(r.date)}</span></div></div>`).join('')||'<p class="note">첫 탐험 기록을 남겨보세요.</p>'}<button class="primary secondary reset-warning" data-act="resetGame">게임 초기화</button><p class="note">깊은산 채굴기 ${VERSION} / 모바일 웹<br>참고 자료: <a href="https://punkland.io/game/detail/17464" target="_blank" rel="noopener">뒷산에서 광물캐기</a>, <a href="https://play.google.com/store/apps/details?id=com.mpmaker.GoldMountain" target="_blank" rel="noopener">뒷산에서 보석캐기 공식 소개</a><br>이 게임의 그래픽과 코드는 독자 제작했습니다.</p>`)}
-function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<div class="row"><div><h3>강타와 낙석</h3><p>강타는 피해 3배입니다. 표시가 초록 구간에 들어올 때 누르면 정밀 강타로 피해가 5배가 됩니다. 한 번의 탐험에서 정밀 강타를 3회 성공할 때마다 피버가 발동하고 작업복 스킬이 완전히 충전됩니다. 실패해도 횟수는 유지됩니다. 2층부터 광석 세 곳을 캘 때마다 낙석이 떨어집니다. 붉은 원 밖으로 걸어가거나 돌진하세요.</p></div></div><div class="row"><div><h3>보물 광맥</h3><p>왕관이 붙은 광맥을 끝까지 캐면 그 광산의 해당 층에서 한 번만 골드와 조각을 더 받습니다. 지도에서 방향을 확인할 수 있습니다.</p></div></div><div class="row"><div><h3>금빛 광석</h3><p>3칸 이상 광맥을 완성하면 금맥 릴레이가 시작됩니다. 금빛 광석을 캐면 다음 목표가 나타납니다. 3연속마다 스킬이 충전됩니다. 원이 사라지기 전에 그 광석을 누르고 채굴하면 골드를 더 받습니다. 놓쳐도 기본 보상은 그대로입니다.</p></div></div><p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>마을 지도에서 네 입구를 찾아가면 ${mines.length}개 광산의 해금 조건을 볼 수 있습니다. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>작업복 스킬 / ${skillInfo()[0]}</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 스킬이 ${skillGain()}%씩 충전됩니다. 100%에서 오른쪽 스킬 버튼을 누르세요. 현재 효과는 ${skillInfo()[1]}입니다. 작업복을 바꾸면 스킬도 달라집니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
+function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<div class="row"><div><h3>강타와 낙석</h3><p>강타는 피해 3배입니다. 표시가 초록 구간에 들어올 때 누르면 정밀 강타로 피해가 5배가 됩니다. 한 번의 탐험에서 정밀 강타를 3회 성공할 때마다 피버가 발동하고 작업복 스킬이 완전히 충전됩니다. 실패해도 횟수는 유지됩니다. 2층부터 광석 세 곳을 캘 때마다 낙석이 떨어집니다. 붉은 원 밖으로 걸어가거나 돌진하세요.</p></div></div><div class="row"><div><h3>보물 광맥</h3><p>왕관이 붙은 광맥을 끝까지 캐면 그 광산의 해당 층에서 한 번만 골드와 조각을 더 받습니다. 지도에서 방향을 확인할 수 있습니다.</p></div></div><div class="row"><div><h3>금빛 광석</h3><p>3칸 이상 광맥을 완성하면 금맥 릴레이가 시작됩니다. 금빛 광석을 캐면 다음 목표가 나타납니다. 3연속마다 스킬이 충전됩니다. 원이 사라지기 전에 그 광석을 누르고 채굴하면 골드를 더 받습니다. 놓쳐도 기본 보상은 그대로입니다.</p></div></div><p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>마을 지도에서 ${mines.length}개 광산 중 원하는 입구를 선택하세요. 방어력을 넘는 피해로 봉인석을 깨면 바로 입장할 수 있습니다. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>작업복 스킬 / ${skillInfo()[0]}</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 스킬이 ${skillGain()}%씩 충전됩니다. 100%에서 오른쪽 스킬 버튼을 누르세요. 현재 효과는 ${skillInfo()[1]}입니다. 작업복을 바꾸면 스킬도 달라집니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
 const mapStops=[
  ['stairs','사다리','#eac080'],
  ['relay','승강기 제어기','#7aa9fe'],
@@ -2922,7 +2989,7 @@ function showFieldStatus(){
 function gateDirectory(){
  return `<div class="gate-directory">${gates.map(b=>{
   const m=b.mine,open=mineUnlocked(m);
-  return `<button class="secondary" data-travel="${b.id}" data-open="${open}"><b>${b.number}　${m.name}</b><small>${open?'개방 / '+depthFor(m.id)+'층':save.seals.includes(m.id)?'재탐험 준비 중':'방어 '+m.defense+' / 체력 '+num(stoneLife(m))}</small></button>`;
+  return `<button class="secondary" data-travel="${b.id}" data-open="${open}"><b>${b.number}　${m.name}</b><small>${open?'개방 / '+depthFor(m.id)+'층':'방어 '+m.defense+' / 체력 '+num(stoneLife(m))}</small></button>`;
  }).join('')}</div>`;
 }
 function showMap(){
@@ -2939,7 +3006,7 @@ function showMap(){
   if(townCache)ctx.drawImage(townCache,20,12,720,1050*scale);
   for(const b of buildings){
    const x=20+b.door.x*scale,y=12+b.door.y*scale;
-   const ink=!b.mine?'#d6e9ef':mineUnlocked(b.mine)?'#94e6c1':sealEligible(b.mine)?'#ffdc86':'#cfacf3';
+   const ink=!b.mine?'#d6e9ef':mineUnlocked(b.mine)?'#94e6c1':sealDamage(b.mine)?'#ffdc86':'#cfacf3';
    ctx.fillStyle='#131a2b';ctx.strokeStyle=ink;ctx.lineWidth=2;
    ctx.beginPath();ctx.arc(x,y-16,16,0,Math.PI*2);ctx.fill();ctx.stroke();
    ctx.fillStyle=ink;ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillText(b.mine?String(b.number):b.name.slice(0,1),x,y-9);
@@ -3033,22 +3100,22 @@ $('interact').addEventListener('pointerdown',e=>{
  if(!paused&&mode==='mine'&&!bagFull()&&!nearest()&&strikeReady()){
   pressedStrike=strongStrike();syncStrikeMeter();return;
  }
- if(mode==='mine'&&!paused&&!bagFull()&&!nearest()&&!strikeReady()){route=[];goal=null;actionHeld=true;e.currentTarget.setPointerCapture?.(e.pointerId)}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('interact').addEventListener(ev,()=>actionHeld=false);
+ if(mode==='mine'&&!paused&&!bagFull()&&!nearest()&&!strikeReady()&&!aimedOre()){route=[];goal=null;actionHeld=true;e.currentTarget.setPointerCapture?.(e.pointerId)}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('interact').addEventListener(ev,()=>actionHeld=false);
 function down(e){
  if(paused||input||e.button>0||e.target!==cv)return;
  e.preventDefault();route=[];goal=null;recentMiningHit=null;
  const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
  const camera=renderedCamera??{...cam,zoom,screenX:vw/2,screenY:vh/2};
  const tap={x:camera.x+(cx-camera.screenX)/camera.zoom,y:camera.y+(cy-camera.screenY)/camera.zoom};
- input={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,dx:0,dy:0,drag:false,tap,pressed:glintActive()?glint:null,at:elapsed};
+ input={id:e.pointerId,slop:mode==='mine'&&e.pointerType==='touch'?18:11,x:e.clientX,y:e.clientY,cx,cy,dx:0,dy:0,drag:false,tap,pressed:glintActive()?glint:null,at:elapsed};
  try{cv.setPointerCapture(e.pointerId)}catch{}
 }
-function pointerMove(e){if(!input||input.id!==e.pointerId)return;const dx=e.clientX-input.x,dy=e.clientY-input.y;if(input.drag||Math.hypot(dx,dy)>11){input.drag=true;input.dx=dx;input.dy=dy;$('joy').style.display='block';$('joy').style.left=input.cx-48+'px';$('joy').style.top=input.cy-48+'px';const len=Math.hypot(dx,dy),s=Math.min(30,len)/(len||1);$('joy').firstElementChild.style.transform=`translate(${dx*s}px,${dy*s}px)`}}
+function pointerMove(e){if(!input||input.id!==e.pointerId)return;const dx=e.clientX-input.x,dy=e.clientY-input.y;if(input.drag||Math.hypot(dx,dy)>input.slop){input.drag=true;input.dx=dx;input.dy=dy;$('joy').style.display='block';$('joy').style.left=input.cx-48+'px';$('joy').style.top=input.cy-48+'px';const len=Math.hypot(dx,dy),s=Math.min(30,len)/(len||1);$('joy').firstElementChild.style.transform=`translate(${dx*s}px,${dy*s}px)`}}
 function up(e){
  if(!input||e.pointerId!==input.id)return;
- const {x,y,drag,tap,pressed,at}=input;
+ const {x,y,drag,tap,pressed,at,slop}=input;
  input=null;$('joy').style.display='none';
- if(drag||paused||Math.hypot(e.clientX-x,e.clientY-y)>11)return;
+ if(drag||paused||Math.hypot(e.clientX-x,e.clientY-y)>slop)return;
  if(mode==='town'){
   const b=localGate();
   if(sealFight&&b&&Math.abs(tap.x-b.door.x)<58&&Math.abs(tap.y-b.door.y+37)<56)return timeSeal();
@@ -3164,8 +3231,8 @@ function townScenery(noise){
   poly([[868+side*10,390],[868+side*14,390],[878+side*13,397],[870+side*8,403]],'#9aa7ad','#233248');
  }
  for(let i=0;i<94;i++){
-  const x=8+noise(i,207)*1080,y=8+noise(i,67)*1035;
-  if(x>64&&x<1036&&y>82&&y<980)continue;
+  const x=35+noise(i,207)*(townWidth-70),y=8+noise(i,67)*1035;
+  if(y<94||y>1040||x>64&&x<townWidth-64&&y<1000||buildings.some(b=>Math.abs(x-b.door.x)<115&&Math.abs(y-b.door.y)<113))continue;
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(2,2);
   block(-3,-13,6,14,'#171d2c');
   for(let tier=0;tier<3;tier++)for(let j=0;j<6;j++){
@@ -3175,11 +3242,11 @@ function townScenery(noise){
   }
   c.restore();
  }
- for(const [x,y] of [[297,672],[694,319],[625,719],[390,725],[204,553],[800,967],[720,204]]){
+ for(const [x,y] of [[304,654],[670,288],[625,719],[390,725],[225,554],[831,912],[720,204]]){
   quartzCluster(x,y);
  }
- for(const [x,y] of [[369,406],[708,698],[1006,390],[146,820]]){
-  pixelSprite('barrel',x-16,y-40,32,40);
+ for(const [x,y] of [[364,396],[708,698],[1006,390],[113,799]]){
+  oakBarrel(x,y);
  }
  // The direction board at spawn points along the branch line.
  block(655,561,7,45,'#201a29');block(656,562,3,42,'#af6a43');
@@ -3286,7 +3353,7 @@ function drawSeal(b){
   return;
  }
  const active=sealFight?.b===b,life=stoneLife(m),ratio=life/m.sealHP;
- const color=sealEligible(m)?'#ffda79':'#dd93ff';
+ const color=sealDamage(m)?'#ffda79':'#dd93ff';
  c.save();c.translate(b.door.x,b.door.y-27);
  ellipse(0,1,24,5,'#11142ac7');
  c.translate(pulse*Math.sin(t*62)*5,0);
@@ -3392,7 +3459,7 @@ function pixelTownScene(){
    if(onPath||buildings.some(b=>x>b.x-15&&x<b.x+b.w+15&&y>b.y-15&&y<b.y+b.h+15))continue;
    landscapeDetail(x,y,i%9===0?'flowers':i%7===0?'rock':'grass',.5+noise(i,651)*.7);
  }
- for(const [x,y] of [[441,431],[441,655],[706,616],[743,369],[798,918],[395,906],[370,277],[985,649],[244,627]]){
+ for(const [x,y] of [[441,431],[441,655],[706,616],[743,369],[812,966],[395,906],[370,277],[1000,649],[180,608]]){
   townGarden(x,y,x<550);
  }
  // Place clusters outside the walking lanes and keep the cabin doors clear.
@@ -3405,9 +3472,10 @@ function pixelTownScene(){
   for(let j=0;j<5;j++){block(x-21,y-21+j*7,42,4,'#362e36');block(x-19,y-21+j*7,38,2,'#987259')}
   for(const dx of [-13,11])block(x+dx,y-22,3,36,'#b2aa98');
  }
- for(const [cx,cy] of [...gates.filter(g=>g.x>1100).flatMap(b=>[[b.door.x-62,b.door.y-116],[b.door.x+54,b.door.y-121]]),[118,211],[307,138],[416,358],[658,399],[875,160],[990,173],[111,681],[426,961],[987,911],[611,124]]){
+ for(const [cx,cy] of [...gates.filter(g=>g.x>1100).flatMap(b=>[[b.door.x-76,b.door.y-107],[b.door.x+70,b.door.y-111]]),[118,211],[307,138],[416,358],[658,399],[875,160],[990,173],[111,681],[426,961],[987,911],[611,124]]){
   for(const [ox,oy,scale] of [[0,0,2.3],[-28,11,1.5],[28,16,1.8]]){
-   c.save();c.translate(cx+ox,cy+oy);c.scale(scale,scale);
+   if(cy+oy<scale*46||cx>1100&&ox!==0)continue;
+   c.save();c.translate(Math.round(cx+ox),Math.round(cy+oy));c.scale(scale,scale);
    ellipse(0,-2,15,4,'#0d1a2a90');
    block(-2,-13,4,12,'#362838');block(-1,-8,2,6,'#8c5e51');
    for(let k=2;k>=0;k--)for(let j=0;j<7;j++){
@@ -3419,12 +3487,7 @@ function pixelTownScene(){
   }
  }
  townScenery(noise);
- for(const [x,y,w,key] of [[98,402,64,'logpile'],[350,405,49,'tree_stump'],[132,836,55,'tree_stump'],[947,806,60,'cart'],[637,265,38,'barrel']]){
-  const sprite=window.DeepminePixelArt.map?.[key];
-  if(!sprite)continue;
-  const h=w*sprite[3]/sprite[2];
-  ellipse(x,y-3,w*.48,7,'#11172880');pixelSprite(key,x-w/2,y-h,w,h);
- }
+ for(const [x,y] of [[110,403],[128,397],[947,796],[637,265]])oakBarrel(x,y);
  oreWagon(655,671);
  townGarden(342,610,false);
  // Bunting over the market walk, clear of the central rail.
@@ -3439,11 +3502,90 @@ function pixelTownScene(){
    if(j%18===12)poly([[x+j-6,h+1],[x+j+6,h+1],[x+j,h+15]],['#d87561','#55c4ad','#edbd62'][Math.floor(j/18)%3],'#382536');
   }
  }
- for(const b of buildings)ellipse(b.x+b.w/2,b.door.y-25,b.w*.49,13,'#202d2855');
+
 
 }
 const townResidents=[[350,470,false],[853,807,false],[330,884,true]];
-const townBuildingSprites={mine:'minegate',gear:'forge',market:'shop',quest:'camp'};
+// Self-contained scenery. Every facade fits the cached 240 x 210 frame.
+function villageStall(x,y,id){
+ c.save();c.translate(x,y);c.scale(3,3);
+ const ink='#101a30',wood='#744034',oak='#ba7045',gold='#ffce76',stone='#586276';
+ const smith=id==='gear',market=id==='market';
+ ellipse(0,-1,34,5,'#0b16298c');
+ block(-28,-30,56,30,ink);
+ for(let j=0;j<8;j++){
+  block(-26,-28+3*j,52,2,smith?'#384257':j%2?'#663c36':'#804439');
+ }
+ block(-29,-4,58,4,ink);block(-28,-4,56,2,stone);
+ for(const u of [-27,23]){
+  block(u,-30,4,28,wood);block(u,-29,1,25,oak);
+  for(const v of [-24,-6]){block(u-1,v,6,3,ink);block(u,v,4,1,'#96a2ad')}
+ }
+ if(smith){
+  block(12,-51,12,28,ink);block(13,-50,10,26,stone);
+  for(let j=0;j<4;j++){block(13,-49+j*4,10,1,'#2c293b');block(15+j%2*4,-48+j*4,1,3,'#303447')}
+  block(10,-54,16,5,ink);block(11,-53,14,2,'#8994a2');
+  block(-18,-24,30,20,ink);block(-15,-22,24,16,'#7a3433');
+  for(let j=0;j<4;j++){
+   for(const u of [-19,7]){block(u,-20+4*j,6,3,stone);block(u,-20+4*j,6,1,'#9a8490')}
+  }
+  for(let j=0;j<10;j++){
+   const w=8-Math.floor(j*.72);
+   block(-3-w,-7-j,w*2,1,j>6?'#ee5b28':j>3?'#ffa135':'#fff3a4');
+   if(j<5)block(-10+j,-11-j,2,1,'#ff8031');
+  }
+  block(-14,-6,22,3,ink);block(-13,-6,20,1,'#fc9759');
+  block(9,-10,14,10,wood);block(10,-9,3,9,oak);
+  poly([[4,-16],[25,-16],[25,-12],[21,-12],[20,-9],[12,-9],[12,-12],[7,-13]],'#657489',ink);
+  block(5,-16,20,1,'#c5d3d6');
+ }else if(market){
+  block(-20,-23,40,17,ink);
+  for(let j=0;j<6;j++){
+   const u=-17+j*6,h=[7,10,5,7,11,8][j];
+   poly([[u,-10],[u,-10-h],[u+2,-12-h],[u+4,-10-h],[u+4,-10]],['#71e8c9','#7abcf9','#ffc65b'][j%3]);
+   block(u,-10-h,1,h-1,'#e1faff');
+  }
+  block(-25,-11,50,9,wood);block(-26,-11,52,2,oak);block(-25,-11,50,1,gold);
+  for(const u of [-23,-8,7]){block(u,-8,14,5,'#995339');block(u+1,-7,3,1,gold)}
+ }else{
+  block(-21,-24,42,19,ink);block(-20,-23,40,17,'#79503b');
+  for(const [u,v,h] of [[-18,-20,10],[-6,-22,14],[7,-19,11]]){
+   block(u,v,10,h,'#f1cf8c');block(u+4,v,2,2,'#ac4537');
+   for(let l=3;l<h-2;l+=2)block(u+2,v+l,6,1,'#b5895e');
+  }
+  block(-24,-5,48,2,oak);
+ }
+ // Sloped roof with copper flashing and a striped pelmet at the trading post.
+ for(let j=0;j<8;j++){
+  const w=20+Math.floor(1.6*j),v=-43+j*2;
+  block(-w-1,v,w*2+2,4,ink);
+  block(-w,v,w*2,2,(smith?['#59677b','#44485c']:market?['#b34e43','#943847']:['#367672','#225158'])[j<4?0:1]);
+  for(let u=-w+1;u<w-3;u+=5)block(u,v,3,1,smith?'#81869b':market?'#ff9862':'#51a695');
+ }
+ block(-21,-45,42,3,ink);block(-20,-44,40,1,gold);
+ block(-31,-27,62,2,wood);block(-31,-27,62,1,oak);
+ if(market)for(let j=0;j<9;j++){
+  const u=-27+6*j,col=j%2?'#ffe7b5':'#e5604c';
+  block(u,-33,6,10,col);block(u+1,-23,4,1,col);block(u,-26,6,1,j%2?'#dca474':'#aa4236');
+ }
+ for(const side of [-1,1]){
+  const u=26*side;block(u-3,-22,6,10,ink);block(u-2,-20,4,6,'#ed8d38');block(u-1,-19,2,4,'#fff0a2');
+ }
+ if(smith){
+  block(-6,-41,12,12,ink);block(-5,-40,10,10,wood);
+  poly([[-4,-32],[2,-38],[4,-36],[-2,-30]],gold);poly([[-4,-38],[-2,-40],[4,-34],[2,-32]],'#ffdd8c');
+ }else if(!market){
+  poly([[-5,-45],[8,-42],[-5,-38]],'#ffc457',ink);block(-6,-46,2,12,wood);
+ }
+ c.restore();
+}
+function oakBarrel(x,y){
+ c.save();c.translate(x,y);c.scale(2,2);ellipse(0,0,9,2,'#132033');
+ block(-8,-17,16,16,'#161932');block(-7,-16,14,14,'#793c32');
+ for(let u=-6;u<6;u+=4)block(u,-16,2,14,'#bc7044');
+ for(const v of [-14,-6]){block(-8,v,16,3,'#273047');block(-7,v,12,1,'#8e99a4')}
+ ellipse(0,-17,8,3,'#241b29');ellipse(0,-17,7,2,'#e18d4d');ellipse(0,-17,5,1,'#875138');c.restore();
+}
 function minePortal(x,y){
  c.save();c.translate(x,y);c.scale(3,3);
  const ink='#121729',timber='#60383a',copper='#c57144';
@@ -3554,21 +3696,19 @@ function sidePortal(b){
 function townBuildingArt(b,sign=false){
  if(b.mines&&b!==gate&&!sign)return sidePortal(b);
  if(b.id==='altar'&&!sign)return drawAltar(b.door.x,b.door.y-22);
- const key=townBuildingSprites[b.id],sprite=window.DeepminePixelArt?.map?.[key];
- const width=b.w+(b.id==='mine'?38:25),height=b===gate?161:b.id==='inn'?168:sprite?width*sprite[3]/sprite[2]:b.h+28;
+ const height=b===gate?161:b.id==='inn'?168:b.id==='gear'?169:b.mines?110:b.id==='altar'?70:146;
  const bottom=b.door.y-22,x=b.x+b.w/2,top=bottom-height;
  if(!sign){
-  if(b!==gate&&b.id!=='inn'){pixelSprite(key,x-width/2,top,width,height);return}
   if(!townSpriteCache.has(b.id)){
    const sprite=document.createElement('canvas');sprite.width=240;sprite.height=210;
    const main=c;
-   try{c=sprite.getContext('2d');(b===gate?minePortal:workShed)(120,175)}finally{c=main}
+   try{c=sprite.getContext('2d');(b===gate?minePortal:b.id==='inn'?workShed:villageStall)(120,175,b.id)}finally{c=main}
    townSpriteCache.set(b.id,sprite);
   }
   c.save();c.imageSmoothingEnabled=false;c.drawImage(townSpriteCache.get(b.id),x-120,bottom-175);c.restore();return
  }
  const ww=Math.max(104,b.name.length*13+(b.mine?45:22));
- const signTop=b.id==='gear'?Math.min(top,b.door.y-206):b.id==='market'?top-9:top;
+ const signTop=top;
  rr(x-ww/2,signTop-21,ww,24,3,'#111c31f5',b.accent||'#788ca2');
  label((b.mine?b.number+'  ':'')+b.name,x,signTop-5,'#fff4d4',13);
 }
@@ -3582,13 +3722,23 @@ function townActorsDraw(){
   const x=base+span*pace,step=Math.sin(x*.21)*Math.abs(speed);
   ellipse(x,y+9,12,3.5,'#202d2866');
   actors.push({depth:y+9,draw:()=>{
-   if(robot){c.save();c.translate(x,y);c.scale(speed>=0?1:-1,1);pixelSprite('robot0',-14,-39+step*2,28,48);c.restore();return}
+   if(robot){
+    c.save();c.translate(Math.round(x),Math.round(y+step*2));c.scale(speed>=0?2:-2,2);
+    block(-6,-11,13,13,'#101829');block(-5,-10,11,10,'#647d8f');
+    block(-7,-17,15,10,'#101829');block(-6,-16,13,8,'#e49a45');block(-4,-14,11,5,'#1c3544');
+    for(const u of [-2,3]){block(u,-13,2,3,'#98ffe6');block(u,-1,3,4,'#142134')}
+    block(-3,-6,7,2,'#c9e6d8');block(-1,-20,1,4,'#a1baca');block(-2,-21,3,2,'#ffe694');c.restore();return
+   }
    const smith=base<550;
    const drawn=window.DeepmineCharacterRig?.drawFitted?.(c,{
     x,y:y-Math.abs(step)*1.6,time:animationTime+base*.013,effects:save.settings.effects,skin:smith?'granite':'quartermaster',face:speed>=0?1:-1,distance:x,blend:Math.abs(speed),
     gear:smith?{hands:'riggloves'}:{pack:'cargo'},tool:{id:smith?'hammer':'prospectpick'}
    });
-   if(!drawn)pixelSprite('miner0',x-20,y-39-Math.abs(step)*2,39,48);
+   if(!drawn&&!pixelSprite('miner0',x-20,y-39-Math.abs(step)*2,39,48)){
+    ellipse(x,y-6,12,15,'#163043');ellipse(x,y-9,10,10,'#e8b986');
+    block(x-12,y-23,24,10,'#dda247');block(x-15,y-16,30,4,'#744533');
+    block(x-5,y-9,3,4,'#141b29');block(x+3,y-9,3,4,'#141b29');
+   }
   }});
  }
  actors.push({depth:p.y+9,draw:playerDraw});
@@ -4487,11 +4637,10 @@ function tree(x,y,s=1){c.save();c.translate(x,y);c.scale(s,s);ellipse(6,17,25,7,
 function building(b){const {x,y,w,h}=b,accent={mine:'#d39a36',gear:'#d88937',market:'#4e8a88',quest:'#567b9b',inn:'#658264',altar:'#4abbcc'};rr(x+8,y+17,w,h,3,'#24383228');if(b.id==='mine'){poly([[x-10,y+h],[x+4,y+34],[x+47,y-7],[x+w-32,y+4],[x+w+15,y+63],[x+w,y+h]],'#818c84','#536259');rr(x+36,y+45,w-72,h-44,3,'#24332f');rr(x+29,y+37,w-58,13,1,'#a37c4c','#514d3b');rr(x+34,y+49,11,h-44,1,'#b99666');rr(x+w-45,y+49,11,h-44,1,'#b99666');for(let i=0;i<5;i++)rr(x+49,y+h-12+i*9,w-98,4,0,'#727c73');rr(x+53,y+h-15,4,62,0,'#a8b1aa');rr(x+w-57,y+h-15,4,62,0,'#a8b1aa');rr(x+47,y+47,7,18,2,'#ffda75');rr(x+w-54,y+47,7,18,2,'#ffda75')}else{rr(x,y+29,w,h-29,2,'#e4e2d8','#67766e');poly([[x-8,y+35],[x+26,y-7],[x+w-22,y-7],[x+w+8,y+35]],b.id==='gear'?'#a76f4e':'#607b78','#465b57');for(let i=1;i<7;i++){c.strokeStyle='#ffffff23';c.lineWidth=1;c.beginPath();c.moveTo(x+26+i*(w-48)/7,y-3);c.lineTo(x+6+i*(w-10)/7,y+31);c.stroke()}rr(x+w/2-25,y+h-55,50,55,1,'#455d5b');for(let i=0;i<5;i++)rr(x+w/2-22,y+h-50+i*9,44,2,0,'#708a84');for(const xx of [x+15,x+w-50]){rr(xx,y+53,35,27,1,'#526f78','#485f5b');rr(xx+3,y+56,29,3,0,'#a9c9ce');rr(xx+16,y+55,2,23,0,'#b8c7bf')}rr(x-4,y+32,w+8,7,1,accent[b.id]);if(b.id==='gear'){rr(x-24,y+h-19,35,16,1,'#536367');rr(x-16,y+h-3,7,15,0,'#7b674f');rr(x+1,y+h-3,7,15,0,'#7b674f');label('⚒',x+w/2,y+65,'#e4ad50',24)}if(b.id==='market'){for(let i=0;i<3;i++)rr(x+w+4+i*6,y+h-24-i*8,26,23,1,'#bda078','#76694f');label('G',x+w/2,y+65,'#e2c66c',22)}if(b.id==='quest'){rr(x+w+8,y+58,44,54,1,'#ad8b59','#735f42');rr(x+w+14,y+64,30,38,0,'#f4f1df');label('의뢰',x+w+29,y+87,'#4c5e54',10)}if(b.id==='inn'){rr(x+w+6,y+h-36,38,32,2,'#6a7c75','#435c51');ellipse(x+w+25,y+h-20,10,10,'#334e48');label('↻',x+w+25,y+h-16,'#c0d2c8',16)}}const width=Math.max(110,b.name.length*14+24);rr(x+w/2-width/2,y-41,width,28,3,'#f7f8f2','#61746b');rr(x+w/2-width/2,y-41,4,28,0,accent[b.id]);label(b.name,x+w/2,y-22,'#263e35',13);label({mine:'탐험 출발',gear:'구매 / 장착',market:'광물 도감',quest:'목표 / 보상',inn:'자동 채굴'}[b.id],x+w/2,y+h+28,'#364d40',11)}
 function flower(x,y,s=1){c.save();c.translate(x,y);c.scale(s,s);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ellipse(Math.cos(a)*4,Math.sin(a)*4,3.4,3.4,'#f4dfc5')}ellipse(0,0,2.4,2.4,'#dfb96d');c.restore()}
 function npc(x,y,color,hat=false){ellipse(x,y+5,10,4,'#243e3328');rr(x-8,y-18,16,20,3,color,'#4a6157');rr(x-7,y+1,5,9,1,'#465b59');rr(x+2,y+1,5,9,1,'#465b59');rr(x-7,y-30,14,13,4,'#cca582');rr(x-9,y-33,18,7,2,hat?'#cda54b':'#526b65');rr(x-4,y-25,9,3,1,'#394d47')}
-function townScene(){if(window.DeepminePixelArt?.ready){pixelTownScene();return}c.fillStyle='#b8c6aa';c.fillRect(0,0,townWidth,1050);c.lineCap='square';c.lineJoin='round';c.strokeStyle='#8e9d87';c.lineWidth=102;c.beginPath();c.moveTo(550,1000);c.lineTo(550,520);c.lineTo(875,440);c.lineTo(875,390);c.moveTo(550,520);c.lineTo(245,435);c.moveTo(550,520);c.lineTo(535,280);c.moveTo(550,740);c.lineTo(840,785);c.moveTo(550,740);c.lineTo(230,830);c.stroke();c.strokeStyle='#d5d3bd';c.lineWidth=84;c.stroke();c.strokeStyle='#e2dfca';c.lineWidth=70;c.stroke();rr(470,480,150,100,3,'#aaa994','#7a8775');rr(481,491,128,78,2,'#c9c5ad');label('MINING BASE',545,529,'#6b7767',12);label('깊은산 기지',545,552,'#3a5245',18);for(const [x,y,s]of [[60,90,1.4],[100,170,1.1],[1030,120,1.3],[1020,530,1.4],[1010,900,1.3],[80,950,1.4],[380,950,1],[390,90,1.1],[64,530,1.1],[400,700,.8],[720,970,.8]])tree(x,y,s);for(let i=0;i<7;i++){const x=360+i*29;rr(x,924,6,25,0,'#8f876d');rr(x,933,27,4,0,'#a79e80')}for(const b of buildings)building(b);npc(350,470,'#c3995d',true);npc(745,815,'#748b98');npc(314,846,'#899075',true);label('정비사',350,432,'#405b4a',11);label('거래 담당',745,776,'#405b4a',11)}
 function mineDraw(){if(window.DeepminePixelArt?.ready){pixelMineDraw();return}const a=areaInfo(),pal=a.theme;c.fillStyle='#c1c5bb';c.fillRect(0,0,gw*T,gh*T);const x0=Math.max(0,Math.floor((cam.x-vw/zoom/2)/T)),x1=Math.min(gw-1,Math.ceil((cam.x+vw/zoom/2)/T)),y0=Math.max(0,Math.floor((cam.y-vh/zoom/2)/T)),y1=Math.min(gh-1,Math.ceil((cam.y+vh/zoom/2)/T));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=tile(x,y),xx=x*T,yy=y*T,seen=discovered[y]?.[x],visible=dist(p,center(x,y))<view();if(!seen){rr(xx,yy,T+.4,T+.4,0,'#344945');continue}if(['dirt','rock','ore','bedrock'].includes(t.k)){rr(xx+2,yy+4,T-4,T-4,2,'#263b3944');rr(xx+2,yy+1,T-4,T-5,2,t.k==='bedrock'?'#43534f':t.k==='dirt'?'#8b8a74':'#717f7b','#53625a');ellipse(xx+13,yy+8,6,2.2,'#fff3');if(t.k==='ore'&&!t.hidden){if(t.core)ellipse(xx+21,yy+21,20,18,'#f3ddb788');oreFormationDraw(x,y,t);oreFractureDraw(x,y,t)}if(t.k==='ore'&&!t.hidden&&visible){rr(xx+1,yy+28,40,12,4,'#fff9e8');label(ores[t.ore].name,xx+21,yy+37,'#334c45',8)}if(t.k==='rock'){poly([[xx+9,yy+28],[xx+13,yy+14],[xx+28,yy+11],[xx+34,yy+28]],'#9aaba4','#586f65')}if(t.hp<t.max){rr(xx+7,yy+34,28,3,2,'#86957e66');rr(xx+7,yy+34,28*Math.max(0,t.hp/t.max),3,2,'#dba672')}}else{if(t.v===0){if(area==='grove'){rr(xx+15,yy+20,6,9,3,'#e7d8bd');ellipse(xx+18,yy+20,10,5,'#dda9a1')}else if(area==='tide'){c.strokeStyle='#90b9ba66';c.lineWidth=2;c.beginPath();c.arc(xx+20,yy+20,8,.2,2.7);c.stroke()}else if(area==='frost'){ellipse(xx+13,yy+19,2,2,'#fff9');ellipse(xx+30,yy+27,2,2,'#fff9')}else if(area==='astral'){label('✧',xx+20,yy+27,'#f9ecc4',16)}else if(area==='meadow')rr(xx+17,yy+20,6,2,0,'#a4aba0');else ellipse(xx+21,yy+21,3,1,'#a492c355')}if(t.k==='stairs'){rr(xx+3,yy+4,36,35,12,'#a3ac8e','#8d9c80');rr(xx+10,yy+7,4,29,2,'#f2e1bb');rr(xx+28,yy+7,4,29,2,'#f2e1bb');for(let i=0;i<3;i++)rr(xx+11,yy+10+i*9,20,4,2,'#fff0ce');rr(xx-8,yy-16,58,16,5,'#fff9dc');label('아래층 ↓',xx+21,yy-4,'#5f562f',10)}if(t.k==='chest'||t.k==='charger')caveUtility(t.k,xx+T/2,yy+T/2);if(t.relay||t.cart||t.lamp||t.flood||t.vent!==undefined||t.sealedBy||t.veinCache)drawFieldSite(t,xx+T/2,yy+T/2,visible);if(looseOreCount(t))drawLooseOre(t,xx+T/2,yy+T/2,visible);}if(!visible)rr(xx,yy,T+.3,T+.3,0,'#34494388')}
 for(const e of enemies)if(dist(e,p)<=view())drawStoneBeetle(e);}
 function playerDraw(){if(conceptPlayerDraw())return;if(window.DeepminePixelArt?.ready){pixelPlayerDraw();return}const moving=!!(input?.drag||keys.size||route.length),step=moving?Math.sin(walk)*3:0,skin=equipItem('skin'),col={basic:'#dca13f',bunny:'#748c9e',mole:'#9a7652',robot:'#4c9b91',star:'#80719b'}[skin.id];ellipse(p.x,p.y+8,14,5,'#172d3244');c.save();c.translate(p.x,p.y+(moving?Math.abs(step)*-.25:0));rr(-10,-24,20,24,3,'#415a61','#294047');rr(-12,-20,24,15,3,col,'#344b49');rr(-8,-20,3,14,0,'#ecd896');rr(5,-20,3,14,0,'#ecd896');rr(-10,0+step,8,11,2,'#30464a');rr(3,0-step,8,11,2,'#30464a');rr(-10,-38,20,16,5,'#cda582','#6c6957');rr(-12,-44,24,12,5,col,'#4c5b51');rr(-15,-34,30,4,1,'#3f5554');rr(-8,-29,16,5,1,'#334b51');rr(-2,-40,6,6,1,'#fff3b7');rr(-16,-19,6,20,2,'#516963');rr(11,-16,6,14,2,'#b69368');c.save();c.translate(p.face*17,-4);const swing=attackClock>0?Math.sin(attackClock/interval()*Math.PI):0;c.rotate(p.face*(-.3-swing*.9));if(equipItem('tool').icon==='drill'){rr(-7,-16,15,22,2,'#dca03c','#344a4d');poly([[-5,-16],[1,-31],[7,-16]],'#c4d6d7','#344a4d');rr(-3,6,7,8,1,'#40585c')}else{rr(-2,-14,5,29,1,'#a57c48','#514f3c');poly([[-16,-12],[-8,-20],[13,-19],[17,-11],[6,-14],[-4,-14]],'#b9cdd0','#3c575b');if(equipItem('tool').icon==='hammer')rr(-12,-21,26,14,1,'#7d969e','#334e58')}c.restore();c.restore();if(clock-skillRing<.6){const age=clock-skillRing;c.strokeStyle=`rgba(219,156,43,${1-age/.6})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,25+age*150,0,7);c.stroke()}}
-function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=townWidth*1.5;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);townScene();c=main}c.save();c.imageSmoothingEnabled=false;c.drawImage(townCache,0,0,townWidth,1050);c.restore();if(near?.door)ellipse(near.door.x,near.door.y+4,18,6,'#f5d59466')}
+function townDraw(){if(!townCache){townCache=document.createElement('canvas');townCache.width=townWidth*1.5;townCache.height=1575;const main=c;c=townCache.getContext('2d');c.scale(1.5,1.5);pixelTownScene();c=main}c.save();c.imageSmoothingEnabled=false;c.drawImage(townCache,0,0,townWidth,1050);c.restore();if(near?.door)ellipse(near.door.x,near.door.y+4,18,6,'#f5d59466')}
 function miningTarget(point){
  if(!point)return null;
  const tx=Math.floor(point.x/T),ty=Math.floor(point.y/T),t=tile(tx,ty);
@@ -4501,7 +4650,7 @@ function miningTarget(point){
 }
 function activeMiningTarget(){
  if(mode!=='mine'||paused||goal?.guide)return null;
- if(route.length)return miningTarget(route[0])||miningTarget(goal);
+ if(route.length)return miningTarget(goal)||miningTarget(route[0]);
  return recentMiningHit?.until>clock?miningTarget(recentMiningHit):null;
 }
 function updateMiningReadout(){
@@ -4513,7 +4662,8 @@ function updateMiningReadout(){
  const vein=visibleOre?veins.get(t.vein):null;
  const progress=t.geode&&t.limit>elapsed?' / 보너스 '+Math.ceil(t.limit-elapsed)+'초':vein?.total>1?` / 광맥 ${vein.total-vein.parts.size}/${vein.total}칸`:'';
  const max=Number.isFinite(t.max)?Math.max(t.max,t.hp):t.hp;
- const details=`${name} / 내구도 ${t.hp}/${max}${progress}`;
+ const clearing=route.length>1&&miningTarget(route[0])&&goal?.tx===target.tx&&goal?.ty===target.ty;
+ const details=`${clearing?'통로 확보 중 / ':''}${name} / 내구도 ${t.hp}/${max}${progress}`;
  const text=$('miningReadoutText');
  if(text.textContent!==details)text.textContent=details;
  $('miningReadoutBar').style.width=clamp(t.hp/max*100,0,100)+'%';
@@ -4532,7 +4682,7 @@ function drawPrecision(){
  c.restore();
 }
 function drawMiningTarget(){
- if(goal&&route.length&&tile(goal.tx,goal.ty)?.k==='ore'&&!tile(goal.tx,goal.ty).hidden){
+ if(aimedOre()){
   const {x,y}=center(goal.tx,goal.ty);
   poly([[x-7,y-27],[x+7,y-27],[x,y-18]],'#ffe08a','#483522');
  }
@@ -4552,7 +4702,7 @@ function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.fillSty
  const screenX=vw/2+Math.sin(clock*97)*shakeAmount*5+lastHit.dx*kick;
  const screenY=vh/2+Math.cos(clock*83)*shakeAmount*4+lastHit.dy*kick;
  renderedCamera={...cam,zoom,screenX,screenY};
- c.translate(screenX,screenY);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town'&&window.DeepminePixelArt?.ready)townActorsDraw();else{playerDraw();if(mode==='town'){for(const b of gates){if(b!==gate)sidePortal(b);drawSeal(b);townBuildingArt(b,true)}gateMarker()}}drawRockfall();drawMiningEffects();for(const a of particles)drawFragment(a);c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
+ c.translate(screenX,screenY);c.scale(zoom,zoom);c.translate(-cam.x,-cam.y);if(mode==='town')townDraw();else mineDraw();if(route.length){c.strokeStyle=goal?.guide?'#94ddd0':'#7c9c8dbb';c.lineWidth=goal?.guide?2.5:2;c.setLineDash([3,8]);c.beginPath();c.moveTo(p.x,p.y);for(const n of route)c.lineTo(n.x,n.y);c.stroke();c.setLineDash([])}if(goal&&(mode==='town'||!miningTarget(goal))){const pulse=1+Math.sin(clock*5)*.12;c.strokeStyle='#b58a59';c.lineWidth=2;c.beginPath();c.ellipse(goal.x,goal.y,12*pulse,6*pulse,0,0,7);c.stroke()}if(mode==='town')townActorsDraw();else playerDraw();drawRockfall();drawMiningEffects();for(const a of particles)drawFragment(a);c.globalAlpha=1;for(const e of effects){const age=clock-e.born;const y=e.y-18-age*(e.emphasis?29:23);
  c.save();
  c.globalAlpha=Math.min(1,(.8-age)*5);
  c.textAlign='center';c.font=`700 ${e.emphasis?(age<.14?16:14):11}px system-ui`;

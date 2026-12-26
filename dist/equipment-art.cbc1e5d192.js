@@ -46,7 +46,9 @@
   }
 
   function lamp(ctx,id,rear) {
-    if(id==='sunlamp'){
+    if(id==='emberlamp'){
+      spot(ctx,0,0,5,4,'#b65637',ink);spot(ctx,0,0,3,3,'#ffcf61');box(ctx,-1,-2,2,3,'#fff9c4');
+    }else if(id==='sunlamp'){
       polygon(ctx,[[-5,-3],[3,-4],[6,-1],[5,4],[-4,4]],'#7c694b');
       box(ctx,-2,-2,5,4,rear?'#b5a078':'#f8d989');
       box(ctx,-1,-1,2,2,'#fff0bd');
@@ -69,7 +71,11 @@
     polygon(ctx,[[x,y+3],[x+3,y],[x+w-2,y],[x+w,y+3],[x+w,y+h],[x+1,y+h]],large?'#465e69':pouch?'#87674e':survey?'#625973':'#64715d');
     box(ctx,x+1,y+3,w-2,3,large?'#748b94':'#9a896a');
     box(ctx,x+w/2-1,y+6,2,3,'#c8b179');
-    if(id==='fieldpack'){
+    if(id==='vaultpack'){
+      box(ctx,x+1,y+1,w-2,h-2,'#44657b');spot(ctx,x+w/2,y+7,4,4,'#edb24d',ink);
+    }else if(id==='courierpack'){
+      polygon(ctx,[[x,y+3],[x+w,y+3],[x+w/2,y+10]],'#dda462');
+    }else if(id==='fieldpack'){
       box(ctx,x,y-2,w,5,'#ce9259');
       box(ctx,x+3,y-2,2,6,'#633f36');
       box(ctx,x+w-4,y-2,2,6,'#633f36');
@@ -117,7 +123,11 @@
   }
 
   function attachments(ctx,gear) {
-    if(gear.charm==='chip'){
+    if(gear.charm==='steamclock'){
+      spot(ctx,0,0,3.5,3.5,'#faca76',ink);box(ctx,0,-2,1,3,ink);
+    }else if(gear.charm==='geodebrooch'){
+      polygon(ctx,[[0,-4],[3,0],[0,4],[-3,0]],'#b796ef');
+    }else if(gear.charm==='chip'){
       polygon(ctx,[[-3,-3],[3,-3],[3,3],[-3,3]],'#53798c');
       box(ctx,-1,-2,2,4,'#b3d4aa');
     }else if(gear.charm==='cell'){
@@ -143,9 +153,9 @@
       box(ctx,11,-1,5,2,'#d2e8d7');
       return;
     }
-    if(id==='drill'||id==='stardrill'||id==='excavator'||id==='coraldrill'){
+    if(id==='shaftdrill'||id==='drill'||id==='stardrill'||id==='excavator'||id==='coraldrill'){
       const heavy=id==='excavator',purple=id==='stardrill';
-      polygon(ctx,[[-6,-5],[8,-6],[13,-4],[13,5],[-6,5]],heavy?'#847659':purple?'#7e739f':id==='coraldrill'?'#a46f68':'#a08154');
+      polygon(ctx,[[-6,-5],[8,-6],[13,-4],[13,5],[-6,5]],id==='shaftdrill'?'#4aaaab':heavy?'#847659':purple?'#7e739f':id==='coraldrill'?'#a46f68':'#a08154');
       polygon(ctx,[[12,-5],[heavy?27:24,0],[12,5]],metal);
       box(ctx,0,-3,6,2,purple?'#cac2e2':'#d8bc83');
       box(ctx,13,-1,5,2,trim);
@@ -155,16 +165,16 @@
     polygon(ctx,[[-5,-1.5],[16,-2],[17,1],[-5,1.5]],id==='diamondpick'?'#617a81':'#886c52');
     polygon(ctx,[[-4,-1],[12,-1.5],[12,-.4],[-4,0]],'#e1b576',null);
     for(const x of [-3,0,3])box(ctx,x,-1.5,1,3,'#513d32');
-    if(id==='hammer'||id==='tunnelhammer'){
-      polygon(ctx,[[11,-7],[22,-7],[23,-5],[22,7],[11,7]],id==='tunnelhammer'?'#697d72':metal);
+    if(id==='faultmaul'||id==='hammer'||id==='tunnelhammer'){
+      polygon(ctx,[[11,-7],[22,-7],[23,-5],[22,7],[11,7]],id==='faultmaul'?'#c66b4b':id==='tunnelhammer'?'#697d72':metal);
       box(ctx,14,-5,7,2,trim);
     }else{
-      if(id==='wingpick'){
-        polygon(ctx,[[9,-13],[19,-9],[22,0],[19,9],[9,13],[15,4],[15,-4]],'#6ee6d0');
+      if(id==='crescent'||id==='wingpick'){
+        polygon(ctx,[[9,-13],[19,-9],[22,0],[19,9],[9,13],[15,4],[15,-4]],id==='crescent'?'#afabfa':'#6ee6d0');
         polygon(ctx,[[9,-13],[19,-9],[21,-2],[17,-7]],'#ecfff7');
         box(ctx,14,-3,7,6,'#efb265');return;
       }
-      const material=id==='firepick'?'#db775b':id==='diamondpick'?'#73ddd7':id==='ironpick'?'#c2d7df':id==='prospectpick'?'#daaa68':'#96a6ac';
+      const material=id==='flintpick'?'#efa060':id==='firepick'?'#db775b':id==='diamondpick'?'#73ddd7':id==='ironpick'?'#c2d7df':id==='prospectpick'?'#daaa68':'#96a6ac';
       ctx.beginPath();ctx.moveTo(10,-11);
       ctx.bezierCurveTo(20,-9,23,-1,19,10);
       ctx.quadraticCurveTo(16,-3,10,-11);paint(ctx,material);

@@ -27,7 +27,7 @@ box.window.__testEval("mode='mine';bag=ores.map((_,i)=>i===0?3:0);bagTab='cargo'
 assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,1,'the bag lists only carried minerals');
 box.window.__testEval("bagTab='collection';showBag()");
 assert.equal((el('sheetBody').innerHTML.match(/class="ore-icon"/g)||[]).length,30,'the catalog lists all minerals');
-assert.equal(box.window.__testEval("new Set(items.filter(item=>item.slot==='tool').map(itemIcon)).size"),13,'every mining tool has a distinguishable shop icon');
+assert.equal(box.window.__testEval("new Set(items.filter(item=>item.slot==='tool').map(itemIcon)).size"),17,'every mining tool has a distinguishable shop icon');
 const oreBefore=box.window.__testEval('JSON.stringify(grid[5][5])');for(let i=0;i<shapes.length;i++)box.window.__testEval('oreFormationDraw(5,5,{ore:'+i+',rich:'+(i%2===0)+',core:'+(i%5===0)+'})');assert.equal(box.window.__testEval('JSON.stringify(grid[5][5])'),oreBefore,'visual formation drawing cannot mutate collision tiles');
 box.window.__testEval("grid[5][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[4][5]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[5][6]={k:'ore',ore:4,hp:100,max:100,vein:'a'};grid[6][5]={k:'ore',ore:5,hp:100,max:100,vein:'a'}");assert.equal(box.window.__testEval('oreVeinMask(5,5,grid[5][5])'),3,'only matching mineral members connect visually');
 assert.deepEqual(box.window.__testEval('[100,75,50,25].map(hp=>oreFracture({hp,max:100}))'),[0,1,2,3]);box.window.__testEval('oreVeinDraw(5,5,grid[5][5]);grid[5][5].hp=25;oreFractureDraw(5,5,grid[5][5])');assert.equal(box.window.__testEval('grid[5][5].hp'),25,'vein and fracture overlays are visual only');

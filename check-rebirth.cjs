@@ -12,12 +12,12 @@ function verify(){
  read("save.coins=500000;save.total=12;save.xp=24");
  assert(read("!mineUnlocked(mines[1])"));
  assert(read("const legacy={...save};delete legacy.permits;delete legacy.xpCurve;validate(legacy).permits.includes('grove')"));
- assert(!g.buyItem('drill'));
+ assert(g.buyItem('drill'));assert(!g.buyItem('laser'));
  read("save.total=60;save.xp=xpAt(5)");
  assert(!read("mineUnlocked(mines[1])"));
  read("save.total=240;save.unlocked=6;save.mineDepth.meadow=6;save.veinSkills.meadow=6;save.seals.push('grove')");
  assert(read("mineUnlocked(mines[1])"));
- assert(!g.buyItem('wingpick'));
+ assert(!g.buyItem('stardrill'));
  read("save.total=250");
  assert(g.buyItem('wingpick'));
  assert(g.buyItem('windstep'));
@@ -51,6 +51,6 @@ function verify(){
  assert.equal(next.goldRecords.meadow,5);assert.equal(next.rebirths,1);assert.equal(next.nickname,'돌돌');assert.equal(next.coins,0);
  assert.equal(next.equipped.skin,'granite');assert(!next.owned.includes('wingpick'));
  assert.equal(next.total,0);assert.equal(next.settings.auto,false);
- assert(read("save=validate(JSON.parse(localStorage.getItem(KEY)));save.seals.includes('grove')&&power()===9&&saleMultiplier()===1.15"));
+ assert(read("save=validate(JSON.parse(localStorage.getItem(KEY)));save.seals.includes('grove')&&mineDisplayOrder.slice(0,6).every(mineUnlocked)&&power()===9&&saleMultiplier()===1.15"));
  console.log('PASS legacy access, unlock gates, equipment, stat count, altar, crosscut, targeting, quick sale and rebirth');
 }
