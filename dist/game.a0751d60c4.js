@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.35.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
+const $=id=>document.getElementById(id), cv=$('world'),T=42,KEY='deepmine_site_v4',VERSION='0.36.0',DASH_COOLDOWN=6,DASH_DAMAGE=2,RESCUE_CHARGE=55;let c=cv.getContext('2d'),townCache=null;
 const ores=[{name:'구리',value:14,hp:3,color:'#ce9066',min:1},{name:'철',value:32,hp:5,color:'#b1c8cb',min:1},{name:'은',value:85,hp:8,color:'#91d7d5',min:2},{name:'금',value:185,hp:12,color:'#eec46c',min:3},{name:'루비',value:430,hp:19,color:'#ee8496',min:5},{name:'다이아',value:890,hp:28,color:'#b7a0ed',min:7},{name:'에메랄드',value:1700,hp:40,color:'#78dab4',min:10},{name:'숲호박',value:55,hp:5,color:'#efb46e',min:1},{name:'이끼보석',value:135,hp:9,color:'#a7ca83',min:2},{name:'수정조각',value:115,hp:8,color:'#a5d9ed',min:1},{name:'자수정',value:330,hp:15,color:'#bc9be5',min:2},{name:'산호석',value:210,hp:11,color:'#f3a7a2',min:1},{name:'진주',value:620,hp:22,color:'#e9d8ef',min:2},{name:'눈꽃석',value:285,hp:13,color:'#badfea',min:1},{name:'얼음보석',value:840,hp:27,color:'#9db8ed',min:2},{name:'별조각',value:740,hp:25,color:'#f5d78c',min:1},{name:'달빛보석',value:2050,hp:46,color:'#b8a6ec',min:3},
  {name:'자철석',value:310,hp:15,color:'#91b9be',min:1},
  {name:'흑요석',value:560,hp:22,color:'#a28ece',min:1},
@@ -67,10 +67,10 @@ const items=[
 {id:'clover',slot:'charm',name:'네잎클로버 부적',cost:800,bonus:.08,icon:'clover',desc:'추가 광물 확률 +8%p'},
 {id:'merchant',slot:'charm',name:'상인의 저울',cost:1200,sale:.2,icon:'coin',desc:'광물 판매액 +20%'},
 {id:'basic',slot:'skin',name:'기본 작업복',cost:0,color:'#efc15b',body:'#eeaa68',icon:'skin',desc:'기본 스킨 / 추가 효과 없음'},
-{id:'bunny',slot:'skin',name:'정찰 작업복',cost:400,color:'#f2b9cb',body:'#ecc1d3',move:.12,icon:'skin',desc:'경량 장비 / 이동 속도 +12%'},
-{id:'mole',slot:'skin',name:'중장비 작업복',cost:700,color:'#bb9477',body:'#c2a18c',power:5,icon:'skin',desc:'강화 장비 / 채굴 피해 +5'},
-{id:'robot',slot:'skin',name:'기술자 작업복',cost:1000,color:'#73c8bb',body:'#99d9d0',haste:.2,icon:'skin',desc:'기술 장비 / 채굴 속도 +20%'},
-{id:'star',slot:'skin',name:'광맥 조사복',cost:1500,color:'#b49ce5',body:'#c7b7eb',bonus:.05,idle:.25,icon:'skin',desc:'탐사 장비 / 추가 광물 +5%p / 방치 수익 +25%'},
+{id:'bunny',slot:'skin',name:'정찰 작업복',price:3,color:'#f2b9cb',body:'#ecc1d3',move:.12,icon:'skin',desc:'경량 장비 / 이동 속도 +12%'},
+{id:'mole',slot:'skin',name:'중장비 작업복',price:4,color:'#bb9477',body:'#c2a18c',power:5,icon:'skin',desc:'강화 장비 / 채굴 피해 +5'},
+{id:'robot',slot:'skin',name:'기술자 작업복',price:5,color:'#73c8bb',body:'#99d9d0',haste:.2,icon:'skin',desc:'기술 장비 / 채굴 속도 +20%'},
+{id:'star',slot:'skin',name:'광맥 조사복',price:7,color:'#b49ce5',body:'#c7b7eb',bonus:.05,idle:.25,icon:'skin',desc:'탐사 장비 / 추가 광물 +5%p / 방치 수익 +25%'},
 {id:'prospectpick',slot:'tool',name:'탐광 곡괭이',cost:320,power:3,crit:.07,icon:'pick',desc:'채굴 피해 +3 / 치명타 +7%p / 인접 최대 2개'},
 {id:'tunnelhammer',slot:'tool',name:'갱도 파쇄망치',cost:8400,power:23,haste:-.25,rockDamage:.35,icon:'hammer',desc:'채굴 피해 +23 / 채굴 속도 25% 감소 / 암반 피해 +35% / 인접 최대 3개'},
 {id:'coraldrill',slot:'tool',name:'산호 정밀 드릴',cost:6200,power:13,haste:.72,bonus:.06,icon:'drill',desc:'채굴 피해 +13 / 채굴 속도 +72% / 추가 광물 +6%p / 전방 최대 3개'},
@@ -82,14 +82,14 @@ const items=[
 {id:'cavelight',slot:'head',name:'청록 탐사등',cost:1700,light:150,icon:'lamp',desc:'시야 +150'},
 {id:'chip',slot:'charm',name:'진동 보정기',cost:1950,haste:.10,rockDamage:.15,icon:'battery',desc:'채굴 속도 +10% / 암반 피해 +15%'},
 {id:'lens',slot:'head',name:'광맥 조준경',cost:2900,light:85,crit:.055,icon:'lamp',desc:'시야 +85 / 치명타 +5.5%p'},
-{id:'granite',slot:'skin',name:'암반 파쇄복',cost:1900,power:3,move:-.08,rockDamage:.25,icon:'skin',color:'#9ba8b4',desc:'채굴 피해 +3 / 암반 피해 +25% / 이동 속도 8% 감소'},
-{id:'spelunker',slot:'skin',name:'심층 길잡이복',cost:1750,move:.08,light:100,icon:'skin',color:'#80a99b',desc:'이동 속도 +8% / 시야 +100'},
-{id:'quartermaster',slot:'skin',name:'장거리 운반복',cost:2100,bag:20,time:60,icon:'skin',color:'#c3a484',desc:'가방 +20칸 / 탐험 시간 +60초'},
+{id:'granite',slot:'skin',name:'암반 파쇄복',price:6,power:3,move:-.08,rockDamage:.25,icon:'skin',color:'#9ba8b4',desc:'채굴 피해 +3 / 암반 피해 +25% / 이동 속도 8% 감소'},
+{id:'spelunker',slot:'skin',name:'심층 길잡이복',price:5,move:.08,light:100,icon:'skin',color:'#80a99b',desc:'이동 속도 +8% / 시야 +100'},
+{id:'quartermaster',slot:'skin',name:'장거리 운반복',price:6,bag:20,time:60,icon:'skin',color:'#c3a484',desc:'가방 +20칸 / 탐험 시간 +60초'},
 {id:'riftgrip',slot:'hands',name:'결정 장갑',icon:'glove',craft:4,cores:0,cost:320,charge:4,rockDamage:.15,desc:'굴착 충전량 +4%p / 암반 피해 +15%'},
 {id:'riftstep',slot:'feet',name:'결정 장화',icon:'boot',craft:6,cores:0,cost:620,dash:true,move:.16,dashReduction:1,desc:'이동 속도 +16% / 3칸 돌진 / 재사용 5초'},
 {id:'sungrip',base:'riftgrip',slot:'hands',name:'여명 결정 장갑',icon:'glove',craft:12,cores:3,cost:4600,charge:8,rockDamage:.35,desc:'굴착 충전량 +8%p / 암반 피해 +35%'},
 {id:'sunstep',base:'riftstep',slot:'feet',name:'여명 결정 장화',icon:'boot',craft:16,cores:5,cost:6500,dash:true,move:.24,dashReduction:2,desc:'이동 속도 +24% / 3칸 돌진 / 재사용 4초'},
-{id:'pulsegloves',slot:'hands',name:'축전 장갑',cost:1250,charge:6,icon:'glove',desc:'광석 한 칸당 채굴 스킬 충전량 12%에서 18%로 증가'},
+{id:'pulsegloves',slot:'hands',name:'축전 장갑',cost:1250,charge:6,icon:'glove',desc:'광석 한 칸당 채굴 스킬 충전량 +6%p'},
 {id:'springboots',slot:'feet',name:'반동 추진화',cost:4800,move:.18,dash:true,dashReduction:2,icon:'boot',desc:'이동 속도 +18% / 3칸 돌진 / 첫 벽 피해 2배 / 재사용 4초'},
 {id:'fieldpack',slot:'pack',name:'장거리 탐사낭',cost:5400,bag:60,time:90,icon:'bag',desc:'가방 +60칸 / 탐험 시간 +90초'},
 {id:'firepick',slot:'tool',name:'오팔 곡괭이',cost:28000,power:26,haste:.25,feverPower:12,icon:'pick',desc:'채굴 피해 +26 / 속도 +25% / 피버 중 피해 +12 / 주 대상 포함 최대 2칸'},
@@ -115,7 +115,9 @@ mineDisplayOrder.forEach((m,n)=>{
  m.oldVeins=n===0?0:n===1?4:n<5?6:n<11?8:n<15?10:12;
 
  m.defense=[0,15,22,29,36,42,49,56,63,70,77,84,92,100,108,116,124,132,140][n];
- m.sealHP=n?90+27*n+3*n*n:0;
+ if(n)m.defense+=Math.round(4+2*n+n*n/2);
+ m.oldHP=n?90+27*n+3*n*n:0;
+ m.sealHP=Math.round(m.oldHP*(1.5+n/6));
 });
 items.push(
  {id:'wingpick',slot:'tool',name:'쌍날 곡괭이',cost:900,power:10,icon:'pick',desc:'피해 +10 / 타격 방향 기준 중앙과 좌우 한 칸씩 동시 채굴'},
@@ -253,32 +255,46 @@ function masteryHTML(){
  const tool=equipItem('tool'),level=toolMasteryLevel(),count=save.toolMastery[tool.id]||0,next=masteryThresholds[level];
  return `<section class="card mastery-card"><h3>${tool.name} 숙련 ${level}단계</h3><p>이 도구로 광석을 캐면 숙련이 오릅니다. 단계마다 채굴 피해 +1</p>${next?`<progress max="${next}" value="${count}" aria-label="도구 숙련 진행률"></progress><small>다음 단계까지 ${next-count}곳 채굴</small>`:'<small>최고 숙련 달성</small>'}</section>`;
 }
-// Earned points are derived from completed rebirths, so loading an old save
-// grants its full balance once without a separate migration or claim flag.
-const rpPerRebirth=3,rpCosts=[1,2,3];
+// Older saves already earned three points for each completed rebirth.
+// Only the additional points from known pre-rebirth levels need storing.
+const rpReward=lv=>3+Math.max(0,lv-10);
 const rpGoods=[
  {id:'power',name:'대지의 힘',icon:'faultmaul',step:2,label:'채굴 피해',unit:''},
  {id:'haste',name:'바람의 리듬',icon:'swiftstep',step:.05,label:'채굴 속도',unit:'%'},
  {id:'bag',name:'공간 확장',icon:'vaultpack',step:8,label:'가방',unit:'칸'},
- {id:'charge',name:'전류 증폭',icon:'coilgrip',step:2,label:'광석당 스킬 충전',unit:'%p'},
+ {id:'charge',name:'전류 증폭',icon:'coilgrip',step:2,label:'광석당 충전과 저장 한도',unit:'%p'},
  {id:'time',name:'영구 동력',icon:'steamclock',step:45,label:'탐험 시간',unit:'초'}
 ];
+const rpArtifacts=[
+ {id:'sparkCore',name:'여명의 심장',icon:'emberlamp',price:5,desc:'새 탐험을 시작할 때 스킨 스킬이 100% 충전됩니다.'},
+ {id:'pulseRune',name:'공명 각인',icon:'geodebrooch',price:8,desc:'모든 스킨의 채굴 스킬 피해가 50% 증가합니다.'},
+ {id:'breath',name:'광맥의 숨결',icon:'coilgrip',price:6,desc:'정밀 강타에 성공할 때마다 배터리가 3% 회복됩니다.'}
+];
+const rpSkins=items.filter(i=>i.slot==='skin'&&i.id!=='basic');
+const rpSingles=[...rpSkins,...rpArtifacts];
 function rpBalance(state=save){
- return state.rebirths*rpPerRebirth-rpGoods.reduce((spent,g)=>{
-  const rank=state.rpRanks?.[g.id]||0;
-  return spent+rpCosts.slice(0,rank).reduce((a,b)=>a+b,0);
+ const ranks=state.rpRanks||{};
+ const spent=rpGoods.reduce((sum,g)=>{
+  const n=ranks[g.id]||0;
+  return sum+n*(n+1)/2;
  },0);
+ return state.rebirths*3+(state.rpExtra||0)-spent-(state.rpPaid||[]).reduce((sum,id)=>sum+rpSingles.find(g=>g.id===id).price,0);
 }
-function loadRanks(s,rebirths){
- const rpRanks={};
+function loadRP(s,rebirths){
+ const rpRanks={},rpExtra=s.rpExtra??0,rpPaid=s.rpPaid??[];
+ if(!Number.isSafeInteger(rpExtra)||rpExtra<0||(!rebirths&&rpExtra)||!Array.isArray(rpPaid)||
+    new Set(rpPaid).size!==rpPaid.length||rpPaid.some(id=>!rpSingles.some(g=>g.id===id)))throw Error('invalid RP');
  for(const g of rpGoods){
   const rank=s.rpRanks?.[g.id]??0;
-  if(!Number.isInteger(rank)||rank<0||rank>rpCosts.length)throw Error('invalid perk');
+  if(!Number.isSafeInteger(rank)||rank<0)throw Error('invalid perk');
   if(rank)rpRanks[g.id]=rank;
  }
- if(rpBalance({rebirths,rpRanks})<0)throw Error('invalid RP');
- return rpRanks;
+ const data={rebirths,rpRanks,rpExtra,rpPaid:[...rpPaid]};
+ const left=rpBalance(data);
+ if(!Number.isSafeInteger(left)||left<0)throw Error('invalid RP');
+ return data;
 }
+const hasArtifact=id=>save.rpPaid.includes(id);
 function rpBonus(key){
  const rank=save.rpRanks?.[key];
  return rank?rank*rpGoods.find(g=>g.id===key).step:0;
@@ -286,42 +302,68 @@ function rpBonus(key){
 function rpLink(){
  return `<button class="rp-link" data-act="rpStore">환생 포인트 상점 <b>${rpBalance()} RP ›</b></button>`;
 }
-let rpOffer=null;
-function showRP(id=''){
+let rpOffer=null,rpTab='perks';
+const rpTabs={perks:'영구 강화',skins:'스킨',artifacts:'환생 유물'};
+const rpStock=()=>rpTab==='skins'?rpSkins:rpTab==='artifacts'?rpArtifacts:rpGoods;
+function rpPrice(g){
+ if(g.step)return (save.rpRanks[g.id]||0)+1;
+ return (g.slot==='skin'?save.owned.includes(g.id):hasArtifact(g.id))?0:g.price;
+}
+function showRP(id='',tab=rpTab){
+ if(!Object.hasOwn(rpTabs,tab))return;
+ if(tab!==rpTab)$('sheet').scrollTop=0;
+ rpTab=tab;
  const available=rpBalance(),town=mode==='town';
  rpOffer=null;
- const cards=rpGoods.map(g=>{
-  const rank=save.rpRanks[g.id]||0,cost=rpCosts[rank],max=!cost;
+ const cards=rpStock().map(g=>{
+  const rank=save.rpRanks[g.id]||0,cost=rpPrice(g),skin=g.slot==='skin';
   const value=n=>'+'+Math.round(n*g.step*(g.unit==='%'?100:1))+g.unit;
-  const enabled=town&&!max&&cost<=available;
+  const enabled=town&&cost>0&&cost<=available;
   const confirm=id===g.id&&enabled;
-  if(confirm)rpOffer={id,rank};
-  return `<article class="item-row rp-good">${itemIcon(items.find(i=>i.id===g.icon))}
-   <div><h3>${g.name} <small>${rank}/3</small></h3>
-   <p>${g.label}<br>${value(rank)}${max?'':' → '+value(rank+1)}</p>
+  if(confirm)rpOffer={id,cost};
+  const detail=g.step?g.label+'<br>'+value(rank)+' → '+value(rank+1):
+   skin?g.desc.replace(' : ',' / '):g.desc;
+  const status=skin?(save.equipped.skin===g.id?'장착 중':'보유 중'):'적용 중';
+  return `<article class="item-row rp-good">${itemIcon(skin?g:items.find(i=>i.id===g.icon))}
+   <div><h3>${g.name} ${g.step?'<small>'+rank+'단계</small>':''}</h3>
+   <p>${detail}</p>
    ${confirm?`<small>구매 후 ${available-cost} RP</small>`:''}</div>
-   <div class="rp-action"><button class="secondary" ${enabled?'':'disabled'} data-${confirm?'rp-buy':'rp-select'}="${g.id}">${max?'완료':cost+' RP'}
-   <small>${max?'최고 단계':!town?'마을 전용':!enabled?'잔액 부족':confirm?'구매 확정':'선택'}</small></button>
+   <div class="rp-action">${!cost&&skin&&town&&save.equipped.skin!==g.id?
+    `<button class="secondary" data-equip="${g.id}">장착<small>보유 중</small></button>`:
+    `<button class="secondary" ${enabled?'':'disabled'} data-${confirm?'rp-buy':'rp-select'}="${g.id}">${cost?cost+' RP':status}
+    <small>${!cost?'':!town?'마을 전용':!enabled?'잔액 부족':confirm?'구매 확정':'선택'}</small></button>`}
    ${confirm?'<button class="secondary" data-act="rpStore">취소</button>':''}</div></article>`;
  }).join('');
  openSheet('rpStore','환생 포인트 상점',`
   <section class="rp-head"><span>환생 ${save.rebirths}회</span><strong>보유 ${available} RP</strong>
-  <p>환생할 때마다 ${rpPerRebirth} RP를 받습니다. 구매한 능력과 남은 포인트는 환생해도 유지됩니다.</p></section>
-  <p class="note">${town?'선택 후 구매를 확정하면 즉시 적용됩니다. 구매 후에는 취소할 수 없습니다.':'마을로 돌아가면 구매할 수 있습니다.'}</p>
+  <p>환생 직전 10레벨 기준 3 RP, 이후 레벨마다 1 RP 추가<br>${level()>=10?'현재 '+level()+'레벨 기준 '+rpReward(level())+' RP 지급':'10레벨부터 환생 조건을 확인하세요.'}</p></section>
+  <div class="tabs rp-tabs">${Object.entries(rpTabs).map(([k,v])=>`<button data-rp-tab="${k}" class="${rpTab===k?'selected':''}">${v}</button>`).join('')}</div>
+  <p class="note">${rpTab==='perks'?'단계 제한 없이 강화할 수 있습니다. 다음 단계 숫자만큼 RP가 필요합니다.':rpTab==='skins'?'스킨은 RP로만 구매하며 구매 즉시 장착합니다.':'한 번 구매하면 장착 없이 영구 적용됩니다.'} ${town?'확정 후에는 취소할 수 없습니다.':'마을에서 구매할 수 있습니다.'}</p>
   ${cards}<button class="primary secondary" data-act="rebirth">환생 제단 보기</button>`);
 }
 function buyRP(id){
  if(restarting||mode!=='town'||openPanel!=='rpStore'||rpOffer?.id!==id)return;
- const good=rpGoods.find(g=>g.id===id),prior=save.rpRanks,rank=prior[id]||0,cost=rpCosts[rank];
- if(!good||rank!==rpOffer.rank||!cost||rpBalance()<cost)return;
+ const good=rpStock().find(g=>g.id===id);
+ if(!good)return;
+ const cost=rpPrice(good);
+ if(!cost||cost!==rpOffer.cost||rpBalance()<cost)return;
  rpOffer=null;
- save.rpRanks={...prior,[id]:rank+1};
+ const prior=save;
+ save={...save};
+ if(good.step)save.rpRanks={...save.rpRanks,[id]:cost};
+ else{
+  save.rpPaid=[...save.rpPaid,id];
+  if(good.slot==='skin'){
+   save.owned=[...save.owned,id];
+   save.equipped={...save.equipped,skin:id};
+  }
+ }
  persist();
  if(saveFailed||restarting){
-  save.rpRanks=prior;
+  save=prior;
   showRP();toast('저장하지 못해 구매를 취소했습니다. 포인트는 유지됩니다.');return;
  }
- updateUI();showRP();tone('upgrade');toast(good.name+' '+(rank+1)+'단계 적용 / 남은 '+rpBalance()+' RP');
+ updateUI();showRP();tone('upgrade');toast(good.name+(good.step?' '+cost+'단계':'')+' 적용 / 남은 '+rpBalance()+' RP');
 }
 function bonus(key,replacement){
  const removed=replacement&&save.equipped[replacement.slot];
@@ -349,6 +391,7 @@ for(const i of items.filter(i=>i.slot==='skin')){
  i.desc=(i.id==='basic'?'기본 작업복':i.desc)+' / '+name+' : '+desc;
 }
 const skillInfo=()=>skinSkills[save.equipped.skin]||skinSkills.basic;
+const chargeCapacity=()=>100+rpBonus('charge');
 const skillGain=()=>12+rpBonus('charge')+(equipItem('hands')?.charge||0);
 let combo=0,comboLeft=0,feverLeft=0,hitStop=0,impactRings=[],lootFlights=[],lastHit={dx:0,dy:0,push:0,at:-10};
 const comboBoost=()=>feverLeft>0?1.35:1+Math.min(.2,Math.floor(combo/5)*.02);
@@ -503,7 +546,8 @@ function equipmentOverview(){
 function showStats(){const points=freePoints();openSheet('stats','광부 성장',`<div class="legacy-row"><strong>남은 스탯 ${points}P</strong><button class="secondary" data-act="rebirth">환생 ${save.rebirths}회 ›</button></div>${rpLink()}<div class="seal-growth">채굴 피해 ${power()} / 봉인석 보너스 +${save.seals.length}<small>${sealPreview()}</small></div><div class="growth-hero"><canvas id="wardrobePreview" width="144" height="144" aria-label="현재 스킨과 장착 장구류 미리보기"></canvas><div><span class="tag">Lv.${level()} / ${currentRank().name}</span><h2>${equipItem('skin').name}</h2><p>${equipItem('skin').desc}</p></div></div><div class="tabs"><button data-growth="stats" class="${growthTab==='stats'?'selected':''}">스탯 배분</button><button data-growth="equipment" class="${growthTab==='equipment'?'selected':''}">장착 장비</button><button data-growth="forge" class="${growthTab==='forge'?'selected':''}">공방</button></div>${growthTab==='forge'?forgeHTML():''}${growthTab==='stats'?`<p class="intro">현재 채굴 속도는 ${speedText()}입니다. 집중 1점마다 타격 횟수가 2%씩 늘어납니다. 속도와 경험치 보너스는 30점까지 적용됩니다.</p>${statDefs.map(d=>`<div class="stat-row"><div class="stat-copy"><h3>${d.name} ${save.stats[d.key]}</h3><p>${d.desc}</p></div><div class="stat-buttons"><button class="secondary" data-stat="${d.key}" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+1</button><button class="secondary" data-stat="${d.key}" data-amount="10" ${mode!=='town'||!spendable(d.key)?'disabled':''}>+${Math.min(10,spendable(d.key))||10}</button></div></div>`).join('')}<button class="primary secondary" data-act="resetStats" ${mode!=='town'?'disabled':''}>무료 재분배</button><p class="note">처음 3포인트, 레벨마다 3포인트. 광물별 누적 10개, 30개, 100개 수집마다 1포인트를 받습니다.</p>`:growthTab==='equipment'?equipmentOverview():''}${growthTab==='stats'?rankHTML():''}${growthTab==='forge'?'':effectiveHTML()+masteryHTML()+advancementHTML()}`)}
 const shopEquipmentSlots=['hands','feet','pack','head','charm'];
 function showEquipmentShop(){
- shopTab=equipmentSlot==='tool'?'tool':equipmentSlot==='skin'?'skin':'equipment';
+ if(equipmentSlot==='skin')return showRP('','skins');
+ shopTab=equipmentSlot==='tool'?'tool':'equipment';
  shopSlot=shopTab==='equipment'?equipmentSlot:'all';
  showShop();
 }
@@ -512,8 +556,8 @@ function shopFilters(){
  const choices=[['all','전체'],...shopEquipmentSlots.map(slot=>[slot,slots[slot]])];
  return `<div class="shop-filters">${choices.map(([slot,name])=>`<button class="secondary" data-shop-slot="${slot}" aria-pressed="${shopSlot===slot}">${name}</button>`).join('')}</div>`;
 }
-function showShop(){openSheet('shop','도윤의 아이템 상점',`${rpLink()}<p class="intro">게임에서 모은 골드로 구매합니다. 보유 ${num(save.coins)}G<br>별빛 터보 드릴, 전방 굴착기, 집속 레이저, 오팔 곡괭이만 구매 조건이 있습니다.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['skin','스킨'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft).filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
-function buyItem(id,fromReport=false){const i=items.find(i=>i.id===id);if(!i||i.craft||itemGap(i)||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();if(!fromReport)showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
+function showShop(){openSheet('shop','도윤의 아이템 상점',`${rpLink()}<p class="intro">스킨은 위 환생 포인트 상점에서 구매하세요. 보유 ${num(save.coins)}G<br>별빛 터보 드릴, 전방 굴착기, 집속 레이저, 오팔 곡괭이만 구매 조건이 있습니다.<br>구매한 장비는 즉시 장착됩니다. 보유 장비는 성장에서 교체할 수 있습니다.</p><div class="tabs">${[['tool','도구'],['equipment','장비'],['supply','소모품']].map(([k,n])=>`<button data-shop="${k}" class="${shopTab===k?'selected':''}">${n}</button>`).join('')}</div>${shopFilters()}${items.filter(i=>!i.craft&&i.slot!=='skin').filter(i=>shopTab==='equipment'?shopEquipmentSlots.includes(i.slot)&&(shopSlot==='all'||shopSlot===i.slot):i.slot===shopTab).sort((a,b)=>a.cost-b.cost).map(i=>{const owned=save.owned.includes(i.id),full=i.slot==='supply'&&save.supplies[i.id]>=999;return `<article class="item-row">${itemIcon(i)}<div><h3>${i.name}</h3><p>${i.desc}</p>${itemComparison(i)}${itemGap(i)?`<p class="gear-lock">구매 조건 ${itemGap(i)}</p>`:''}<small>${i.slot==='supply'?`보유 ${save.supplies[i.id]}개`:slots[i.slot]}</small></div><button class="secondary" data-buy="${i.id}" ${owned||full||itemGap(i)||mode!=='town'||save.coins<i.cost?'disabled':''}>${owned?'보유 중':num(i.cost)+' G'}<small>${owned?'구매 완료':full?'보유 한도':itemGap(i)?'잠김':'구매'}</small></button></article>`}).join('')}<button class="primary secondary" data-act="gear">보유 장비 장착하기</button><button class="primary secondary" data-act="supplies">내 소모품 보기</button>${mode!=='town'?'<p class="note">구매는 마을에서 가능합니다.</p>':''}`)}
+function buyItem(id,fromReport=false){const i=items.find(i=>i.id===id);if(!i||i.slot==='skin'||i.craft||itemGap(i)||i.slot==='relic'||mode!=='town'||save.coins<i.cost||save.owned.includes(id)||(i.slot==='supply'&&save.supplies[id]>=999))return false;save.coins-=i.cost;if(i.slot==='supply')save.supplies[id]++;else {save.owned.push(id);save.equipped[i.slot]=id}persist();if(!fromReport)showShop();updateUI();toast(i.name+(i.slot==='supply'?' 구매 완료':' 구매 및 장착 완료'));return true}
 function equip(id){const i=items.find(i=>i.id===id);if(!i||i.slot==='supply'||mode!=='town'||!save.owned.includes(id))return false;save.equipped[i.slot]=id;equipmentSlot=i.slot;persist();showGear();updateUI();return true}
 function showSupplies(){openSheet('supplies','탐험 소모품',`<p class="intro">탐험 중에 사용할 수 있습니다. 메뉴를 여는 동안 탐험 시간은 멈춥니다.</p>${items.filter(i=>i.slot==='supply').map(i=>`<div class="item-row">${itemIcon(i)}<div><h3>${i.name} ${save.supplies[i.id]}개</h3><p>${i.desc}</p></div><button class="secondary" data-use="${i.id}" ${mode!=='mine'||!save.supplies[i.id]?'disabled':''}>사용</button></div>`).join('')}<button class="primary secondary" data-act="shop">상점으로</button>`)}
 function useSupply(id){if(mode!=='mine'||!save.supplies[id])return false;if(id==='juice'&&energy>=100){toast('배터리가 가득 차 있습니다.');return false}if(id==='snack'&&snackUntil>elapsed){toast('집중 쿠키 효과가 아직 남아 있습니다.');return false}if(id==='bomb'&&bag.reduce((a,b)=>a+b,0)>=bagMax()){toast('먼저 가방을 비워 주세요.');return false}if(!['juice','bomb','snack'].includes(id))return false;save.supplies[id]--;closeSheet();if(id==='juice')recoverBattery(35);if(id==='snack')snackUntil=elapsed+60;if(id==='bomb'){blast=true;const x=Math.floor(p.x/T),y=Math.floor(p.y/T);for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){attackClock=0;dig(xx,yy)}blast=false;skillRing=clock}persist();updateUI();toast(items.find(i=>i.id===id).name+' 사용 완료');return true}
@@ -548,7 +592,7 @@ function migrateXP(s){
  const span=xpAt(lv+1)-xpAt(lv);
  return xpAt(lv)+Math.min(span-1,Math.floor((s.xp-old(lv))*span/(old(lv+1)-old(lv))));
 }
-const fresh=()=>({...inventoryDefaults(),xpCurve:3,sealVersion:1,seals:[],sealHP:{},goldRecords:{},rebirths:0,rpRanks:{},permits:[],nickname:"",checkpoints:{},version:4,coins:0,best:1,unlocked:1,total:0,trips:0,earned:0,xp:0,bestCombo:0,largestClearedVein:0,stats:{strength:0,dexterity:0,endurance:0,luck:0},mineDepth:{meadow:1},mineClears:{},surveyCounts:{},lastMine:'meadow',up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},collection:{},claims:[],records:[],settings:{autoReturn:false,sound:true,vibrate:false,auto:true,sensitivity:1,shake:true,effects:true,eco:false},intro:false});
+const fresh=()=>({...inventoryDefaults(),xpCurve:3,sealVersion:2,seals:[],sealHP:{},goldRecords:{},rebirths:0,rpRanks:{},rpExtra:0,rpPaid:[],permits:[],nickname:"",checkpoints:{},version:4,coins:0,best:1,unlocked:1,total:0,trips:0,earned:0,xp:0,bestCombo:0,largestClearedVein:0,stats:{strength:0,dexterity:0,endurance:0,luck:0},mineDepth:{meadow:1},mineClears:{},surveyCounts:{},lastMine:'meadow',up:{power:1,speed:1,bag:1,battery:1,light:1,refine:1},collection:{},claims:[],records:[],settings:{autoReturn:false,sound:true,vibrate:false,auto:true,sensitivity:1,shake:true,effects:true,eco:false},intro:false});
 let save=fresh(),saveFailed=false,storageIssue=null,backupFailed=false;function packTerrain(run){
  if(!Array.isArray(run?.grid))return run;
  const index=new Map(),tiles=[];
@@ -583,19 +627,23 @@ function validate(s){if(!s||s.version!==4||!s.up||!Number.isFinite(s.coins)||s.c
  }
  const collection=s.collection;if(collection!==undefined&&(!collection||typeof collection!=='object'||Array.isArray(collection)||Object.values(collection).some(n=>!Number.isSafeInteger(n)||n<0)))throw Error('invalid');const d=fresh();for(const k of ['best','unlocked','total','trips','earned','xp'])if(!Number.isFinite(s[k])||s[k]<0)throw Error('invalid');for(const g of gear)if(!Number.isInteger(s.up[g.key])||s.up[g.key]<1||s.up[g.key]>g.max)throw Error('invalid');const xp=migrateXP(s);
  if(!Number.isSafeInteger(xp)||xp<0)throw Error('invalid xp');
- const rebirths=Number.isInteger(s.rebirths)&&s.rebirths>=0&&s.rebirths<=10?s.rebirths:0;
+ const rebirths=Number.isSafeInteger(s.rebirths)&&s.rebirths>=0?s.rebirths:0;
  const savedLevel=levelAt(xp);
  const stats={...d.stats,...s.stats};if(s.revision!==6)stats.dexterity=0;for(const k of Object.keys(d.stats))if(!Number.isInteger(stats[k])||stats[k]<0||stats[k]>10000)throw Error('invalid');if(Object.values(stats).reduce((a,b)=>a+b,0)>3*savedLevel+Object.values(s.collection||{}).reduce((a,n)=>a+[10,30,100].filter(t=>n>=t).length,0)+surveyPoints(s.claims))throw Error('invalid');const depths={meadow:Math.max(1,Math.floor(s.unlocked)),...s.mineDepth};for(const a of mines)depths[a.id]=Number.isInteger(depths[a.id])&&depths[a.id]>=1?Math.min(10000,depths[a.id]):1;// Any focus points above the useful cap become free points on upgrade.
  if(s.xpCurve!==2&&s.xpCurve!==3)stats.dexterity=Math.min(30,stats.dexterity);
  return normalizeInventory({...d,...s,xpCurve:3,xp,
  goldRecords:Object.fromEntries(mines.map(m=>[m.id,Number.isSafeInteger(s.goldRecords?.[m.id])?Math.max(0,Math.min(1500,s.goldRecords[m.id])):0])),
- rebirths,rpRanks:loadRanks(s,rebirths),
- sealVersion:1,
+ ...loadRP(s,rebirths),
+ sealVersion:2,
  seals:mineDisplayOrder.slice(1).filter(m=>Array.isArray(s.seals)&&s.seals.includes(m.id)).map(m=>m.id),
- sealHP:Object.fromEntries(mineDisplayOrder.slice(1).filter(m=>Number.isSafeInteger(s.sealHP?.[m.id])&&s.sealHP[m.id]>0&&s.sealHP[m.id]<m.sealHP).map(m=>[m.id,s.sealHP[m.id]])),
+ sealHP:Object.fromEntries(mineDisplayOrder.slice(1).flatMap(m=>{
+  const hp=s.sealHP?.[m.id],max=s.sealVersion===2?m.sealHP:m.oldHP;
+  if(!Number.isSafeInteger(hp)||hp<=0||hp>=max)return [];
+  return [[m.id,Math.max(1,Math.round(hp*m.sealHP/max))]];
+ })),
  permits:mineDisplayOrder.filter((m,i)=>{
   if(Array.isArray(s.permits)&&s.permits.includes(m.id))return true;
-  if(s.xpCurve===3&&s.sealVersion===1)return false;
+  if(s.xpCurve===3&&s.sealVersion>=1)return false;
   if(!Array.isArray(s.permits))return savedLevel>=m.level&&s.total>=m.oldTotal;
   const prior=m.previous==='meadow'?Math.max(s.unlocked,depths.meadow):depths[m.previous];
   if(s.xpCurve===3)return savedLevel>=m.level&&s.total>=thresholds[i]&&(!m.previous||prior>=m.oldDepth&&(s.veinSkills?.[m.previous]||0)>=m.oldVeins);
@@ -653,7 +701,9 @@ function interval(replacement,includeTemporary=true){
  const comboSpeed=includeTemporary?comboBoost():1;
  const focus=1+Math.min(30,save.stats.dexterity)*.02;
  const base=.68-(save.up.speed-1)*.03;
- return Math.max(.09,base/Math.max(.2,(1+bonus('haste',replacement)+snack)*comboSpeed*focus));
+ // Keep ordinary gear timing intact while each RP rank reduces the interval.
+ const haste=rpBonus('haste'),speed=1+bonus('haste',replacement)+snack;
+ return Math.max(.09*(speed-haste)/speed,base/(speed*comboSpeed*focus));
 }
 const critChance=replacement=>Math.min(.35,.05+save.stats.luck*.005+bonus('crit',replacement)+rankBonus('crit'));
 const bonusChance=replacement=>Math.min(.3,save.stats.luck*.005+bonus('bonus',replacement))+(mode==='mine'?localRank(area)*.02:0);
@@ -1065,7 +1115,7 @@ function finishGold(tx,ty,target){
  save.coins+=gold;save.earned+=gold;runReport.glintGold+=gold;
  const q=center(tx,ty),milestone=relayCount%3===0;
  if(milestone){
-  skillCharge=100;
+  skillCharge=Math.max(100,skillCharge);
   if(previous<3)earnMaterial(1,0);
   toast(previous<3?'금맥 메달 획득! 광맥 조각 +1 / 스킬 충전 완료':relayCount+'연속! 스킬 충전 완료');
  }
@@ -1353,7 +1403,7 @@ function breakVeinPart(tx,ty,t){
  const {x,y}=center(tx,ty),color=ores[t.ore].color;
  if(area==='storm'&&vein.ore===28&&vein.total>=4){
   countSurveyEvent('stormVein');
-  skillCharge=100;dashReadyAt=elapsed;
+  skillCharge=Math.max(100,skillCharge);dashReadyAt=elapsed;
   floatingText(x,y-46,'#b3efff',equipItem('feet')?.dash?'굴착 완충 / 돌진 준비':'채굴 스킬 완충',true);
  }
  if(area==='opal'&&vein.ore===29&&vein.total>=5)startFever(x,y-46);
@@ -1624,7 +1674,7 @@ seedChamber(f,protectedPath);generateVeins();markTreasure();
   }
  }
  p={...center(17,3),face:1,angle:Math.PI/2};cam={x:p.x,y:p.y};route=[];goal=null;resetRigMotion();reveal()}
-function start(f=depthFor(selectedMine),id=selectedMine,replaceCheckpoint=false){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast(chosen?`${chosen.name} 입장까지 ${mineUnlockGap(chosen)} 필요`:'광산을 다시 선택해 주세요.');return false}quickMine=null;area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=0;snackUntil=0;dashReadyAt=0;lanternUntil=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);if(replaceCheckpoint)delete save.checkpoints[area];record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(!save.total?'광석을 누르세요. 이동할 때는 화면을 끌어 주세요.':`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
+function start(f=depthFor(selectedMine),id=selectedMine,replaceCheckpoint=false){if(mode==='mine'){toast('다른 광산은 마을로 귀환한 뒤 출발할 수 있습니다.');return false}const chosen=mines.find(a=>a.id===id);if(!chosen||!mineUnlocked(chosen)){toast(chosen?`${chosen.name} 입장까지 ${mineUnlockGap(chosen)} 필요`:'광산을 다시 선택해 주세요.');return false}quickMine=null;area=chosen.id;selectedMine=area;plannedDepth=null;save.lastMine=area;closeSheet();floor=clamp(Math.floor(Number(f)||1),1,depthFor(area));mode='mine';combo=0;comboLeft=0;feverLeft=0;energy=100;bag=ores.map(()=>0);skillCharge=hasArtifact('sparkCore')?100:0;snackUntil=0;dashReadyAt=0;lanternUntil=0;runMilestone=level();runMined=0;runReport=freshRunReport();floorOreMined=0;elapsed=0;warning=0;generate(floor);if(replaceCheckpoint)delete save.checkpoints[area];record(`${areaInfo().name} ${floor}층 탐험 시작`);persist();toast(!save.total?'광석을 누르세요. 이동할 때는 화면을 끌어 주세요.':`${areaInfo().name}에 도착했습니다. ${areaInfo().special}`);updateUI();return true}
 function floorGoal(mine=area,f=floor){
  const gate=mines.find(m=>m.id===mine)?.gate||0;
  if(!arguments.length&&legacyGoal)return Math.min(10,4+Math.floor((f-1)/2)+gate);
@@ -1931,6 +1981,7 @@ function strongStrike(){
  weakSpot=null;
  if(precise){
   runReport.perfect++;
+  if(hasArtifact('breath')&&recoverBattery(3)>0)floatingText(p.x,p.y-54,'#9affe1','배터리 회복');
   if(regionStyle[area]==='spark'&&tile(tx,ty)?.veinTotal>=3&&skillCharge<100){
    const extra=Math.min(15,100-skillCharge);
    skillCharge+=extra;
@@ -1943,7 +1994,7 @@ function strongStrike(){
    if(charged)crystalBurst(tx,ty,'#ffda78');
   }
   if(charged){
-   skillCharge=100;
+   skillCharge=Math.max(100,skillCharge);
    startFever(p.x,p.y-35);
    toast('정밀 강타 3회 성공! 피버 발동 / 스킬 충전 완료');
   }
@@ -2002,14 +2053,14 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1,strongHit=false){
  const armorBonus=rock?rockMultiplier():1;
  const feverPower=feverLeft>0?toolFeverBonus():0;
  const advantage=mineral&&target.graded?gearAdvantage(equipItem("tool"),area):1;
- const skillFactor=skillMining?(rock&&save.equipped.skin==='granite'?6:skillInfo()[2]):1;
+ const skillFactor=skillMining?(rock&&save.equipped.skin==='granite'?6:skillInfo()[2])*(hasArtifact('pulseRune')?1.5:1):1;
  const damage=Math.round((power()+feverPower)*advantage*impactMultiplier*skillFactor*(strongHit?(strongHit===5?5:3):critical?1.8:1)*(blast?4:1)*armorBonus);
  if(target.geode&&target.limit===undefined)target.limit=elapsed+12;
  const swift=mineral&&target.graded&&target.hp===target.max&&damage>=target.hp&&
   !secondary&&!skillMining&&!strongHit&&!blast&&impactMultiplier===1&&swiftBreak(equipItem('tool'),area);
  target.hp-=damage;
  if(swift){
-  attackClock=Math.max(.09,attackClock*.55);
+  attackClock=Math.max(Math.min(.09,attackClock),attackClock*.55);
   miningPose.cycle=attackClock;
   if(save.settings.effects){
    impactRings.push({...point,at:clock,color:'#a6f5fb',burst:true});
@@ -2019,7 +2070,7 @@ function digOne(tx,ty,secondary=false,impactMultiplier=1,strongHit=false){
  }
  const broken=target.hp<=0,dashHit=impactMultiplier>1;
  if(dashHit&&crystalSet()){
-  const increase=Math.min(100-skillCharge,crystalSet()===2?35:20);
+  const increase=Math.min(Math.max(0,100-skillCharge),crystalSet()===2?35:20);
   skillCharge+=increase;
   if(increase)floatingText(p.x,p.y-38,'#affbea','굴착 +'+increase+'%',true);
  }
@@ -2097,7 +2148,7 @@ function awardOre(tx,ty,target,space){
  if((target.core||target.rich)&&target.vein!==treasureId&&(!findEffect||elapsed-findEffect.at>1.4)){
   announceFind(tx,ty,target.core?'광맥 원석 확보':'고품질 '+ore.name,'#aaf7ed');
  }
- if(!skillMining)skillCharge=Math.min(100,skillCharge+skillGain());
+ if(!skillMining)skillCharge=Math.min(chargeCapacity(),skillCharge+skillGain());
  const poweredUp=trainTool();
  const feverStarted=registerBreak(tx,ty,target,amount);
  const point=center(tx,ty);
@@ -2607,7 +2658,7 @@ function useSkill(){
  }
  const old=attackClock;
  let firstImpact=null,hits=0;
- skillMining=true;skillRing=clock;skillCharge=0;
+ skillMining=true;skillRing=clock;skillCharge-=100;
  try{
   for(const {x,y} of targets){
    if(tile(x,y)?.k==='ore'&&bagFull())continue;
@@ -2625,7 +2676,7 @@ function useSkill(){
  updateUI();persist();return true;
 }
 
-function showTown(){if(mode==='mine'){openSheet('town','마을로 귀환',`<p class="intro">지금 귀환하면 가방 속 광물을 모두 판매합니다. 아직 가지 않은 통로와 광맥은 이번 광산에 남습니다.</p><div class="stats"><div><b>${num(worth())}</b><small>예상 판매액 G</small></div><div><b>${bag.reduce((a,b)=>a+b,0)}</b><small>적재 광물</small></div></div><button class="primary" data-act="return">안전하게 귀환하기</button><button class="primary secondary" data-act="close">계속 탐험하기</button>`);return}openSheet('town','산골 마을',`${returnSummary?'<button class="primary secondary" data-act="lastReport">최근 탐험 정산 보기</button>':''}<p class="intro">마을에서도 화면을 누르거나 드래그해 자유롭게 걸어 다닐 수 있습니다. 건물 앞으로 이동하면 이용 버튼이 나타납니다.</p><div class="cards">${buildings.filter(b=>!b.mine).map(b=>`<div class="card"><h3>${b.name}</h3><p>${b.mines?mineDisplayOrder.filter(m=>b.mines.includes(m.id)).map(m=>m.name).join(', '):{mine:'마을 북동쪽 선로 끝에 있습니다',gear:'도구와 장비, 스킨, 소모품 구매',market:'광물 가치와 발견 도감 확인',quest:'채굴과 탐험 목표 보상',altar:'환생 조건과 영구 보너스 확인',inn:'최대 '+(idleMinutes()/60)+'시간 자동 채굴 보상'}[b.id]}</p>${b.mines?`<button class="primary" data-travel="${b.id}">${localGate()?.id===b.id?'광산 입장':'입구까지 걷기'}</button>`:`<button class="primary secondary" data-walk="${b.id}">걸어가기</button>`}</div>`).join('')}</div>${gateDirectory()}`)}
+function showTown(){if(mode==='mine'){openSheet('town','마을로 귀환',`<p class="intro">지금 귀환하면 가방 속 광물을 모두 판매합니다. 아직 가지 않은 통로와 광맥은 이번 광산에 남습니다.</p><div class="stats"><div><b>${num(worth())}</b><small>예상 판매액 G</small></div><div><b>${bag.reduce((a,b)=>a+b,0)}</b><small>적재 광물</small></div></div><button class="primary" data-act="return">안전하게 귀환하기</button><button class="primary secondary" data-act="close">계속 탐험하기</button>`);return}openSheet('town','산골 마을',`${returnSummary?'<button class="primary secondary" data-act="lastReport">최근 탐험 정산 보기</button>':''}<p class="intro">마을에서도 화면을 누르거나 드래그해 자유롭게 걸어 다닐 수 있습니다. 건물 앞으로 이동하면 이용 버튼이 나타납니다.</p><div class="cards">${buildings.filter(b=>!b.mine).map(b=>`<div class="card"><h3>${b.name}</h3><p>${b.mines?mineDisplayOrder.filter(m=>b.mines.includes(m.id)).map(m=>m.name).join(', '):{mine:'마을 북동쪽 선로 끝에 있습니다',gear:'도구와 장비, 소모품 구매',market:'광물 가치와 발견 도감 확인',quest:'채굴과 탐험 목표 보상',altar:'환생 조건과 영구 보너스 확인',inn:'최대 '+(idleMinutes()/60)+'시간 자동 채굴 보상'}[b.id]}</p>${b.mines?`<button class="primary" data-travel="${b.id}">${localGate()?.id===b.id?'광산 입장':'입구까지 걷기'}</button>`:`<button class="primary secondary" data-walk="${b.id}">걸어가기</button>`}</div>`).join('')}</div>${gateDirectory()}`)}
 function cargoSale(rate,oreId=null){
  const eligible=bag.map((n,i)=>i<4&&(oreId===null||i===oreId)&&!save.protectedOres?.includes(i)?n:0);
  const count=eligible.reduce((sum,n)=>sum+n,0);
@@ -2819,21 +2870,21 @@ function showNameEditor(){
 }
 function rebirthStatus(){
  const count=mines.filter(mineUnlocked).length,deepest=Math.max(...mines.map(m=>depthFor(m.id)));
- return {count,deepest,ready:mode==='town'&&save.rebirths<10&&level()>=10&&count>=6&&deepest>=5};
+ return {count,deepest,ready:mode==='town'&&level()>=10&&count>=6&&deepest>=5};
 }
 function showRebirth(confirming=false){
  const {count,deepest,ready}=rebirthStatus(),n=save.rebirths;
  const confirm=ready&&confirming===true;
  openSheet('rebirth',confirm?'환생을 확정할까요?':'환생 제단',`
  ${confirm?'':rpLink()}
- <section class="card"><h3>환생 ${n}회 / 최대 10회</h3>
- <p>환생 포인트 ${rpBalance()} RP${n<10?' → '+(rpBalance()+rpPerRebirth)+' RP':''} / 구매한 능력 영구 유지</p>
- <p>영구 채굴 피해와 광물 판매가 +${15*n}%${n<10?' → +'+(15*n+15)+'%':''}</p>
+ <section class="card"><h3>환생 ${n}회 / 현재 ${level()}레벨</h3>
+ <p>환생 포인트 ${rpBalance()} RP${level()>=10?' → '+(rpBalance()+rpReward(level()))+' RP (+'+rpReward(level())+' RP)':' / 10레벨부터 3 RP'}<br>환생 직전 레벨이 10을 넘으면 레벨마다 1 RP를 더 받습니다. 잔액과 강화, 스킨, 환생 유물은 유지됩니다.</p>
+ <p>영구 채굴 피해와 광물 판매가 +${15*n}% → +${15*n+15}%</p>
  <p>레벨 ${level()}/10　광산 해금 ${count}/6곳　최고 ${deepest}/5층</p>
  <p>유지되는 항목은 닉네임, 설정, 스킨, 금맥 기록과 메달, 봉인석 파괴 기록과 피해 보너스, 환생 보너스입니다. 이미 연 광산은 환생 후에도 바로 입장할 수 있습니다.</p>
  <p>골드, 장비, 도감, 스탯, 광산 층수, 깨지 못한 봉인석의 피해 기록, 방치 보상 등 나머지 진행 기록과 자동 백업은 사라집니다. 첫 광산 1층부터 다시 시작합니다.</p>
  <button class="primary secondary" data-act="export">현재 기록 내보내기</button></section>
- <p class="note" id="resetNotice" role="status">${mode!=='town'?'마을에서 환생할 수 있습니다.':n===10?'모든 환생을 완료했습니다.':!ready?'세 가지 조건을 모두 달성하세요.':confirm?'저장 파일이 없으면 되돌릴 수 없습니다.':''}</p>
+ <p class="note" id="resetNotice" role="status">${mode!=='town'?'마을에서 환생할 수 있습니다.':!ready?'세 가지 조건을 모두 달성하세요.':confirm?'저장 파일이 없으면 되돌릴 수 없습니다.':''}</p>
  <button class="primary" id="ascend" ${ready?'':'disabled'}>${confirm?'진행 기록을 지우고 환생':'환생 준비'}</button>
  <button class="primary secondary" data-act="close">취소</button>`);
  const button=$('ascend');
@@ -2842,7 +2893,10 @@ function showRebirth(confirming=false){
   if(!confirm)return showRebirth(true);
   const clean=fresh();
   clean.seals=[...save.seals];clean.permits=[...save.permits];clean.goldRecords={...save.goldRecords};
-  clean.rebirths=n+1;clean.rpRanks={...save.rpRanks};clean.settings={...save.settings};clean.nickname=save.nickname;clean.intro=true;
+  clean.rebirths=n+1;
+  clean.rpExtra=save.rpExtra+rpReward(level())-3;
+  clean.rpPaid=[...save.rpPaid];
+  clean.rpRanks={...save.rpRanks};clean.settings={...save.settings};clean.nickname=save.nickname;clean.intro=true;
   clean.owned.push(...save.owned.filter(id=>!clean.owned.includes(id)&&items.some(i=>i.id===id&&i.slot==='skin')));
   clean.equipped.skin=save.equipped.skin;
   commitRestart(clean,button);
@@ -2885,7 +2939,7 @@ function commitRestart(clean,button){
 }
 
 function showSettings(){openSheet('settings','설정과 탐험 기록',`<div class="row"><div><h3>가방 가득 차면 자동 귀환</h3><p>광물을 전부 판매하고 현재 층을 저장합니다. 운송 보호 광물도 판매됩니다.</p></div><button class="secondary toggle" data-setting="autoReturn" aria-pressed="${save.settings.autoReturn}">${save.settings.autoReturn?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>${escapeText(save.nickname||'이름 없는 광부')}</h3><p>광부 Lv.${level()}</p></div><button class="secondary" data-act="editName">닉네임 ${save.nickname?'변경':'등록'}</button></div><p class="intro">같은 기기와 브라우저에서는 탐험과 성장이 자동 저장됩니다. 기기를 옮길 때에는 저장 파일을 내보낸 뒤 불러와 주세요.</p>${saveFailed?`<p class="intro">${storageIssue?.kind==='quota'?'저장 공간이 부족합니다.':'브라우저에서 저장을 완료하지 못했습니다.'} 저장 파일을 내보내 진행을 보관해 주세요.</p>`:backupFailed?'<p class="note">현재 진행은 저장됐지만 복구용 백업 갱신에 실패했습니다. 저장 파일을 내보내 보관해 주세요.</p>':''}<div class="row"><div><h3>절전 모드</h3><p>화면을 초당 최대 30번 그리고 광산 배경 효과와 파편 수를 줄입니다.</p></div><button class="secondary toggle" data-setting="eco" aria-pressed="${!!save.settings.eco}">${save.settings.eco?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>효과음</h3><p>채굴과 강화 소리</p></div><button class="secondary toggle" data-setting="sound">${save.settings.sound?'켜짐':'꺼짐'}</button></div><div class="row"><div><h3>진동</h3><p>지원하는 기기에서 짧게 진동</p></div><button class="secondary toggle" data-setting="vibrate">${save.settings.vibrate?'켜짐':'꺼짐'}</button></div>${['shake','effects'].map(k=>`<div class="row"><div><h3>${k==='shake'?'화면 흔들림':'풍부한 이펙트'}</h3><p>${k==='shake'?'타격 시 카메라 반응':'파편과 광물 흡수 효과'}</p></div><button class="secondary" data-setting="${k}">${save.settings[k]?'켜짐':'꺼짐'}</button></div>`).join('')}<div class="row"><div><h3>드래그 감도</h3><p>낮을수록 천천히 조작합니다</p></div><input id="sensitivity" aria-label="드래그 감도" type="range" min="0.6" max="1.6" step="0.1" value="${save.settings.sensitivity}"></div><div class="row"><div><h3>전체 화면</h3><p>브라우저 지원 시 적용</p></div><button class="secondary" data-act="fullscreen">화면 확대</button></div><div class="cards" style="margin-top:16px"><div class="card"><h3>저장 파일</h3><p>${saveFailed?'저장 실패: 파일로 보관해 주세요.':'자동 저장 활성화'}</p><button class="primary secondary" data-act="export">내보내기</button></div><div class="card"><h3>다른 기기에서 이어하기</h3><p>현재 진행을 저장 파일로 교체합니다.</p><button class="primary secondary" data-act="import">불러오기</button></div></div><button class="primary secondary" data-act="stats">내 스탯과 성장 확인</button><button class="primary secondary" data-act="help">조작 방법 보기</button><div class="stats"><div><b>${num(save.total)}</b><small>누적 채굴</small></div><div><b>${save.best}층</b><small>최고 도달</small></div><div><b>${save.trips}</b><small>귀환 횟수</small></div></div><h3 style="font-size:13px">최근 탐험 기록</h3>${save.records.slice(0,8).map(r=>`<div class="row"><div><p>${escapeText(r.text)}</p><span class="note">${escapeText(r.date)}</span></div></div>`).join('')||'<p class="note">첫 탐험 기록을 남겨보세요.</p>'}<button class="primary secondary reset-warning" data-act="resetGame">게임 초기화</button><p class="note">깊은산 채굴기 ${VERSION} / 모바일 웹<br>참고 자료: <a href="https://punkland.io/game/detail/17464" target="_blank" rel="noopener">뒷산에서 광물캐기</a>, <a href="https://play.google.com/store/apps/details?id=com.mpmaker.GoldMountain" target="_blank" rel="noopener">뒷산에서 보석캐기 공식 소개</a><br>이 게임의 그래픽과 코드는 독자 제작했습니다.</p>`)}
-function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<div class="row"><div><h3>강타와 낙석</h3><p>강타는 피해 3배입니다. 표시가 초록 구간에 들어올 때 누르면 정밀 강타로 피해가 5배가 됩니다. 한 번의 탐험에서 정밀 강타를 3회 성공할 때마다 피버가 발동하고 작업복 스킬이 완전히 충전됩니다. 실패해도 횟수는 유지됩니다. 2층부터 광석 세 곳을 캘 때마다 낙석이 떨어집니다. 붉은 원 밖으로 걸어가거나 돌진하세요.</p></div></div><div class="row"><div><h3>보물 광맥</h3><p>왕관이 붙은 광맥을 끝까지 캐면 그 광산의 해당 층에서 한 번만 골드와 조각을 더 받습니다. 지도에서 방향을 확인할 수 있습니다.</p></div></div><div class="row"><div><h3>금빛 광석</h3><p>3칸 이상 광맥을 완성하면 금맥 릴레이가 시작됩니다. 금빛 광석을 캐면 다음 목표가 나타납니다. 3연속마다 스킬이 충전됩니다. 원이 사라지기 전에 그 광석을 누르고 채굴하면 골드를 더 받습니다. 놓쳐도 기본 보상은 그대로입니다.</p></div></div><p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>마을 지도에서 ${mines.length}개 광산 중 원하는 입구를 선택하세요. 방어력을 넘는 피해로 봉인석을 깨면 바로 입장할 수 있습니다. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>작업복 스킬 / ${skillInfo()[0]}</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 스킬이 ${skillGain()}%씩 충전됩니다. 100%에서 오른쪽 스킬 버튼을 누르세요. 현재 효과는 ${skillInfo()[1]}입니다. 작업복을 바꾸면 스킬도 달라집니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
+function showHelp(){openSheet('help','손끝으로 탐험하는 깊은산',`<div class="row"><div><h3>강타와 낙석</h3><p>강타는 피해 3배입니다. 표시가 초록 구간에 들어올 때 누르면 정밀 강타로 피해가 5배가 됩니다. 한 번의 탐험에서 정밀 강타를 3회 성공할 때마다 피버가 발동하고 작업복 스킬이 완전히 충전됩니다. 실패해도 횟수는 유지됩니다. 2층부터 광석 세 곳을 캘 때마다 낙석이 떨어집니다. 붉은 원 밖으로 걸어가거나 돌진하세요.</p></div></div><div class="row"><div><h3>보물 광맥</h3><p>왕관이 붙은 광맥을 끝까지 캐면 그 광산의 해당 층에서 한 번만 골드와 조각을 더 받습니다. 지도에서 방향을 확인할 수 있습니다.</p></div></div><div class="row"><div><h3>금빛 광석</h3><p>3칸 이상 광맥을 완성하면 금맥 릴레이가 시작됩니다. 금빛 광석을 캐면 다음 목표가 나타납니다. 3연속마다 스킬이 충전됩니다. 원이 사라지기 전에 그 광석을 누르고 채굴하면 골드를 더 받습니다. 놓쳐도 기본 보상은 그대로입니다.</p></div></div><p class="intro">산골 마을의 새 광부님, 환영합니다.</p><div class="row"><div><h3>화면 어디서나 드래그</h3><p>손가락을 댄 곳이 조이스틱이 됩니다. 원하는 방향으로 끌어 걷고, 떼면 멈춥니다.</p></div></div><div class="row"><div><h3>한 번 눌러 목적지 지정</h3><p>길이나 건물을 누르면 경로를 찾아갑니다. 광석을 누르면 다가가 자동으로 굴착합니다.</p></div></div><div class="row"><div><h3>채굴하고, 귀환하고, 장착하기</h3><p>가방이 차거나 배터리가 부족하면 귀환하세요. 광물 판매액으로 상점에서 아이템을 사면 바로 장착됩니다. 성장 화면에서 보유 장비를 바꿀 수 있습니다.</p></div></div><div class="row"><div><h3>아래층 통로 찾기</h3><p>층별 채굴 목표를 채우고 사다리까지 이동하세요. 새로 생성된 3층 이후에는 갱도 안쪽에서 승강기 전원도 켜야 합니다. 발견한 제어기와 사다리는 지도에서 찾아갈 수 있습니다.</p></div></div><div class="row"><div><h3>광산 선택과 스탯 성장</h3><p>마을 지도에서 ${mines.length}개 광산 중 원하는 입구를 선택하세요. 방어력을 넘는 피해로 봉인석을 깨면 바로 입장할 수 있습니다. 하단 성장 화면에서 레벨업 포인트를 배분할 수 있습니다.</p></div></div><div class="row"><div><h3>작업복 스킬 / ${skillInfo()[0]}</h3><p>10콤보에서 처음 피버가 발동합니다. 이후 25콤보마다 ${feverDuration()}초간 채굴 속도가 35% 빨라집니다. 광석을 캘 때마다 스킬이 ${skillGain()}%씩 충전됩니다. 스킬을 한 번 쓰면 100%를 소모합니다. 전류 증폭으로 100%를 넘겨 저장할 수 있습니다. 현재 효과는 ${skillInfo()[1]}입니다. 작업복을 바꾸면 스킬도 달라집니다.</p></div></div><div class="row"><div><h3>추진 안전화</h3><p>장착 후 광산에서 돌진 버튼이나 Shift 키를 누르면 최대 3칸 이동하고 처음 닿는 벽을 강하게 칩니다.</p></div></div><p class="note">PC에서는 WASD 또는 방향키로 이동하고, E 또는 Space로 상호작용합니다. 메뉴를 열거나 다른 앱으로 전환하면 직접 탐험은 멈추며, 방치 작업소는 계속 보상을 모읍니다.</p><button class="primary" data-act="close">마을 둘러보기</button>`)}
 const mapStops=[
  ['stairs','사다리','#eac080'],
  ['relay','승강기 제어기','#7aa9fe'],
@@ -3132,14 +3186,15 @@ function restoreRun(r){if(!validRun(r)||!mineUnlocked(mines.find(m=>m.id===r.are
 resetRigMotion();legacyGoal=r.legacyGoal!==false;priorGoal=r.balance!==22||r.priorGoal===true;
  const rock=r.fallingRock;
  if(rock&&Number.isFinite(rock.x)&&Number.isFinite(rock.y)&&rock.until>elapsed&&rock.until<=elapsed+2)fallingRock=rock;
- restoreCombo(r);runReport=normalizeRunReport(r.runReport);lanternUntil=Number.isFinite(r.lanternUntil)?clamp(r.lanternUntil,0,elapsed+45):0;snackUntil=Number.isFinite(r.snackUntil)?Math.min(r.elapsed+60,r.snackUntil):0;skillCharge=Number.isFinite(r.skillCharge)?clamp(r.skillCharge,0,100):0;bag=ores.map((_,i)=>bag[i]||0);runMilestone=level();warning=0;mode='mine';rebuildVeins();markTreasure(r.treasureId);treasureSeen=r.treasureSeen===true;chartedRoom=r.chartedRoom===true&&save.claims.includes(treasureKey());restoreRelay(r.relay);cam={x:p.x,y:p.y};return true}
+ restoreCombo(r);runReport=normalizeRunReport(r.runReport);lanternUntil=Number.isFinite(r.lanternUntil)?clamp(r.lanternUntil,0,elapsed+45):0;snackUntil=Number.isFinite(r.snackUntil)?Math.min(r.elapsed+60,r.snackUntil):0;skillCharge=Number.isFinite(r.skillCharge)?clamp(r.skillCharge,0,chargeCapacity()):0;bag=ores.map((_,i)=>bag[i]||0);runMilestone=level();warning=0;mode='mine';rebuildVeins();markTreasure(r.treasureId);treasureSeen=r.treasureSeen===true;chartedRoom=r.chartedRoom===true&&save.claims.includes(treasureKey());restoreRelay(r.relay);cam={x:p.x,y:p.y};return true}
 async function importSave(){const inputFile=document.createElement('input');inputFile.type='file';inputFile.accept='.json,application/json';inputFile.onchange=async()=>{try{const f=inputFile.files[0];if(!f||f.size>4000000)throw Error();const data=JSON.parse(await f.text());if(data.format!=='deepmine-backup')throw Error();const checked=validate(data.save);if(data.run!=null&&!validRun(data.run))throw Error();openSheet('importConfirm','저장 파일을 불러올까요?',`<p class="intro">현재 기기의 진행을 광부 레벨 ${levelAt(checked.xp)}, 보유 ${num(checked.coins)}G의 저장 파일로 바꿉니다.</p><button class="primary" id="confirmImport">이 저장 파일로 이어하기</button><button class="primary secondary" data-act="settings">취소</button>`);$('confirmImport').onclick=()=>{save=checked;save.resetId=sessionReset;combo=0;comboLeft=0;feverLeft=0;effects=[];particles=[];attackClock=0;mode='town';p={x:550,y:620,face:1,angle:0};cam={x:p.x,y:p.y};bag=ores.map(()=>0);returnSummary=null;plannedDepth=null;selectedMine=mines.some(m=>m.id===save.lastMine)?save.lastMine:'meadow';if(data.run&&restoreRun(data.run))selectedMine=area;closeSheet();persist();updateUI();toast(saveFailed?'파일을 불러왔지만 기기에 저장하지 못했습니다. 원본 파일을 보관해 주세요.':'저장 파일을 불러왔습니다.')}}catch{toast('올바른 깊은산 저장 파일이 아닙니다. 현재 진행은 유지됩니다.')}};inputFile.click()}
 const panels={shop:showShop,idle:showIdle,town:()=>mode==='mine'&&bagFull()?quickReturn():showTown(),stats:showStats,gear:showGear,bag:showBag,quest:showQuests,settings:showSettings};document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>panels[b.dataset.panel]());$('close').onclick=dismissSheet;$('shade').addEventListener('click',e=>{if(e.target===$('shade'))closeSheet()});$('sheetBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(['start','resumeCheckpoint','replaceExpedition'].includes(b.dataset.act)&&atGate()&&entranceFor(selectedMine)!==localGate())return walkGate(entranceFor(selectedMine).id);
  if(b.dataset.act==='start')return requestNewExpedition();
  if(b.dataset.act==='resumeCheckpoint')return resumeCheckpoint();
  if(b.dataset.act==='replaceExpedition')return replaceExpedition();
- if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.rpSelect&&openPanel==='rpStore')return showRP(b.dataset.rpSelect);
+ if(['tool','explore','quest','rank'].includes(b.dataset.focus)){save.goalFocus=b.dataset.focus;persist();updateUI();showQuests()}if(b.dataset.protect!==undefined){const i=Number(b.dataset.protect);if(Number.isInteger(i)&&i>=0&&i<4){const set=new Set(save.protectedOres||[]);set.has(i)?set.delete(i):set.add(i);save.protectedOres=[...set];persist();showBag()}}if(b.dataset.relic)claimRelic(b.dataset.relic);if(['cargo','collection'].includes(b.dataset.bagTab)){bagTab=b.dataset.bagTab;$('sheet').scrollTop=0;showBag()}if(b.dataset.rpTab&&openPanel==='rpStore')return showRP('',b.dataset.rpTab);
+ if(b.dataset.rpSelect&&openPanel==='rpStore')return showRP(b.dataset.rpSelect);
  if(b.dataset.rpBuy)return buyRP(b.dataset.rpBuy);
  if(b.dataset.buy)buyItem(b.dataset.buy);if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.use)useSupply(b.dataset.use);if(b.dataset.idle)beginIdle(b.dataset.idle);if(b.dataset.starter==='ironpick'&&openPanel==='result'&&save.equipped.tool==='pick'&&recommendedTool()?.id==='ironpick'){
   if(buyItem('ironpick',true)){tone('upgrade');showReturnResult()}
@@ -3153,7 +3208,7 @@ const panels={shop:showShop,idle:showIdle,town:()=>mode==='mine'&&bagFull()?quic
  if(b.dataset.sealgear){growthTab='equipment';showStats();$('sheetBody').querySelector?.('[data-act="enhanceTool"]')?.scrollIntoView?.({block:'center'});return}
  if(b.dataset.travel)return walkGate(b.dataset.travel);
  if(b.dataset.forge){forge(b.dataset.forge);return}
-if(b.dataset.growth){growthTab=b.dataset.growth;showStats();$('sheet').scrollTop=0}if(b.dataset.gearSlot&&slots[b.dataset.gearSlot]){equipmentSlot=b.dataset.gearSlot;growthTab='equipment';showStats()}if(b.dataset.shop){shopTab=b.dataset.shop;shopSlot='all';showShop()}if(b.dataset.shopSlot){shopSlot=b.dataset.shopSlot;showShop()}if(b.dataset.stat)allocateStat(b.dataset.stat,Number(b.dataset.amount)||1);if(['all','open'].includes(b.dataset.mineFilter)){
+if(b.dataset.growth){growthTab=b.dataset.growth;showStats();$('sheet').scrollTop=0}if(b.dataset.gearSlot&&slots[b.dataset.gearSlot]){equipmentSlot=b.dataset.gearSlot;growthTab='equipment';showStats()}if(b.dataset.shop==='skin')return showRP('','skins');if(b.dataset.shop){shopTab=b.dataset.shop;shopSlot='all';showShop()}if(b.dataset.shopSlot){shopSlot=b.dataset.shopSlot;showShop()}if(b.dataset.stat)allocateStat(b.dataset.stat,Number(b.dataset.amount)||1);if(['all','open'].includes(b.dataset.mineFilter)){
  if(b.dataset.mineFilter==='open'&&!mines.some(m=>m.id===selectedMine&&mineUnlocked(m))){
   selectedMine=mineDisplayOrder.find(m=>entranceFor(m.id)===localGate()&&mineUnlocked(m))?.id||localGate().mines[0];plannedDepth=null;mineListFilter='open';showMine();return
  }
@@ -3243,7 +3298,7 @@ function fieldHint(){
  if(gap>0)return '강철 곡괭이까지 '+num(gap)+'G';
  return claimable?'귀환 후 의뢰 보상으로 강철 곡괭이 구입 가능':'귀환하면 강철 곡괭이 구입 가능';
 }
-function updateUI(){$('playerTitle').textContent=save.nickname||'깊은산 채굴기';updateStreak();updateDashButton();updateMiningReadout();near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?`지상 기지 / ${VERSION}`:`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=xpAt(lv),xpNext=xpAt(lv+1);$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 남은 스탯 ${freePoints()}P / ${num(xpNext-save.xp)} XP 남음`;$('skill').textContent=skillCharge>=100?skillInfo()[0]+'!':`${skillInfo()[0]} ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);updateNavCount('stats',freePoints());$('home').textContent=mode==='mine'?'마을 귀환':'기지 안내';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('autoState').textContent=save.settings.auto?'켜짐':'꺼짐';const readyHit=!!(!near&&strikeReady()&&count<bagMax());$('interact').classList.toggle('strike',readyHit);const actionLabel=sealFight?(sealWindow()?'정밀 ×3':sealFight.charged?'정밀 성공':'자동 타격'):canContinue()?'바로 이어가기':readyHit?(perfectReady()?'정밀 ×5':'강타 ×3'):near?.action||(mode==='town'?'마을 지도':count>=bagMax()?'판매 후 귀환':'채굴');if($('interact').textContent!==actionLabel)$('interact').textContent=actionLabel;const ready=readyQuests().length+Number(save.total>=repeatGoal().target);updateNavCount('quest',ready);$('objectiveText').textContent=mode==='town'?(sealFight?sealFight.b.name+' 봉인석 / 남은 체력 '+num(stoneLife(sealFight.b.mine)):returnSummary&&canContinue()?returnHint():near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':!save.total?'첫 의뢰  /  광물 5개 모으기  100G':affordableHint()):`${goal?.guide?goal.guide+'까지 이동 중':floorObjective()} / ${count>=bagMax()?'가방 가득':energy<20?'배터리 부족':'가방 '+num(worth())+'G'}${feverLeft>0?' / 피버 '+Math.ceil(feverLeft)+'초':combo?' / '+(combo<10?combo+'/10':combo)+'콤보':''}`;$('contextHint').textContent=fieldHint()||(route.length?(goal?.guide?goal.guide+'까지 통로로 이동 중':'목적지로 이동 중 / 드래그하면 직접 조작'):mode==='town'?(sealFight?'초록색에 맞춰 강타 / 이동하면 중단':atGate()?(mineUnlocked(localGate().mine)?'입구를 눌러 탐험을 시작하세요.':'봉인석을 눌러 도전 조건을 확인하세요.'):near?near.name+' 앞입니다.':'금빛 화살표를 따라 걷거나 길을 누르세요.'):near?.id==='stairs'?(floor>=10000?'최대 탐험 깊이입니다.':floorRemaining()?`광석 ${floorRemaining()}곳을 더 캐면 열립니다.`:relayPending()?'갱도 안쪽의 승강기 제어기를 찾으세요.':descentBatteryText()):near?.id==='relay'?'승강기 전원을 켜세요.':near?.id==='sealedCache'?'상자와 연결된 광맥을 확인하세요.':near?.id==='charger'?'필요할 때 충전석을 사용하세요.':near?.id==='cart'?'수수료 없이 일반 광물을 보낼 수 있습니다.':near?.id==='lamp'?'등불을 켜면 45초 동안 시야가 넓어집니다.':wading()?'침수 구간 / 마른 통로를 이용하면 빨라집니다.':'광석은 탭, 이동은 드래그');document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
+function updateUI(){$('playerTitle').textContent=save.nickname||'깊은산 채굴기';updateStreak();updateDashButton();updateMiningReadout();near=nearest();$('app').dataset.mode=mode;$('coins').textContent=num(save.coins);$('area').textContent=mode==='town'?`지상 기지 / ${VERSION}`:`${areaInfo().name} / 지하 ${floor}층`;$('energyText').textContent=Math.ceil(energy)+'%';$('energyBar').style.width=energy+'%';$('energyBar').style.background=energy<20?'#e59176':'#91d4ad';const count=bag.reduce((a,b)=>a+b,0);$('bagText').textContent=count+' / '+bagMax();$('bagBar').style.width=count/bagMax()*100+'%';$('level').textContent=level();const lv=level(),xpStart=xpAt(lv),xpNext=xpAt(lv+1);$('xpBar').style.width=clamp((save.xp-xpStart)/(xpNext-xpStart)*100,0,100)+'%';$('xpText').textContent=`Lv.${lv} / 남은 스탯 ${freePoints()}P / ${num(xpNext-save.xp)} XP 남음`;$('skill').textContent=skillCharge>=100?skillInfo()[0]+(skillCharge>100?' '+Math.floor(skillCharge)+'%':'!'):`${skillInfo()[0]} ${Math.floor(skillCharge)}%`;$('skill').disabled=mode!=='mine'||skillCharge<100;$('skill').style.display=mode==='mine'?'block':'none';$('skill').classList.toggle('ready',skillCharge>=100);updateNavCount('stats',freePoints());$('home').textContent=mode==='mine'?'마을 귀환':'기지 안내';$('auto').classList.toggle('on',save.settings.auto);$('auto').setAttribute('aria-pressed',String(save.settings.auto));$('autoState').textContent=save.settings.auto?'켜짐':'꺼짐';const readyHit=!!(!near&&strikeReady()&&count<bagMax());$('interact').classList.toggle('strike',readyHit);const actionLabel=sealFight?(sealWindow()?'정밀 ×3':sealFight.charged?'정밀 성공':'자동 타격'):canContinue()?'바로 이어가기':readyHit?(perfectReady()?'정밀 ×5':'강타 ×3'):near?.action||(mode==='town'?'마을 지도':count>=bagMax()?'판매 후 귀환':'채굴');if($('interact').textContent!==actionLabel)$('interact').textContent=actionLabel;const ready=readyQuests().length+Number(save.total>=repeatGoal().target);updateNavCount('quest',ready);$('objectiveText').textContent=mode==='town'?(sealFight?sealFight.b.name+' 봉인석 / 남은 체력 '+num(stoneLife(sealFight.b.mine)):returnSummary&&canContinue()?returnHint():near?near.name+' 앞입니다. 아래 버튼으로 이용하세요.':!save.total?'첫 의뢰  /  광물 5개 모으기  100G':affordableHint()):`${goal?.guide?goal.guide+'까지 이동 중':floorObjective()} / ${count>=bagMax()?'가방 가득':energy<20?'배터리 부족':'가방 '+num(worth())+'G'}${feverLeft>0?' / 피버 '+Math.ceil(feverLeft)+'초':combo?' / '+(combo<10?combo+'/10':combo)+'콤보':''}`;$('contextHint').textContent=fieldHint()||(route.length?(goal?.guide?goal.guide+'까지 통로로 이동 중':'목적지로 이동 중 / 드래그하면 직접 조작'):mode==='town'?(sealFight?'초록색에 맞춰 강타 / 이동하면 중단':atGate()?(mineUnlocked(localGate().mine)?'입구를 눌러 탐험을 시작하세요.':'봉인석을 눌러 도전 조건을 확인하세요.'):near?near.name+' 앞입니다.':'금빛 화살표를 따라 걷거나 길을 누르세요.'):near?.id==='stairs'?(floor>=10000?'최대 탐험 깊이입니다.':floorRemaining()?`광석 ${floorRemaining()}곳을 더 캐면 열립니다.`:relayPending()?'갱도 안쪽의 승강기 제어기를 찾으세요.':descentBatteryText()):near?.id==='relay'?'승강기 전원을 켜세요.':near?.id==='sealedCache'?'상자와 연결된 광맥을 확인하세요.':near?.id==='charger'?'필요할 때 충전석을 사용하세요.':near?.id==='cart'?'수수료 없이 일반 광물을 보낼 수 있습니다.':near?.id==='lamp'?'등불을 켜면 45초 동안 시야가 넓어집니다.':wading()?'침수 구간 / 마른 통로를 이용하면 빨라집니다.':'광석은 탭, 이동은 드래그');document.querySelector('[data-panel="town"]').classList.toggle('active',mode==='town')}
 function rr(x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}}
 function ellipse(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
 function poly(points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}

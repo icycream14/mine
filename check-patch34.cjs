@@ -6,6 +6,7 @@ function verify(){
  const before={"ironpick":180,"hammer":960,"drill":1300,"diamondpick":7200,"stardrill":22800,"excavator":108000,"laser":264000,"workgloves":8800,"cargo":39000,"boots":140,"wingboots":2850,"pouch":160,"cartpack":2700,"lamp":200,"sunlamp":3300,"cell":220,"clover":2400,"merchant":3600,"bunny":400,"mole":1400,"robot":3000,"star":6000,"prospectpick":320,"tunnelhammer":50400,"coraldrill":37200,"riggloves":2940,"gripgloves":21600,"dashboots":420,"trailboots":1040,"surveybag":9600,"cavelight":6800,"chip":7800,"lens":11600,"granite":7600,"spelunker":7000,"quartermaster":8400,"pulsegloves":3750,"springboots":28800,"fieldpack":32400,"firepick":336000,"juice":45,"bomb":65,"snack":50,"wingpick":2700,"windstep":3600};
  const read=box.window.inspectEntry;
  g.closeSheet();
+ for(const id of read("items.filter(i=>i.slot==='skin').map(i=>i.id)"))delete before[id];
  const stock=read("items.filter(i=>i.cost>0&&!i.craft)");
  assert.equal(stock.length,Object.keys(before).length+12);
  const restricted=['excavator','firepick','laser','stardrill'];

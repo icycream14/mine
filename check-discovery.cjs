@@ -34,7 +34,7 @@ function verify(){
  })()`));
  read("save=fresh();save.total=239;save.xp=xpAt(2);save.unlocked=6;save.veinSkills.meadow=6;Math.random=()=>.7");
  assert(g.start(1));g.closeSheet();
- read("save.owned.push('hammer');save.equipped.tool='hammer';creditOre(1,1,1);runReport.treasure=40;quickReturn()");
+ read("save.owned.push('hammer');save.equipped.tool='hammer';save.toolLevels={hammer:4};creditOre(1,1,1);runReport.treasure=40;quickReturn()");
  assert(el('objectiveText').textContent.includes('버섯 숲 봉인석 도전 가능'));
  el('objectiveButton').onclick();
  assert(el('sheetBody').innerHTML.includes(read('tripIncome(returnSummary.gain,returnSummary.report)')+'G</b><small>이번 탐험 수입'));

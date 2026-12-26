@@ -21,3 +21,6 @@
 .rp-action button[data-rp-buy] small{color:#d2fff0}
 .rp-good h3 small{white-space:nowrap}
 @media(max-width:360px){.item-row.rp-good{gap:6px;padding:8px}.rp-good .item-icon{width:34px;height:34px}.rp-action button{padding:6px}}
+#sheet .rp-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+#sheet .rp-tabs button{min-width:0;min-height:42px;padding:7px 2px;font-size:13px}
+.rp-good p{overflow-wrap:anywhere;word-break:keep-all}

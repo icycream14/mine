@@ -38,7 +38,7 @@ function verify(){
  read("mode='town';showRP()");
  const old=read("[power(),interval(),bagMax(),skillGain(),duration()]");
  for(const id of ['power','haste','bag','charge','time']){
-  for(let i=0;i<4;i++)buy(id);
+  for(let i=0;i<3;i++)buy(id);
   assert.equal(read("save.rpRanks."+id),3);
  }
  assert.equal(read('rpBalance()'),0);
@@ -46,7 +46,7 @@ function verify(){
  assert.equal(read('bagMax()'),old[2]+24);assert.equal(read('skillGain()'),old[3]+6);
  assert.equal(read('duration()'),old[4]+135);
  assert.equal(read("rpBalance(validate(JSON.parse(JSON.stringify(compactSave(save,true)))))"),0);
- console.log('PASS all passive effects, max ranks, storage rollback, mine guard, compact restore');
+ console.log('PASS all passive effects, three ranks, storage rollback, mine guard, compact restore');
  read("save=fresh();save.rebirths=1;showRP()");buy('bag');
  read("save.xp=xpAt(10);save.permits=mineDisplayOrder.slice(0,6).map(m=>m.id);save.unlocked=5;showRebirth()");
  assert(html().includes('2 RP → 5 RP'));

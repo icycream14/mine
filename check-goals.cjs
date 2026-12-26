@@ -11,7 +11,7 @@ for(const focus of ['tool','explore','quest','rank']){
 assert(el('sheetBody').innerHTML.includes('첫 번째 광부 수첩'));
 click({target:{closest:()=>({dataset:{focus:'explore'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('버섯 숲 해금'));
-assert(el('sheetBody').innerHTML.includes('채굴 피해 12 증가 후 봉인석 파괴 필요'));
+assert(el('sheetBody').innerHTML.includes('채굴 피해 19 증가 후 봉인석 파괴 필요'));
 click({target:{closest:()=>({dataset:{focus:'tool'},disabled:false})}});
 assert(el('sheetBody').innerHTML.includes('강철 곡괭이'));
 click({target:{closest:()=>({dataset:{focus:'rank'},disabled:false})}});
@@ -57,10 +57,10 @@ const control=dataset=>el('sheetBody').events.click({target:{closest:()=>({datas
 const evaluate=code=>box.window.__surveyEval(code);
 evaluate('save.xp=xpAt(2);save.total=6');
 control({mine:'grove'});
-assert.match(el("sheetBody").innerHTML,/방어력을 넘으려면 피해 7 더 필요/);
+assert.match(el("sheetBody").innerHTML,/방어력을 넘으려면 피해 14 더 필요/);
 assert(!el('sheetBody').innerHTML.includes('id="startMine"'));
 assert.equal(start.start(1,'grove'),false);
-assert.match(el("toast").textContent,/채굴 피해 7 증가 후 봉인석 파괴 필요/);
+assert.match(el("toast").textContent,/채굴 피해 14 증가 후 봉인석 파괴 필요/);
 evaluate("save.total=240;save.unlocked=6;save.veinSkills.meadow=6;save.seals.push('grove')");
 control({travel:'gate_grove'});run(6);el('interact').onclick();
 control({mine:'grove'});
